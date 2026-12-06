@@ -38,10 +38,12 @@ export default async function Page({ params }: Props) {
         <QRPreviewCard />
       </section>
       <UsageStats />
-      {/* okfaktura and its site are Slovak only, so the promo shows on sk alone. */}
-      {locale === "sk" ? <OkfakturaBanner className="mt-16 sm:mt-20" /> : null}
+      {/* okfaktura has a Slovak and a Czech site; en has none of its own. */}
+      {locale === "sk" || locale === "cs" ? (
+        <OkfakturaBanner className="mt-16 sm:mt-20" czech={locale === "cs"} />
+      ) : null}
       <CommunityBanner
-        className={locale === "sk" ? "mt-8" : "mt-16 sm:mt-20"}
+        className={locale === "en" ? "mt-16 sm:mt-20" : "mt-8"}
       />
       <HomeContentSections />
       <FaqSection className="mt-20 sm:mt-24" locale={locale} />
