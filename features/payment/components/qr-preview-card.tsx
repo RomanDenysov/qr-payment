@@ -320,7 +320,10 @@ export function QRPreviewCard() {
       {current?.qrDataUrl &&
       locale === "sk" &&
       (current.format ?? "bysquare") === "bysquare" ? (
-        <OkfakturaQrHint />
+        <OkfakturaQrHint page="contractors" />
+      ) : null}
+      {current?.qrDataUrl && locale === "cs" && current.format === "spayd" ? (
+        <OkfakturaQrHint page="czech" />
       ) : null}
     </Card>
   );
