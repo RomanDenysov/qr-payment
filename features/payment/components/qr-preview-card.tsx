@@ -5,6 +5,7 @@ import {
   IconCopy,
   IconDownload,
   IconShare,
+  IconX,
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import dynamic from "next/dynamic";
@@ -24,11 +25,17 @@ import {
 } from "@/components/ui/card";
 import { ExportFormatMenu } from "@/features/customizer/components/export-format-menu";
 import { renderCustomizerQR } from "@/features/customizer/renderer";
-import { useCustomizerConfig } from "@/features/customizer/store";
+
+import {
+  useCustomizerActions,
+  useCustomizerConfig,
+} from "@/features/customizer/store";
+import type { CustomizerConfig } from "@/features/customizer/types";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
 import { OkfakturaQrHint } from "@/features/promo/components/okfaktura-qr-hint";
 import { formatAmount, maskIban } from "@/lib/utils";
 import { InvalidIBANError } from "../qr-generator";
+import { getLogoSrc } from "../qr-shared";
 import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
 import type { PaymentRecord } from "../schema";
 import { useCurrentPayment, usePaymentActions } from "../store";
@@ -90,6 +97,59 @@ function PaymentDetails({ paymentDetails }: { paymentDetails: PaymentRecord }) {
   );
 }
 
+// One-click logo removal from the card header. Re-renders right away and
+// offers Undo, so trying a logo out never leaves the user stuck with it.
+function LogoChip({
+  config,
+  hasQr,
+  onApply,
+}: {
+  config: CustomizerConfig;
+  hasQr: boolean;
+  onApply: (config: CustomizerConfig) => void;
+}) {
+  const t = useTranslations("Branding");
+  const { update } = useCustomizerActions();
+  const { logo } = config;
+  if (!(hasQr && logo)) {
+    return null;
+  }
+  const onRemove = () => {
+    update({ logo: null });
+    onApply({ ...config, logo: null });
+    track("logo_removed", { source: "preview" });
+    toast(t("logoRemoved"), {
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          update({ logo });
+          onApply({ ...config, logo });
+          track("logo_remove_undone");
+        },
+      },
+    });
+  };
+  return (
+    <span className="motion-safe:fade-in-0 ml-auto flex h-6 items-center border border-border bg-background font-normal text-foreground text-xs motion-safe:animate-in">
+      <span className="flex h-full items-center gap-1.5 px-1.5">
+        {/* biome-ignore lint/performance/noImgElement: data URI from localStorage */}
+        {/* biome-ignore lint/correctness/useImageSize: size set via className */}
+        <img alt="" className="size-4 object-contain" src={getLogoSrc(logo)} />
+        {t("logoChip")}
+      </span>
+      <button
+        aria-label={t("removeLogo")}
+        className="flex h-full items-center border-border border-l px-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={onRemove}
+        title={t("removeLogo")}
+        type="button"
+      >
+        <IconX className="size-3.5" />
+      </button>
+    </span>
+  );
+}
+
 const NUDGE_STORAGE_KEY = "qrCustomizer.nudge.v1";
 
 export function QRPreviewCard() {
@@ -119,8 +179,8 @@ export function QRPreviewCard() {
     setNudgeDismissed(stored === "dismissed");
   }, []);
 
-  const nudgeVisible =
-    Boolean(current?.qrDataUrl) && !customizer.logo && !nudgeDismissed;
+  const nudgeEligible = Boolean(current?.qrDataUrl);
+  const nudgeVisible = nudgeEligible && !customizer.logo && !nudgeDismissed;
 
   const dismissNudge = () => {
     window.localStorage.setItem(NUDGE_STORAGE_KEY, "dismissed");
@@ -133,12 +193,12 @@ export function QRPreviewCard() {
     track("customizer_nudge_clicked");
   };
 
-  const handleApplyBranding = async () => {
+  const handleApplyBranding = async (config: CustomizerConfig = customizer) => {
     if (!current) {
       return;
     }
     try {
-      const qrDataUrl = await renderCustomizerQR(current, customizer);
+      const qrDataUrl = await renderCustomizerQR(current, config);
       setCurrent({ ...current, qrDataUrl });
       track("qr_customizer_applied");
     } catch (error) {
@@ -242,11 +302,16 @@ export function QRPreviewCard() {
               <IconArrowRight className="size-3.5" />
             </button>
           ) : null}
+          <LogoChip
+            config={customizer}
+            hasQr={nudgeEligible}
+            onApply={handleApplyBranding}
+          />
         </CardTitle>
         <CardAction>
           {current?.qrDataUrl ? (
             <CustomizerSheet
-              onApply={handleApplyBranding}
+              onApply={() => handleApplyBranding()}
               onOpenChange={setSheetOpen}
               open={sheetOpen}
             />

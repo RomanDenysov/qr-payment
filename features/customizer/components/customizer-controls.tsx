@@ -2,7 +2,7 @@
 
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -49,6 +49,9 @@ export function CustomizerControls({
   const t = useTranslations("Studio");
   const tBranding = useTranslations("Branding");
   const tQr = useTranslations("QRPreview");
+  // Base UI warns when an uncontrolled Accordion's defaultValue changes, e.g.
+  // when the sheet opens with the logo section and the logo is then removed.
+  const [initialOpen] = useState(defaultOpen);
 
   const guardrails = useGuardrails();
   const maxLogoSize = useMemo(
@@ -59,7 +62,7 @@ export function CustomizerControls({
   return (
     <Accordion
       className={cn("flex flex-col", className)}
-      defaultValue={defaultOpen}
+      defaultValue={initialOpen}
       multiple
     >
       <GuardrailWarnings guardrails={guardrails} />

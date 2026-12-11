@@ -20,6 +20,7 @@ import {
   useForm,
   useWatch,
 } from "react-hook-form";
+import { toast } from "sonner";
 import { CurrencyInput } from "@/components/currency-input";
 import { IBANAutocomplete } from "@/components/iban-autocomplete";
 import { Button } from "@/components/ui/button";
@@ -247,7 +248,8 @@ export function PaymentFormCard() {
   const currentPayment = useCurrentPayment();
   const storedFormat = usePreferredFormat();
   const storedCurrency = usePreferredCurrency();
-  const { setPreferredFormat, setPreferredCurrency } = usePaymentActions();
+  const { setPreferredFormat, setPreferredCurrency, clearCurrent, setCurrent } =
+    usePaymentActions();
   const locale = useLocale();
   const t = useTranslations("PaymentForm");
   const tv = useTranslations("Validation");
@@ -259,6 +261,7 @@ export function PaymentFormCard() {
     watch,
     control,
     reset,
+    getValues,
     formState: { errors },
   } = useForm<PaymentFormData>({
     defaultValues: {
@@ -418,8 +421,27 @@ export function PaymentFormCard() {
     });
   };
 
+  // Clear wipes the form and the generated QR. The toast's Undo puts both back:
+  // setCurrent re-fills the form from the record, then the snapshot restores
+  // edits made after the last generation.
   const handleClear = () => {
+    const snapshot = getValues();
+    const previous = currentPayment;
     reset({ ...defaultValues, format });
+    clearCurrent();
+    track("form_cleared", { had_qr: Boolean(previous) });
+    toast(t("cleared"), {
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          if (previous) {
+            setCurrent(previous);
+          }
+          setTimeout(() => reset(snapshot), 0);
+          track("form_clear_undone");
+        },
+      },
+    });
   };
 
   const handleSelectFromHistory = (payment: PaymentRecord) => {

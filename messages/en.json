@@ -146,7 +146,9 @@
       "bysquare": "Slovak banking standard",
       "epc": "European SEPA standard",
       "spayd": "Czech banking standard (SPAYD)"
-    }
+    },
+    "cleared": "Form and QR code cleared",
+    "undo": "Undo"
   },
   "Validation": {
     "ibanRequired": "IBAN is required",
@@ -268,7 +270,11 @@
       "veryLowContrast": "Contrast is too low - the QR may not scan. Increase contrast or pick different colors.",
       "weakGradientFg": "Foreground gradient stops are too close together and will render almost flat. Use colors with more separation.",
       "weakGradientBg": "Background gradient stops are too close together and will render almost flat. Use colors with more separation."
-    }
+    },
+    "logoChip": "Logo",
+    "logoRemoved": "Logo removed",
+    "settingsReset": "Settings reset",
+    "undo": "Undo"
   },
   "Templates": {
     "title": "Templates",

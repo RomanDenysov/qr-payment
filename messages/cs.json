@@ -146,7 +146,9 @@
       "bysquare": "Standard slovenských bank",
       "epc": "Evropský SEPA standard",
       "spayd": "Standard českých bank (SPAYD)"
-    }
+    },
+    "cleared": "Formulář a QR kód byly vymazány",
+    "undo": "Vrátit zpět"
   },
   "Validation": {
     "ibanRequired": "IBAN je povinný",
@@ -268,7 +270,11 @@
       "veryLowContrast": "Kontrast je příliš nízký - QR se nemusí naskenovat. Zvyšte kontrast nebo zvolte jiné barvy.",
       "weakGradientFg": "Body gradientu popředí jsou příliš blízko a vykreslí se téměř stejně. Vyberte barvy s větším rozdílem.",
       "weakGradientBg": "Body gradientu pozadí jsou příliš blízko a vykreslí se téměř stejně. Vyberte barvy s větším rozdílem."
-    }
+    },
+    "logoChip": "Logo",
+    "logoRemoved": "Logo odstraněno",
+    "settingsReset": "Nastavení bylo resetováno",
+    "undo": "Vrátit zpět"
   },
   "Templates": {
     "title": "Šablony",

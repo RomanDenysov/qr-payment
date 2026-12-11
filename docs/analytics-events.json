@@ -24,6 +24,16 @@
       },
       "source": "features/payment/components/payment-form-card.tsx"
     },
+    "form_cleared": {
+      "description": "User pressed Clear: the form and the generated QR were wiped",
+      "properties": { "had_qr": "true if a generated QR was shown" },
+      "source": "features/payment/components/payment-form-card.tsx"
+    },
+    "form_clear_undone": {
+      "description": "User pressed Undo in the toast after Clear",
+      "properties": null,
+      "source": "features/payment/components/payment-form-card.tsx"
+    },
     "format_tile_clicked": {
       "description": "User clicked a format tile in the homepage explainer to select that format in the form",
       "properties": { "format": "bysquare | epc | spayd" },
@@ -130,6 +140,16 @@
       "description": "User uploaded a custom logo for the QR code center",
       "properties": null,
       "source": "features/customizer/components/logo-uploader.tsx"
+    },
+    "logo_removed": {
+      "description": "User removed the logo with the chip in the QR card header",
+      "properties": { "source": "preview" },
+      "source": "features/payment/components/qr-preview-card.tsx"
+    },
+    "logo_remove_undone": {
+      "description": "User pressed Undo in the toast after removing the logo",
+      "properties": null,
+      "source": "features/payment/components/qr-preview-card.tsx"
     },
     "qr_customizer_applied": {
       "description": "User applied customizer changes from the home sheet",

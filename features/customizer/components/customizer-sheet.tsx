@@ -9,6 +9,7 @@ import {
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -19,7 +20,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link } from "@/i18n/navigation";
-import { useCustomizerActions } from "../store";
+import { useCustomizerActions, useCustomizerConfig } from "../store";
 import { useGuardrails } from "../use-guardrails";
 import { CustomizerControls } from "./customizer-controls";
 import { PresetButtons } from "./preset-buttons";
@@ -42,16 +43,23 @@ export function CustomizerSheet({
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
+  const actions = useCustomizerActions();
+  const config = useCustomizerConfig();
+  const t = useTranslations("Branding");
+  const guardrails = useGuardrails();
+  const hasBlockingIssue = guardrails.some((g) => g.severity === "warning");
+  // Closing the sheet (X, Esc, click outside) applies the edits too, unless a
+  // guardrail blocks them. Before, only Done re-rendered, so a removed logo
+  // stayed in the QR after closing with X.
   const setOpen = (next: boolean) => {
+    if (!next && open && !hasBlockingIssue) {
+      onApply();
+    }
     if (!isControlled) {
       setInternalOpen(next);
     }
     onOpenChange?.(next);
   };
-  const actions = useCustomizerActions();
-  const t = useTranslations("Branding");
-  const guardrails = useGuardrails();
-  const hasBlockingIssue = guardrails.some((g) => g.severity === "warning");
 
   return (
     <Sheet onOpenChange={setOpen} open={open}>
@@ -71,7 +79,9 @@ export function CustomizerSheet({
           <div className="border-b bg-card px-4 py-3">
             <PresetButtons source="sheet" />
           </div>
-          <CustomizerControls />
+          <CustomizerControls
+            defaultOpen={config.logo ? ["colors", "logo"] : undefined}
+          />
           <div className="mt-auto border-b bg-card px-4 py-3">
             <TemplateSelector />
           </div>
@@ -89,8 +99,15 @@ export function CustomizerSheet({
             <Button
               className={FOOTER_BUTTON_CLASS}
               onClick={() => {
+                const previous = structuredClone(config);
                 actions.reset();
                 track("customizer_reset");
+                toast(t("settingsReset"), {
+                  action: {
+                    label: t("undo"),
+                    onClick: () => actions.replace(previous),
+                  },
+                });
               }}
               type="button"
               variant="ghost"
@@ -101,10 +118,7 @@ export function CustomizerSheet({
             <Button
               className={FOOTER_BUTTON_CLASS}
               disabled={hasBlockingIssue}
-              onClick={() => {
-                onApply();
-                setOpen(false);
-              }}
+              onClick={() => setOpen(false)}
               type="button"
             >
               {t("done")}
