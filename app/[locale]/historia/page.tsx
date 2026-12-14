@@ -1,0 +1,37 @@
+import { getTranslations } from "next-intl/server";
+import { HistoryCount } from "@/features/history/components/history-count";
+import { HistoryTable } from "@/features/history/components/history-table";
+import { getAlternates } from "@/lib/seo";
+
+interface Props {
+  params: Promise<{ locale: string }>;
+}
+
+export async function generateMetadata({ params }: Props) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+  return {
+    title: t("historyTitle"),
+    description: t("historyDescription"),
+    alternates: getAlternates(locale, "/historia"),
+    // Every visitor's history is their own and empty to a crawler.
+    robots: { follow: true, index: false },
+  };
+}
+
+export default async function HistoryPage({ params }: Props) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "History.page" });
+
+  return (
+    <div className="flex flex-1 flex-col gap-6 pt-8 pb-16">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
+          {t("title")}
+        </h1>
+        <HistoryCount />
+      </header>
+      <HistoryTable />
+    </div>
+  );
+}

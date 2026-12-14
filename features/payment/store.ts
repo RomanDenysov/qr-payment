@@ -7,6 +7,8 @@ import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
 
 interface PaymentHistoryState {
   history: PaymentRecord[];
+  /** True once IndexedDB has answered, so an empty list means no history. */
+  historyReady: boolean;
   preferredCurrency: Currency;
   preferredFormat: PaymentFormat;
 }
@@ -220,6 +222,7 @@ export const paymentStore = create<PaymentHistoryStore>()(
   persist(
     (set, get) => ({
       history: [],
+      historyReady: false,
       preferredFormat: "bysquare",
       preferredCurrency: "EUR",
       ...readLegacyPreferences(),
@@ -331,10 +334,13 @@ if (typeof window !== "undefined") {
     )
     .catch((error: unknown) => {
       console.error("[PaymentStore] Persistence did not start:", error);
-    });
+    })
+    .finally(() => paymentStore.setState({ historyReady: true }));
 }
 
 export const usePaymentHistory = () => paymentStore((state) => state.history);
+export const useHistoryReady = () =>
+  paymentStore((state) => state.historyReady);
 export const usePreferredFormat = () =>
   paymentStore((state) => state.preferredFormat);
 export const usePreferredCurrency = () =>

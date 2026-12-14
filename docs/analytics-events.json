@@ -186,20 +186,25 @@
   },
 
   "history": {
-    "history_entry_named": {
-      "description": "User assigned a custom name to a payment history entry",
+    "history_entry_pinned": {
+      "description": "User pinned a history entry so it stays on top and is never trimmed",
       "properties": null,
-      "source": "components/history-sheet.tsx"
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
     },
-    "history_entry_unnamed": {
-      "description": "User removed the custom name from a history entry",
+    "history_entry_unpinned": {
+      "description": "User unpinned a history entry",
       "properties": null,
-      "source": "components/history-sheet.tsx"
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
     },
     "history_item_selected": {
       "description": "User loaded a previous payment from history into the form",
-      "properties": null,
-      "source": "components/history-sheet.tsx"
+      "properties": { "source": "sheet | page" },
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+    },
+    "history_exported": {
+      "description": "User exported the selected history entries to CSV on the history page",
+      "properties": { "count": "number of entries" },
+      "source": "features/history/components/history-table.tsx"
     }
   },
 

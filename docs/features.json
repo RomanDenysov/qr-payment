@@ -115,7 +115,7 @@
       "category": "core",
       "i18nNamespace": "History",
       "clientSide": true,
-      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Supports naming, pinning, restoring, and deleting entries."
+      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Pinning (one toggle) keeps an entry on top and out of the trim, plus restoring and deleting entries. The header sheet is quick access; /historia is the full table with search, a format filter, selection, CSV export and bulk delete (features/history/)."
     },
     {
       "name": "Share Payment Link",
