@@ -6,6 +6,7 @@ import type {
   Invoice,
   InvoiceItem,
   InvoiceLanguage,
+  IssuedNumber,
   Supplier,
   SupplierCountry,
 } from "./types";
@@ -115,16 +116,22 @@ export function addDays(iso: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** "2026-0013", "FA2026013": the number starts with its year. "20201" is more likely the 20 201st invoice than number 1 of 2020. */
+function leadingYear(previous: string) {
+  const groups = YEAR_NUMBER_RE.exec(previous)?.groups;
+  return groups && (groups.sep !== "" || groups.count.length >= 3)
+    ? groups
+    : null;
+}
+
 /** "FA-2026-0013" written in a later year: the same pattern for the new year, counting from 1. */
 function newYearNumber(previous: string, year: string): string | null {
-  const groups = YEAR_NUMBER_RE.exec(previous)?.groups;
+  const groups = leadingYear(previous);
   if (!groups) {
     return null;
   }
   const age = Number(year) - Number(groups.year);
-  // "20201" is more likely the 20 201st invoice than number 1 of 2020.
-  const looksLikeYear = groups.sep !== "" || groups.count.length >= 3;
-  if (age < 1 || age > YEAR_RESET_SPAN || !looksLikeYear) {
+  if (age < 1 || age > YEAR_RESET_SPAN) {
     return null;
   }
   const first = "1".padStart(groups.count.length, "0");
@@ -170,14 +177,42 @@ function followingNumber(last: string | undefined, today: string): string {
   if (!(previous && match?.groups)) {
     return `${year}-0001`;
   }
-  const renewed =
-    newYearNumber(previous, year) ?? trailingYearNumber(previous, year);
+  // A number that starts with its year has its counter at the end, even one
+  // like 2023 ("2026-2023" → "2026-2024", not a year to renew).
+  const renewed = leadingYear(previous)
+    ? newYearNumber(previous, year)
+    : trailingYearNumber(previous, year);
   if (renewed) {
     return renewed;
   }
   const { head, digits, tail } = match.groups;
   const next = String(Number(digits) + 1).padStart(digits.length, "0");
   return `${head}${next}${tail}`;
+}
+
+/** Later issue date first, then the higher number ("2026-0010" after "2026-0009"). */
+function compareIssued(a: IssuedNumber, b: IssuedNumber): number {
+  return (
+    a.issueDate.localeCompare(b.issueDate) ||
+    a.number.localeCompare(b.number, undefined, { numeric: true })
+  );
+}
+
+/**
+ * The invoice the next number follows: the one issued last, not the one
+ * saved last, so sending an old invoice again does not pull the suggestion
+ * back into a gap.
+ */
+export function latestIssued(
+  issued: readonly IssuedNumber[]
+): IssuedNumber | undefined {
+  let latest: IssuedNumber | undefined;
+  for (const entry of issued) {
+    if (!latest || compareIssued(entry, latest) > 0) {
+      latest = entry;
+    }
+  }
+  return latest;
 }
 
 /** Cents, so sums of prices like 0.1 + 0.2 stay exact. */

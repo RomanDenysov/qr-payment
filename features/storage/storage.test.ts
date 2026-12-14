@@ -311,10 +311,19 @@ describe("supplier profile", () => {
       name: "Jana Nováková",
       vatPayer: false,
     };
-    await saveProfile(db, supplier);
-    expect(await loadProfile(db)).toEqual(supplier);
-    await saveProfile(db, null);
+    await saveProfile(db, { lastIssued: null, supplier });
+    expect(await loadProfile(db)).toEqual({ lastIssued: null, supplier });
+    await saveProfile(db, { lastIssued: null, supplier: null });
     expect(await loadProfile(db)).toBeNull();
+  });
+
+  test("keeps the last issued number without a supplier", async () => {
+    const db = freshDb();
+    const lastIssued = { issueDate: "2026-12-14", number: "2026-0013" };
+    await saveProfile(db, { lastIssued, supplier: null });
+    expect(await loadProfile(db)).toEqual({ lastIssued, supplier: null });
+    await db.meta.put({ key: "lastIssuedInvoice", value: "{broken" });
+    expect(await loadProfile(db)).toEqual({ lastIssued: null, supplier: null });
   });
 
   test("the draft keeps its invoice and mode", async () => {
@@ -334,5 +343,20 @@ describe("supplier profile", () => {
     const loaded = await loadDraft(db);
     expect(loaded?.mode).toBe("invoice");
     expect(loaded?.invoice).toEqual(invoice);
+  });
+});
+
+describe("history rows", () => {
+  test("a save keeps an entry another tab added meanwhile", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    await savePayments(tabA, { history: [payment("1")] });
+    await loadPayments(tabB);
+    await savePayments(tabB, { history: [payment("2"), payment("1")] });
+    // Tab A never saw "2": clearing its own history removes only "1".
+    await savePayments(tabA, { history: [] });
+    const left = await loadPayments(tabB);
+    expect(left?.history.map((entry) => entry.id)).toEqual(["2"]);
   });
 });

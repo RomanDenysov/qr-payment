@@ -80,6 +80,17 @@ describe("nextInvoiceNumber", () => {
     expect(nextInvoiceNumber("13/2026", "2027-01-02")).toBe("01/2027");
   });
 
+  test("a counter that looks like a year stays a counter after a leading year", () => {
+    expect(nextInvoiceNumber("2026-2023", "2026-12-14")).toBe("2026-2024");
+    expect(nextInvoiceNumber("2026-2001", "2026-12-14")).toBe("2026-2002");
+    expect(nextInvoiceNumber("FA-2026-2030", "2026-12-14")).toBe(
+      "FA-2026-2031"
+    );
+    expect(
+      nextInvoiceNumber("2026-2001", "2026-12-14", new Set(["2026-2002"]))
+    ).toBe("2026-2003");
+  });
+
   test("without an earlier invoice, or one with no digits", () => {
     expect(nextInvoiceNumber(undefined, "2026-12-14")).toBe("2026-0001");
     expect(nextInvoiceNumber("faktúra", "2026-12-14")).toBe("2026-0001");

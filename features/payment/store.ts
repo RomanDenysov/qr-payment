@@ -1,6 +1,7 @@
 import { electronicFormatIBAN } from "ibantools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Invoice } from "@/features/invoice/types";
 import type { PaymentFormat } from "./format";
 import { FORMAT_LABELS } from "./format";
 import type {
@@ -196,14 +197,38 @@ function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
   });
 }
 
+/** The history entry that holds the invoice with this number, if one does. */
+export function findIssuedInvoice(
+  history: PaymentRecord[],
+  number: string
+): PaymentRecord | undefined {
+  const wanted = number.trim();
+  return history.find((entry) => entry.invoice?.number.trim() === wanted);
+}
+
 /**
- * A draft rewrites its own entry only with the same kind of record: a plain
- * payment, or the invoice with the same number. An issued invoice is never
- * turned into a payment (an undo across the mode switch) or into another
- * invoice (a new number typed into the same form).
+ * History keeps one entry per invoice number: the invoice as it was printed
+ * last. The form warns before a PDF replaces an invoice for another customer.
  */
-function sameRecord(entry: PaymentRecord, payment: HistoryPayment): boolean {
-  return entry.invoice?.number === payment.invoice?.number;
+function saveInvoice(
+  history: PaymentRecord[],
+  payment: HistoryPayment,
+  invoice: Invoice,
+  createdAt: string,
+  set: (state: Pick<PaymentHistoryState, "history">) => void
+): string {
+  const issued = findIssuedInvoice(history, invoice.number);
+  const id = issued?.id ?? crypto.randomUUID();
+  const rest = history.filter((entry) => entry !== issued);
+  const record: PaymentRecord = {
+    ...payment,
+    createdAt,
+    invoice,
+    id,
+    ...(issued?.name && { name: issued.name }),
+  };
+  set({ history: trimHistory([record, ...rest]) });
+  return id;
 }
 
 /** The format and currency saved by the release before IndexedDB, so they survive the move to the new key. */
@@ -257,16 +282,26 @@ export const paymentStore = create<PaymentHistoryStore>()(
       actions: {
         saveToHistory: (payment, ownedId) => {
           const { history } = get();
+          const createdAt = new Date().toISOString();
+          if (payment.invoice) {
+            return saveInvoice(
+              history,
+              payment,
+              payment.invoice,
+              createdAt,
+              set
+            );
+          }
           const fingerprint = getPaymentFingerprint(payment);
+          // A draft rewrites its own entry only while it is a plain payment:
+          // an issued invoice never turns into one (an undo across the mode switch).
           const owned = history.find(
-            (entry) =>
-              entry.id === ownedId && !entry.name && sameRecord(entry, payment)
+            (entry) => entry.id === ownedId && !entry.name && !entry.invoice
           );
           const duplicate = history.find(
             (entry) =>
               entry !== owned && getPaymentFingerprint(entry) === fingerprint
           );
-          const createdAt = new Date().toISOString();
           if (duplicate) {
             // The owned entry was a step on the way to a payment that already
             // exists, so it goes.

@@ -3,12 +3,13 @@ import {
   emptySupplier,
   formatForPayer,
   invoicePayment,
+  latestIssued,
   newInvoice,
   nextInvoiceNumber,
   todayIso,
 } from "@/features/invoice/invoice";
 import { profileStore } from "@/features/invoice/profile-store";
-import type { Invoice, Supplier } from "@/features/invoice/types";
+import type { Invoice, IssuedNumber, Supplier } from "@/features/invoice/types";
 import type { Draft, DraftField, DraftMode } from "./draft";
 import {
   currencyForFormat,
@@ -120,18 +121,39 @@ function supplierFromPayment(data: PaymentFormData): Supplier {
 }
 
 /**
- * The number for a new invoice: after the one saved last (history is newest
- * first), skipping every number already in history, so a backdated or
- * re-downloaded invoice never makes the suggestion repeat a number.
+ * The number for a new invoice: after the one issued last (by issue date,
+ * then number), skipping every number already in history. The last issued
+ * number is also kept apart from history, so clearing history does not
+ * start the series over.
  */
 export function suggestInvoiceNumber(
   history: PaymentRecord[],
-  today: string
+  today: string,
+  lastIssued: IssuedNumber | null = null
 ): string {
-  const numbers = history.flatMap((entry) =>
-    entry.invoice ? [entry.invoice.number.trim()] : []
+  const issued = history.flatMap((entry) =>
+    entry.invoice
+      ? [
+          {
+            issueDate: entry.invoice.issueDate,
+            number: entry.invoice.number.trim(),
+          },
+        ]
+      : []
   );
-  return nextInvoiceNumber(numbers[0], today, new Set(numbers));
+  if (lastIssued) {
+    issued.push({ ...lastIssued, number: lastIssued.number.trim() });
+  }
+  const used = new Set(issued.map((entry) => entry.number));
+  return nextInvoiceNumber(latestIssued(issued)?.number, today, used);
+}
+
+function suggestedNumber(today: string): string {
+  return suggestInvoiceNumber(
+    paymentStore.getState().history,
+    today,
+    profileStore.getState().lastIssued
+  );
 }
 
 function startInvoice(data: PaymentFormData): Invoice {
@@ -142,7 +164,7 @@ function startInvoice(data: PaymentFormData): Invoice {
       supplier: profileStore.getState().supplier ?? supplierFromPayment(data),
       today,
     }),
-    number: suggestInvoiceNumber(paymentStore.getState().history, today),
+    number: suggestedNumber(today),
   };
 }
 
@@ -221,7 +243,7 @@ export const draftStore = create<DraftState>()((set, get) => ({
           ...invoice,
           deliveryDate: "",
           issueDate: today,
-          number: suggestInvoiceNumber(paymentStore.getState().history, today),
+          number: suggestedNumber(today),
           supplier: profileStore.getState().supplier ?? invoice.supplier,
           vsOverride: "",
         }),
@@ -232,15 +254,13 @@ export const draftStore = create<DraftState>()((set, get) => ({
       const invoice = "invoice" in payment ? payment.invoice : undefined;
       if (invoice) {
         // The payment as the invoice derives it, so the two cannot disagree.
-        // The draft owns the invoice's entry: a fix before sending it again
-        // updates that invoice instead of adding a second one with its number.
+        // History keeps one entry per invoice number, so sending it again
+        // updates that entry without the draft owning it.
         const data = invoicePayment(invoice, toPaymentData(payment).format);
-        const id = "id" in payment ? payment.id : undefined;
         set({
           draft: {
             data,
             formatChosen: data.format !== formatForPayer(invoice),
-            historyId: id,
             id: crypto.randomUUID(),
             invoice,
             mode: "invoice",

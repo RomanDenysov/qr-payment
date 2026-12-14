@@ -1,4 +1,3 @@
-import type { Supplier } from "@/features/invoice/types";
 import type { Draft } from "@/features/payment/draft";
 import type { QrPlatbyDb } from "./db";
 import { canUseIndexedDb, getDb } from "./db";
@@ -8,6 +7,7 @@ import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import type { PaymentData } from "./payment-storage";
 import { loadPayments, savePayments } from "./payment-storage";
+import type { ProfileData } from "./profile-storage";
 import { loadProfile, saveProfile } from "./profile-storage";
 
 /**
@@ -121,7 +121,7 @@ export function persistDraft(
 }
 
 export function persistProfile(
-  binding: StoreBinding<Supplier, Supplier | null>
+  binding: StoreBinding<ProfileData, ProfileData>
 ): Promise<void> {
   return connect("profile", binding, loadProfile, saveProfile);
 }

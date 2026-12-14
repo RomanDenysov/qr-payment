@@ -1026,6 +1026,7 @@
       "title": "Faktura",
       "number": "Číslo faktury",
       "numberHint": "Navazuje na vaši poslední fakturu v tomto prohlížeči.",
+      "numberTaken": "Faktura pro {customer} s tímto číslem už je v historii. Stažením PDF ji nahradíte.",
       "issueDate": "Datum vystavení",
       "deliveryDate": "Datum dodání",
       "optional": "nepovinné",

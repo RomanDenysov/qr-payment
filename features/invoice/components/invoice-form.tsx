@@ -31,6 +31,7 @@ import {
 import type { PaymentFormat } from "@/features/payment/format";
 import { FORMAT_LABELS } from "@/features/payment/format";
 import type { Currency } from "@/features/payment/schema";
+import { findIssuedInvoice, usePaymentHistory } from "@/features/payment/store";
 import { useUndo } from "@/features/payment/undo";
 import { useDraftStatus } from "@/features/payment/use-draft-status";
 import { cn } from "@/lib/utils";
@@ -630,6 +631,47 @@ function CustomerSection({ invoice }: { invoice: Invoice }) {
   );
 }
 
+/**
+ * History keeps one invoice per number, so a number that already belongs to
+ * an invoice for someone else is said before its PDF replaces that one.
+ */
+function NumberField({ invoice }: { invoice: Invoice }) {
+  const t = useTranslations("Invoice.details");
+  const { update } = useInvoiceUpdates();
+  const history = usePaymentHistory();
+  const taken = findIssuedInvoice(history, invoice.number)?.invoice;
+  const otherCustomer =
+    taken &&
+    invoice.number.trim() !== "" &&
+    taken.customer.name.trim() !== invoice.customer.name.trim()
+      ? taken.customer.name.trim()
+      : null;
+
+  return (
+    <Field>
+      <FieldLabel htmlFor="inv-number">{t("number")}</FieldLabel>
+      <FieldContent>
+        <Input
+          aria-describedby="inv-number-hint"
+          className="font-mono"
+          id="inv-number"
+          maxLength={30}
+          onChange={(event) => update({ number: event.target.value })}
+          value={invoice.number}
+        />
+        <FieldDescription
+          className={cn(otherCustomer && "text-amber-700 dark:text-amber-400")}
+          id="inv-number-hint"
+        >
+          {otherCustomer
+            ? t("numberTaken", { customer: otherCustomer })
+            : t("numberHint")}
+        </FieldDescription>
+      </FieldContent>
+    </Field>
+  );
+}
+
 function DetailsSection({ invoice }: { invoice: Invoice }) {
   const t = useTranslations("Invoice.details");
   const { update } = useInvoiceUpdates();
@@ -639,19 +681,7 @@ function DetailsSection({ invoice }: { invoice: Invoice }) {
     <section aria-labelledby="inv-details" className="flex flex-col gap-4">
       <SectionTitle id="inv-details">{t("title")}</SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field>
-          <FieldLabel htmlFor="inv-number">{t("number")}</FieldLabel>
-          <FieldContent>
-            <Input
-              className="font-mono"
-              id="inv-number"
-              maxLength={30}
-              onChange={(event) => update({ number: event.target.value })}
-              value={invoice.number}
-            />
-            <FieldDescription>{t("numberHint")}</FieldDescription>
-          </FieldContent>
-        </Field>
+        <NumberField invoice={invoice} />
         <Field>
           <FieldLabel htmlFor="inv-issued">{t("issueDate")}</FieldLabel>
           <Input

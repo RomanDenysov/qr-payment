@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { DEFAULT_CUSTOMIZER_CONFIG } from "@/features/customizer/types";
+import { profileStore } from "@/features/invoice/profile-store";
 import { EMPTY_PAYMENT } from "./draft";
 import { draftStore } from "./draft-store";
 import type { RenderedQr } from "./qr-delivery";
@@ -165,9 +166,12 @@ describe("invoices in history", () => {
 
   beforeEach(() => {
     paymentStore.setState({ history: [] });
+    profileStore.setState({ lastIssued: null });
     actions().load(data({ amount: 10 }));
     actions().setMode("invoice");
   });
+  const issue = () =>
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
 
   test("a half-typed invoice is not saved and takes no number", () => {
     fillInvoice("2026-0013");
@@ -240,5 +244,59 @@ describe("invoices in history", () => {
     recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
     actions().clear();
     expect(draftStore.getState().draft.invoice?.number).toBe("2026-0012");
+  });
+
+  test("history keeps one entry per invoice number, however the draft got there", () => {
+    fillInvoice("2026-0013");
+    issue();
+    const [issued] = history();
+    // PDF, then the QR alone, then a fix and the PDF again.
+    recordDelivery("download", rendered());
+    actions().updateInvoice((invoice) => ({
+      ...invoice,
+      items: [{ ...invoice.items[0], unitPrice: 130 }],
+    }));
+    issue();
+    // Out to a plain QR and back.
+    actions().setMode("qr");
+    actions().setMode("invoice");
+    fillInvoice("2026-0013");
+    issue();
+    const invoices = history().filter((p) => p.invoice);
+    expect(invoices).toHaveLength(1);
+    expect(invoices[0]?.id).toBe(issued?.id);
+    expect(invoices[0]?.amount).toBe(120);
+  });
+
+  test("an invoice opened from history and sent again stays one entry", () => {
+    fillInvoice("2026-0013");
+    issue();
+    const [issued] = history();
+    actions().clear();
+    actions().load(issued as PaymentRecord, { fromHistory: true });
+    expect(draftStore.getState().draft.historyId).toBeUndefined();
+    issue();
+    expect(history().map((p) => p.id)).toEqual([issued?.id]);
+  });
+
+  test("sending an old invoice again does not pull the next number back into a gap", () => {
+    for (const number of ["2026-0005", "2026-0006", "2026-0008", "2026-0009"]) {
+      fillInvoice(number);
+      issue();
+      actions().clear();
+    }
+    const old = history().find((p) => p.invoice?.number === "2026-0005");
+    actions().load(old as PaymentRecord, { fromHistory: true });
+    issue();
+    actions().clear();
+    expect(draftStore.getState().draft.invoice?.number).toBe("2026-0010");
+  });
+
+  test("clearing history does not start the numbering over", () => {
+    fillInvoice("2026-0013");
+    issue();
+    paymentStore.getState().actions.clearHistory();
+    actions().clear();
+    expect(draftStore.getState().draft.invoice?.number).toBe("2026-0014");
   });
 });

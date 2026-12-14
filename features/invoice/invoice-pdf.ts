@@ -19,7 +19,9 @@ const RULE: [number, number, number] = [229, 229, 229];
 const COL_QTY = MARGIN + 112;
 const COL_PRICE = MARGIN + 144;
 const COL_TOTAL = MARGIN + CONTENT_W;
+/** Widest the description wraps at; a long quantity ("1 000,5 hod") takes some of it. */
 const DESCRIPTION_W = 98;
+const COLUMN_GAP = 4;
 
 /**
  * Geist covers Slovak and Czech (č, ľ, ř, ů…), which the PDF base fonts do
@@ -137,11 +139,20 @@ function drawItemsHeader(w: Writer, doc: InvoiceDocument): void {
 
 function drawItems(w: Writer, doc: InvoiceDocument): void {
   drawItemsHeader(w, doc);
+  w.style(9);
+  const widestQuantity = Math.max(
+    0,
+    ...doc.items.map((item) => w.doc.getTextWidth(item.quantity))
+  );
+  const descriptionW = Math.min(
+    DESCRIPTION_W,
+    COL_QTY - MARGIN - widestQuantity - COLUMN_GAP
+  );
   for (const item of doc.items) {
     w.style(9);
     const lines = w.doc.splitTextToSize(
       item.description,
-      DESCRIPTION_W
+      descriptionW
     ) as string[];
     const height = lines.length * lineHeight(9) + 3;
     if (w.y + height > FOOT) {

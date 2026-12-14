@@ -61,3 +61,9 @@ export interface Invoice {
 }
 
 export type InvoiceLanguage = "sk" | "cs" | "en";
+
+/** The last invoice this browser issued. Kept apart from history, so clearing history does not restart the numbering. */
+export interface IssuedNumber {
+  issueDate: string;
+  number: string;
+}

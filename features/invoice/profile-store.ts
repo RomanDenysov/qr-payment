@@ -1,12 +1,17 @@
 import { create } from "zustand";
-import { emptySupplier } from "./invoice";
-import type { Supplier, SupplierCountry } from "./types";
+import type { ProfileData } from "@/features/storage/profile-storage";
+import { emptySupplier, latestIssued } from "./invoice";
+import type { IssuedNumber, Supplier, SupplierCountry } from "./types";
 
 interface ProfileState {
   actions: {
+    /** An invoice left the page as a PDF: the next number follows it unless a later one exists. */
+    recordIssued: (issued: IssuedNumber) => void;
     /** Remembers the supplier as the user last typed it, for the next invoice. */
     setSupplier: (supplier: Supplier) => void;
   };
+  /** The last invoice issued in this browser; survives clearing history. */
+  lastIssued: IssuedNumber | null;
   /** IndexedDB has answered, so a missing profile means there is none. */
   ready: boolean;
   supplier: Supplier | null;
@@ -29,21 +34,38 @@ export function normalizeSupplier(stored: Partial<Supplier>): Supplier {
  */
 export const profileStore = create<ProfileState>()((set) => ({
   actions: {
+    recordIssued: (issued) =>
+      set((state) => ({
+        lastIssued:
+          latestIssued(
+            state.lastIssued ? [state.lastIssued, issued] : [issued]
+          ) ?? issued,
+      })),
     setSupplier: (supplier) => set({ supplier }),
   },
+  lastIssued: null,
   ready: false,
   supplier: null,
 }));
 
-export function hydrateProfile(loaded: Supplier | null): boolean {
-  const { supplier } = profileStore.getState();
-  if (supplier) {
-    return true;
-  }
-  if (loaded) {
-    profileStore.setState({ supplier: normalizeSupplier(loaded) });
-  }
-  return false;
+function snapshot(): ProfileData {
+  const { lastIssued, supplier } = profileStore.getState();
+  return { lastIssued, supplier };
+}
+
+export function hydrateProfile(loaded: ProfileData | null): boolean {
+  const { lastIssued, supplier } = profileStore.getState();
+  const issued = [lastIssued, loaded?.lastIssued].filter(
+    (entry): entry is IssuedNumber => Boolean(entry)
+  );
+  profileStore.setState({
+    lastIssued: latestIssued(issued) ?? null,
+    supplier:
+      supplier ??
+      (loaded?.supplier ? normalizeSupplier(loaded.supplier) : null),
+  });
+  // Typed or issued before IndexedDB answered: save it now.
+  return Boolean(supplier || lastIssued);
 }
 
 if (typeof window !== "undefined") {
@@ -51,11 +73,14 @@ if (typeof window !== "undefined") {
     .then(({ persistProfile }) =>
       persistProfile({
         hydrate: hydrateProfile,
-        snapshot: () => profileStore.getState().supplier,
+        snapshot,
         subscribe: (save) =>
           profileStore.subscribe((state, prev) => {
-            if (state.supplier !== prev.supplier) {
-              save(state.supplier);
+            if (
+              state.supplier !== prev.supplier ||
+              state.lastIssued !== prev.lastIssued
+            ) {
+              save(snapshot());
             }
           }),
       })

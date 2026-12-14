@@ -4,6 +4,7 @@ import {
   DEFAULT_CUSTOMIZER_CONFIG,
   fillPrimaryColor,
 } from "@/features/customizer/types";
+import { profileStore } from "@/features/invoice/profile-store";
 import type { Invoice } from "@/features/invoice/types";
 import { pingStats } from "@/lib/stats-ping";
 import { draftStore } from "./draft-store";
@@ -94,8 +95,8 @@ function recordValid(qr: RenderedQr): void {
 /**
  * Saves the payment to history under the draft that produced it: the first
  * save creates an entry, later ones update it while the draft keeps changing.
- * An invoice comes only with its PDF, exactly as printed; its QR alone saves
- * a plain payment.
+ * An invoice comes only with its PDF, exactly as printed, and replaces the
+ * entry with its number; its QR alone saves a plain payment.
  */
 export function saveDraftToHistory(
   draftId: string,
@@ -104,6 +105,12 @@ export function saveDraftToHistory(
 ): void {
   const { draft, actions } = draftStore.getState();
   const record: HistoryPayment = invoice ? { ...payment, invoice } : payment;
+  if (invoice) {
+    profileStore.getState().actions.recordIssued({
+      issueDate: invoice.issueDate,
+      number: invoice.number.trim(),
+    });
+  }
   const ownedId = draft.id === draftId ? draft.historyId : undefined;
   const historyId = paymentStore
     .getState()

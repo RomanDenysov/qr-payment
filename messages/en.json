@@ -1026,6 +1026,7 @@
       "title": "Invoice",
       "number": "Invoice number",
       "numberHint": "Follows your last invoice in this browser.",
+      "numberTaken": "An invoice for {customer} already has this number. Downloading the PDF replaces it in history.",
       "issueDate": "Issue date",
       "deliveryDate": "Delivery date",
       "optional": "optional",
