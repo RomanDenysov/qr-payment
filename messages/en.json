@@ -251,7 +251,21 @@
     "validHint": "The QR is valid and updates as you type.",
     "design": "Design",
     "designEdit": "Edit",
-    "advancedStudio": "Advanced in the Studio"
+    "advancedStudio": "Advanced in the Studio",
+    "mobile": {
+      "needIban": "Start with the recipient's IBAN",
+      "needName": "Now the recipient's name",
+      "enterIban": "Enter IBAN",
+      "enterName": "Enter recipient",
+      "hidden": "QR code is hidden",
+      "errors": "{count, plural, one {# error} other {# errors}} in the form",
+      "showError": "Show error",
+      "waitingTitle": "The QR code appears by itself",
+      "waitingHint": "The recipient's IBAN is enough. Amount and VS are optional.",
+      "validTap": "Valid · tap to enlarge",
+      "enlarge": "Show the QR code large",
+      "label": "QR code: next step"
+    }
   },
   "History": {
     "title": "History",

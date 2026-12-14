@@ -251,7 +251,21 @@
     "validHint": "QR je platný a aktualizuje se při psaní.",
     "design": "Design",
     "designEdit": "Upravit",
-    "advancedStudio": "Pokročilé ve Studiu"
+    "advancedStudio": "Pokročilé ve Studiu",
+    "mobile": {
+      "needIban": "Nejdřív IBAN příjemce",
+      "needName": "Ještě jméno příjemce",
+      "enterIban": "Zadat IBAN",
+      "enterName": "Zadat příjemce",
+      "hidden": "QR kód je skrytý",
+      "errors": "{count, plural, one {# chyba} few {# chyby} other {# chyb}} ve formuláři",
+      "showError": "Ukázat chybu",
+      "waitingTitle": "QR kód se vytvoří sám",
+      "waitingHint": "Stačí IBAN příjemce. Částka a VS jsou nepovinné.",
+      "validTap": "Platný · klepněte pro zvětšení",
+      "enlarge": "Zobrazit QR kód ve velkém",
+      "label": "QR kód: další krok"
+    }
   },
   "History": {
     "title": "Historie",

@@ -13,24 +13,23 @@ import { friendlyFormatIBAN } from "ibantools";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ExportFormatMenu } from "@/features/customizer/components/export-format-menu";
 import { PresetButtons } from "@/features/customizer/components/preset-buttons";
 import { useCustomizerConfig } from "@/features/customizer/store";
-import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
 import { useGuardrails } from "@/features/customizer/use-guardrails";
 import { OkfakturaQrHint } from "@/features/promo/components/okfaktura-qr-hint";
 import { Link } from "@/i18n/navigation";
 import { detectBank } from "@/lib/iban-bank";
-import type { DeliveryAction, RenderedQr } from "../qr-delivery";
-import { recordDelivery } from "../qr-delivery";
-import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
+import type { RenderedQr } from "../qr-delivery";
 import type { PaymentFormData } from "../schema";
 import { useUndoShortcuts } from "../undo";
 import type { LiveQr } from "../use-live-qr";
 import { useLiveQr } from "../use-live-qr";
+import { MobileQr, useInView } from "./mobile-qr";
+import type { QrActionsState } from "./use-qr-actions";
+import { useQrActions } from "./use-qr-actions";
 
 const ShareLinkDialog = dynamic(
   () => import("./share-link-dialog").then((m) => m.ShareLinkDialog),
@@ -120,113 +119,22 @@ function QrPlaceholder({
 
 /** Download, export, link, share and copy. Each sends the QR of the draft as it is at the click. */
 function QrActions({
-  ensure,
+  actions,
   qr,
 }: {
-  ensure: () => Promise<RenderedQr | null>;
+  actions: QrActionsState;
   qr: RenderedQr;
 }) {
-  const customizer = useCustomizerConfig();
   const t = useTranslations("QRPreview");
-  const [downloadPending, startDownload] = useTransition();
-  const [copyPending, startCopy] = useTransition();
-  const [sharePending, startShare] = useTransition();
-
-  /** The QR as the draft is right now, so a click right after typing never sends the previous one. */
-  const freshQr = async (): Promise<RenderedQr> => {
-    const latest = await ensure();
-    if (!latest) {
-      throw new Error("The payment is not valid anymore");
-    }
-    return latest;
-  };
-
-  const delivered = (action: DeliveryAction, rendered: RenderedQr) =>
-    recordDelivery(action, rendered);
-
-  const handleDownload = () => {
-    const size = customizer.downloadSize;
-    const targetPx = DOWNLOAD_SIZE_PX[size];
-    startDownload(async () => {
-      try {
-        const rendered = await freshQr();
-        const resized = await resizePngDataUrl(rendered.dataUrl, targetPx);
-        const link = document.createElement("a");
-        link.href = resized;
-        link.download = `qr-payment-${targetPx}-${Date.now()}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        delivered("download", rendered);
-        track("qr_downloaded", { size, source: "home" });
-        toast.success(t("downloaded"));
-      } catch (error) {
-        console.error("[QRPreviewCard] Failed to download QR image:", error);
-        toast.error(t("downloadFailed"));
-      }
-    });
-  };
-
-  const handleCopy = () => {
-    const size = customizer.downloadSize;
-    const targetPx = DOWNLOAD_SIZE_PX[size];
-    startCopy(async () => {
-      try {
-        const rendered = await freshQr();
-        const blob = await resizePngToBlob(rendered.dataUrl, targetPx);
-        await navigator.clipboard.write([
-          new ClipboardItem({ "image/png": blob }),
-        ]);
-        delivered("copy", rendered);
-        track("qr_copied", { size });
-        toast.success(t("copied"));
-      } catch (error) {
-        console.error("[QRPreviewCard] Failed to copy QR image:", error);
-        toast.error(t("copyFailed"));
-      }
-    });
-  };
-
-  const handleShare = () => {
-    if (!navigator.share) {
-      handleCopy();
-      return;
-    }
-    const size = customizer.downloadSize;
-    const targetPx = DOWNLOAD_SIZE_PX[size];
-    startShare(async () => {
-      try {
-        const rendered = await freshQr();
-        const blob = await resizePngToBlob(rendered.dataUrl, targetPx);
-        const file = new File([blob], `qr-payment-${targetPx}.png`, {
-          type: "image/png",
-        });
-        await navigator.share({
-          files: [file],
-          title: t("shareTitle"),
-        });
-        delivered("share", rendered);
-        track("qr_shared", { size });
-        toast.success(t("shared"));
-      } catch (error) {
-        if ((error as Error).name === "AbortError") {
-          return;
-        }
-        console.error("[QRPreviewCard] Failed to share QR image:", error);
-        toast.error(t("shareFailed"));
-      }
-    });
-  };
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex">
         <Button
           className="h-10 flex-1"
-          isPending={downloadPending}
-          onClick={handleDownload}
+          isPending={actions.downloadPending}
+          onClick={actions.download}
         >
-          {downloadPending ? null : <IconDownload />}
+          {actions.downloadPending ? null : <IconDownload />}
           {t("downloadPng")}
         </Button>
         <ExportFormatMenu
@@ -235,11 +143,11 @@ function QrActions({
           filePrefix="qr-payment"
           onExported={(exported) => {
             if (exported) {
-              delivered("export", exported);
+              actions.delivered("export", exported);
             }
           }}
           payment={qr.payment}
-          resolve={freshQr}
+          resolve={actions.freshQr}
           source="home"
           variant="default"
         />
@@ -247,24 +155,24 @@ function QrActions({
       <div className="grid grid-cols-3 gap-2">
         <Button
           className="h-10"
-          isPending={copyPending}
-          onClick={handleCopy}
+          isPending={actions.copyPending}
+          onClick={actions.copy}
           variant="outline"
         >
-          {copyPending ? null : <IconCopy />}
+          {actions.copyPending ? null : <IconCopy />}
           {t("copy")}
         </Button>
         <Button
           className="h-10"
-          isPending={sharePending}
-          onClick={handleShare}
+          isPending={actions.sharePending}
+          onClick={actions.share}
           variant="outline"
         >
-          {sharePending ? null : <IconShare />}
+          {actions.sharePending ? null : <IconShare />}
           {t("share")}
         </Button>
         <ShareLinkDialog
-          onCopied={() => delivered("link", qr)}
+          onCopied={() => actions.delivered("link", qr)}
           payment={qr.payment}
           qrDataUrl={qr.dataUrl}
           triggerClassName="h-10"
@@ -277,6 +185,9 @@ function QrActions({
 export function QRPreviewCard() {
   const { ensure, state } = useLiveQr();
   const qr = state.status === "valid" ? state.qr : null;
+  const actions = useQrActions(ensure);
+  const [card, setCard] = useState<HTMLDivElement | null>(null);
+  const cardVisible = useInView(card);
   const customizer = useCustomizerConfig();
   const t = useTranslations("QRPreview");
   const tBranding = useTranslations("Branding");
@@ -318,7 +229,7 @@ export function QRPreviewCard() {
       aria-label={t("panelLabel")}
       className="flex flex-col gap-4 self-start lg:sticky lg:top-20"
     >
-      <div className="bg-card flex flex-col gap-4 border p-6">
+      <div className="bg-card flex flex-col gap-4 border p-6" ref={setCard}>
         {qr ? (
           <>
             <div
@@ -363,7 +274,16 @@ export function QRPreviewCard() {
           </div>
         )}
       </div>
-      {qr ? <QrActions ensure={ensure} qr={qr} /> : null}
+      {qr ? <QrActions actions={actions} qr={qr} /> : null}
+      <MobileQr
+        actions={actions}
+        hidden={cardVisible}
+        onDesign={() => setSheetOpen(true)}
+        onShowPanel={() =>
+          card?.scrollIntoView({ behavior: "smooth", block: "center" })
+        }
+        state={state}
+      />
       <section
         aria-labelledby="design-title"
         className="flex flex-col gap-3 border-t pt-4"
