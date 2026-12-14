@@ -9,8 +9,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  /* Headings used a pixel font before the redesign; they take the sans now. */
-  --font-pixel: var(--font-geist-sans);
   --color-link: var(--link);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);

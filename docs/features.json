@@ -334,6 +334,15 @@
       "description": "Promotes okfaktura, the author's invoicing app. A dismissible card under a valid QR in the panel: on sk with PAY by square it leads with the e-invoice duty for VAT payers from 1. 1. 2027 and the 30-day trial; on cs with SPAYD it signs up for the Czech launch. A homepage banner below the tool asks one question per audience (contractors, agencies) on sk and links to the Czech sign-up on cs. Links carry UTM parameters."
     },
     {
+      "name": "Phone QR Strip and Bar",
+      "source": "features/payment/components/mobile-qr.tsx",
+      "route": "/",
+      "category": "ui",
+      "i18nNamespace": "QRPreview",
+      "clientSide": true,
+      "description": "Below the lg breakpoint the QR panel sits under the form. A strip at the top shows the live QR (or what is missing, or that it is hidden by an error) and scrolls to the panel on tap; a fixed bar at the bottom leads to the missing field, the first error, or Design / Copy / Download. Both hide while the panel is on screen or the form is scrolled away."
+    },
+    {
       "name": "Community Banner",
       "source": "components/community-banner.tsx",
       "route": "/",
