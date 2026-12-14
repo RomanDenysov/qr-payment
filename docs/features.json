@@ -115,7 +115,7 @@
       "category": "core",
       "i18nNamespace": "History",
       "clientSide": true,
-      "description": "Auto-saves generated payments locally (max 50). Supports naming, pinning, restoring, and deleting entries."
+      "description": "Auto-saves generated payments locally (max 50) in IndexedDB through features/storage, without the QR image; a restored entry is rendered again with the current design. Supports naming, pinning, restoring, and deleting entries."
     },
     {
       "name": "Share Payment Link",

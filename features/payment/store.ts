@@ -7,6 +7,8 @@ import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
 interface PaymentHistoryState {
   current: PaymentRecord | null;
   history: PaymentRecord[];
+  /** `current` is a saved payment whose QR has not been rendered in this session yet. */
+  needsQr: boolean;
   preferredCurrency: Currency;
   preferredFormat: PaymentFormat;
 }
@@ -21,12 +23,21 @@ interface PaymentHistoryActions {
   removeFromStorage: (id: string) => void;
   saveToStorage: () => void;
   setCurrent: (payment: PaymentRecord) => void;
+  /** Attaches a rendered QR to the payment on screen, without touching history. */
+  setCurrentQr: (id: string, qrDataUrl: string) => void;
   setPreferredCurrency: (currency: Currency) => void;
   setPreferredFormat: (format: PaymentFormat) => void;
   unnameEntry: (id: string) => void;
 }
 
-const STORAGE_KEY = "qrPayments.v1";
+/**
+ * History and the current payment live in IndexedDB (features/storage). Only
+ * the format and currency choice stays in localStorage, read synchronously on
+ * first paint.
+ */
+const PREFS_STORAGE_KEY = "qrPayments.prefs.v1";
+/** Before IndexedDB this key held everything. It is only read now. */
+const LEGACY_STORAGE_KEY = "qrPayments.v1";
 const MAX_HISTORY_SIZE = 50;
 
 type PaymentHistoryStore = PaymentHistoryState & {
@@ -162,16 +173,53 @@ function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
   );
 }
 
-const paymentStore = create<PaymentHistoryStore>()(
+/** The format and currency saved by the release before IndexedDB, so they survive the move to the new key. */
+function readLegacyPreferences(): Partial<
+  Pick<PaymentHistoryState, "preferredFormat" | "preferredCurrency">
+> {
+  if (typeof window === "undefined") {
+    return {};
+  }
+  try {
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const state = raw
+      ? (JSON.parse(raw) as { state?: Partial<PaymentHistoryState> }).state
+      : undefined;
+    return {
+      ...(state?.preferredFormat && { preferredFormat: state.preferredFormat }),
+      ...(state?.preferredCurrency && {
+        preferredCurrency: state.preferredCurrency,
+      }),
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** Whether this browser has used the generator before; first-visit defaults depend on it. */
+export function hasStoredPreferences(): boolean {
+  try {
+    return Boolean(
+      window.localStorage.getItem(PREFS_STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_STORAGE_KEY)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const paymentStore = create<PaymentHistoryStore>()(
   persist(
     (set, get) => ({
       current: null,
       history: [],
+      needsQr: false,
       preferredFormat: "bysquare",
       preferredCurrency: "EUR",
+      ...readLegacyPreferences(),
       actions: {
         setCurrent: (payment: PaymentRecord) => {
-          set({ current: payment });
+          set({ current: payment, needsQr: false });
 
           const { history } = get();
           const duplicate = findDuplicatePayment(history, payment);
@@ -195,6 +243,12 @@ const paymentStore = create<PaymentHistoryStore>()(
             });
           }
         },
+        setCurrentQr: (id, qrDataUrl) =>
+          set((state) =>
+            state.current?.id === id
+              ? { current: { ...state.current, qrDataUrl }, needsQr: false }
+              : {}
+          ),
         setPreferredFormat: (format: PaymentFormat) => {
           set({ preferredFormat: format });
         },
@@ -219,6 +273,8 @@ const paymentStore = create<PaymentHistoryStore>()(
           if (payment) {
             set({
               current: payment,
+              // Entries loaded from IndexedDB carry no image.
+              needsQr: !payment.qrDataUrl,
               preferredFormat: payment.format ?? "bysquare",
               preferredCurrency: payment.currency ?? "EUR",
             });
@@ -231,6 +287,7 @@ const paymentStore = create<PaymentHistoryStore>()(
               id: crypto.randomUUID(),
               createdAt: new Date().toISOString(),
             },
+            needsQr: false,
             preferredFormat: payment.format,
             preferredCurrency: payment.currency ?? "EUR",
           }),
@@ -238,9 +295,10 @@ const paymentStore = create<PaymentHistoryStore>()(
           set((state) => ({
             history: state.history.filter((p) => p.id !== id),
             current: state.current?.id === id ? null : state.current,
+            needsQr: state.current?.id === id ? false : state.needsQr,
           })),
         clearHistory: () => set({ history: [] }),
-        clearCurrent: () => set({ current: null }),
+        clearCurrent: () => set({ current: null, needsQr: false }),
         nameEntry: (id, name) =>
           set((state) => ({
             history: state.history.map((p) =>
@@ -256,10 +314,8 @@ const paymentStore = create<PaymentHistoryStore>()(
       },
     }),
     {
-      name: STORAGE_KEY,
+      name: PREFS_STORAGE_KEY,
       partialize: (state) => ({
-        history: state.history,
-        current: state.current,
         preferredFormat: state.preferredFormat,
         preferredCurrency: state.preferredCurrency,
       }),
@@ -275,8 +331,47 @@ const paymentStore = create<PaymentHistoryStore>()(
   )
 );
 
+/**
+ * Takes what IndexedDB holds. Anything generated or opened before it answered
+ * (a QR made in the first milliseconds, a payment the reader opened before
+ * navigating here) stays on top of it.
+ */
+export function hydratePayments(loaded: {
+  current: PaymentRecord | null;
+  history: PaymentRecord[];
+  needsQr: boolean;
+}): void {
+  const state = paymentStore.getState();
+  const stored = loaded.history.filter(
+    (entry) => !findDuplicatePayment(state.history, entry)
+  );
+  paymentStore.setState({
+    current: state.current ?? loaded.current,
+    history: trimHistory([...state.history, ...stored]),
+    needsQr: state.current ? state.needsQr : loaded.needsQr,
+  });
+}
+
+if (typeof window !== "undefined") {
+  import("@/features/storage/persistence").then(({ persistPayments }) =>
+    persistPayments({
+      hydrate: hydratePayments,
+      subscribe: (save) =>
+        paymentStore.subscribe((state, prev) => {
+          if (
+            state.history !== prev.history ||
+            state.current !== prev.current
+          ) {
+            save({ current: state.current, history: state.history });
+          }
+        }),
+    })
+  );
+}
+
 export const useCurrentPayment = () => paymentStore((state) => state.current);
 export const usePaymentHistory = () => paymentStore((state) => state.history);
+export const useNeedsQr = () => paymentStore((state) => state.needsQr);
 export const usePreferredFormat = () =>
   paymentStore((state) => state.preferredFormat);
 export const usePreferredCurrency = () =>

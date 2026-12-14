@@ -1,0 +1,102 @@
+import type { QrPlatbyDb } from "./db";
+import { canUseIndexedDb, getDb } from "./db";
+import type { DesignData } from "./design-storage";
+import { loadDesigns, saveDesigns } from "./design-storage";
+import { importFromLocalStorage } from "./import-local-storage";
+import type { LoadedPayments, PaymentData } from "./payment-storage";
+import { loadPayments, savePayments } from "./payment-storage";
+
+/**
+ * How a store hands itself to this module. The stores import this file
+ * lazily and pass themselves in, so it never imports a store back.
+ */
+export interface StoreBinding<Loaded, Saved> {
+  hydrate: (data: Loaded) => void;
+  /** Calls `save` with the persisted slice whenever it changes. */
+  subscribe: (save: (data: Saved) => void) => void;
+}
+
+let opened: Promise<QrPlatbyDb | null> | null = null;
+
+/** Opens the database and imports localStorage data from older releases, once per page. */
+function openStorage(): Promise<QrPlatbyDb | null> {
+  opened ??= (async () => {
+    if (!canUseIndexedDb()) {
+      return null;
+    }
+    const db = getDb();
+    await importFromLocalStorage(db, window.localStorage);
+    return db;
+  })().catch((error: unknown) => {
+    console.error("[Storage] IndexedDB unavailable, nothing is saved:", error);
+    return null;
+  });
+  return opened;
+}
+
+/**
+ * Saves the latest value, one write at a time. Changes that arrive while a
+ * write runs collapse into one more write with the newest value.
+ */
+export function createWriter<T>(
+  label: string,
+  save: (data: T) => Promise<void>
+): (data: T) => void {
+  let pending: { data: T } | null = null;
+  let busy = false;
+  const writeNext = async (): Promise<void> => {
+    const next = pending;
+    pending = null;
+    if (!next) {
+      busy = false;
+      return;
+    }
+    try {
+      await save(next.data);
+    } catch (error) {
+      console.error(`[Storage] Failed to save ${label}:`, error);
+    }
+    return writeNext();
+  };
+  return (data) => {
+    pending = { data };
+    if (!busy) {
+      busy = true;
+      writeNext();
+    }
+  };
+}
+
+async function connect<Loaded, Saved>(
+  label: string,
+  binding: StoreBinding<Loaded, Saved>,
+  load: (db: QrPlatbyDb) => Promise<Loaded | null>,
+  save: (db: QrPlatbyDb, data: Saved) => Promise<void>
+): Promise<void> {
+  const db = await openStorage();
+  if (!db) {
+    return;
+  }
+  try {
+    const loaded = await load(db);
+    if (loaded) {
+      binding.hydrate(loaded);
+    }
+  } catch (error) {
+    console.error(`[Storage] Failed to load ${label}:`, error);
+    return;
+  }
+  binding.subscribe(createWriter(label, (data: Saved) => save(db, data)));
+}
+
+export function persistPayments(
+  binding: StoreBinding<LoadedPayments, PaymentData>
+): Promise<void> {
+  return connect("payments", binding, loadPayments, savePayments);
+}
+
+export function persistDesigns(
+  binding: StoreBinding<DesignData, DesignData>
+): Promise<void> {
+  return connect("designs", binding, loadDesigns, saveDesigns);
+}

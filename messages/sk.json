@@ -494,7 +494,7 @@
   },
   "PrivacyPolicy": {
     "title": "Ochrana osobných údajov",
-    "lastUpdated": "Posledná aktualizácia: 1. október 2026",
+    "lastUpdated": "Posledná aktualizácia: 14. december 2026",
     "operator": {
       "heading": "Prevádzkovateľ",
       "author": "Nezávislý autor",
@@ -505,8 +505,8 @@
       "body": "<strong>Platobné údaje žiadne.</strong> Všetky platobné údaje (IBAN, suma, symboly) sa vo webovej aplikácii spracujú výlučne vo vašom prehliadači a na server sa neprenášajú. Platí to aj pre zdieľané odkazy: platba je v časti adresy za znakom #, ktorú prehliadač na server neposiela. Výnimkou je REST API, ktoré požiadavku spracuje na serveri a neukladá ju, a návrh na vylepšenie, ktorý odošlete sami (pozri nižšie)."
     },
     "localStorage": {
-      "heading": "Lokálne úložisko (localStorage)",
-      "body1": "Aplikácia používa localStorage vášho prehliadača na uloženie histórie platieb a nastavení. Tieto údaje nikdy neopustia váš prehliadač a nie sú prístupné nám ani tretím stranám.",
+      "heading": "Úložisko prehliadača (IndexedDB a localStorage)",
+      "body1": "Aplikácia ukladá históriu platieb a dizajny QR kódov do IndexedDB vášho prehliadača a drobné nastavenia (napríklad zvolený formát) do localStorage. Tieto údaje nikdy neopustia váš prehliadač a nie sú prístupné nám ani tretím stranám.",
       "body2": "Údaje môžete kedykoľvek vymazať pomocou tlačidla „Vymazať históriu“ v aplikácii alebo cez nastavenia prehliadača."
     },
     "analytics": {

@@ -25,7 +25,7 @@ bun x ultracite check      # Check for issues without fixing
 - **Runtime**: Bun
 - **Styling**: Tailwind CSS v4, shadcn/ui (base-lyra style), Tabler icons
 - **Forms**: react-hook-form + Zod validation
-- **State**: Zustand with localStorage persistence
+- **State**: Zustand. History, the current payment and QR designs persist to IndexedDB through Dexie (`features/storage/`); small preferences stay in localStorage
 - **QR Generation**: bysquare library + qrcode canvas rendering
 - **Bulk Export**: jsPDF (PDF), manual ZIP (STORE method), PapaParse (CSV)
 - **Toasts**: Sonner
@@ -46,7 +46,8 @@ features/payment/         # Payment feature module
   components/             # Payment-specific components
   format.ts               # Payment format types & labels (bysquare, epc, spayd)
   schema.ts               # Zod validation schema
-  store.ts                # Zustand store (history, deduplication)
+  store.ts                # Zustand store (history, deduplication); format/currency prefs in localStorage (qrPayments.prefs.v1)
+  use-restore-qr.ts       # Renders the QR of a payment restored from IndexedDB (stored without its image)
   qr-generator.ts         # QR code generation with canvas overlay
   qr-payload.ts           # QR payload builder (dispatches to format encoders)
   epc-encoder.ts          # EPC QR payload encoder (EU SEPA)
@@ -65,7 +66,7 @@ features/bulk/            # Bulk QR generation from CSV
   export-zip.ts           # ZIP export (zero-dep STORE method)
   store.ts                # Zustand store for bulk state
 features/customizer/      # Unified QR customizer (home sheet + /studio page)
-  store.ts                # Zustand config + templates store (qrCustomizer.v1, max 30 templates)
+  store.ts                # Zustand config + templates store (persisted in IndexedDB, max 30 templates)
   types.ts                # CustomizerConfig, Fill, FrameConfig, OverlayPosition
   renderer.ts             # renderCustomizerQR (gradients, position overlays, frame compositor)
   export-vector.ts        # renderCustomizerSVG (same design as SVG markup) + downloadQrSvg / downloadQrPdf (A4 print page)
@@ -79,6 +80,12 @@ features/customizer/      # Unified QR customizer (home sheet + /studio page)
 features/reader/          # Payment QR reader page (/citacka-qr-platby)
   decode-payload.ts       # QR text -> PaymentFormData for bysquare, SPAYD, EPC, with warnings (bun test alongside)
   read-qr-image.ts        # Image file -> QR text via jsQR (dynamic import)
+features/storage/         # IndexedDB persistence (Dexie)
+  db.ts                   # Schema: payments, drafts (current payment), designs, assets (logos by SHA-256), meta
+  persistence.ts          # Loads data into the stores and writes changes back; stores import it lazily and pass themselves in
+  import-local-storage.ts # One-time import of qrPayments.v1, qrCustomizer.v1 and the older studio/branding keys
+  payment-storage.ts      # History and current payment rows, never the QR image
+  design-storage.ts       # Current design and templates, logos moved to assets
 features/stats/           # Usage counters (client island reading /api/v1/stats)
 features/feedback/        # Feature request / feedback module
 features/faq/             # FAQ data (translated)
@@ -152,6 +159,8 @@ Hooks (lefthook, installed by `bun install`):
 - **`ultracite fix` touches unrelated files**: Auto-fix may reformat files you didn't change (trailing newlines, commas). This is normal - include them in the commit.
 - **Announcement banner**: Change `ANNOUNCEMENT_ID` in `components/announcement-banner.tsx` and update `Announcement.message` in translation files. Old dismissed banners won't block new ones.
 - **No analytics on navigation Links**: Don't add `track()` to `onClick` of `<Link>` for route navigation. Track real interactions (form submits, dialog actions, downloads) instead.
+- **IndexedDB data arrives after mount**: history, the current payment and designs load a few milliseconds after the first render (`hydratePayments`, `hydrateCustomizer`). Read them through the store hooks, never copy them into component state at mount. Saved payments carry no QR image: `needsQr` plus `useRestoreQr` render it with the current design once `useCustomizerReady()` is true.
+- **Legacy localStorage keys stay**: `qrPayments.v1`, `qrCustomizer.v1`, `qrStudio.v1` and `qrBranding.v1` are imported once (flag `localStorageImport` in the `meta` table) and left in place, so a rollback still finds its data. Don't write or delete them.
 - **Zustand `onRehydrateStorage` does not auto-persist**: Mutating state inside the callback only updates in-memory state. If you also remove legacy localStorage keys there, a user closing the tab before any setState loses everything. Either keep migration idempotent (don't remove old keys) or trigger a setState after migration.
 - **Persisted union fields need `.includes()` validation in migration, not `??=`**: `??=` only fills `undefined`. A stale value from a previous release (`downloadSize: "huge"`) survives and crashes downstream lookups (`DOWNLOAD_SIZE_PX[value]`). Pattern: `if (!ALLOWED_VALUES.includes(config.field)) { config.field = DEFAULT.field; }` - see `migrateConfig` in `features/customizer/store.ts`.
 - **Renderer scope**: the home form, the customizer sheet and `/studio` render through `renderCustomizerQR` (`features/customizer/renderer.ts`): gradients, logo, frame. Bulk export uses the client `generatePaymentQR` with basic branding (colors, center text). `/api/v1/qr` uses `generatePaymentQRServer` with colors only. Don't pipe the full customizer config into bulk or the API.

@@ -49,6 +49,7 @@ import {
 import type { PaymentFormData, PaymentRecord } from "../schema";
 import { createPaymentFormSchema } from "../schema";
 import {
+  hasStoredPreferences,
   useCurrentPayment,
   usePaymentActions,
   usePreferredCurrency,
@@ -386,12 +387,8 @@ export function PaymentFormCard() {
     if (locale !== "cs") {
       return;
     }
-    try {
-      if (localStorage.getItem("qrPayments.v1")) {
-        return;
-      }
-    } catch {
-      // localStorage access fails in private/incognito mode — proceed with defaults
+    if (hasStoredPreferences()) {
+      return;
     }
     setValue("format", "spayd");
     setValue("currency", "CZK");
