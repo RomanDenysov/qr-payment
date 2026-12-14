@@ -817,12 +817,12 @@
   "Okfaktura": {
     "hint": {
       "title": "Potřebujete fakturu s tímto QR kódem?",
-      "text": "okfaktura vystaví PDF fakturu s PAY by square. Zdarma až pro 5 odběratelů."
+      "text": "okfaktura připravuje fakturaci s QR Platbou pro české firmy. Zapište se a dáme vám vědět o spuštění."
     },
     "banner": {
       "eyebrow": "Od autora QR Platby",
-      "title": "Faktury s QR kódem dělá okfaktura",
-      "description": "Fakturace pro slovenské živnostníky, firmy i agentury. Faktura v PDF s PAY by square, správným číslem a DPH.",
+      "title": "Fakturace s QR Platbou pro české firmy",
+      "description": "okfaktura připravujeme pro Česko: faktura v PDF s QR Platbou, odběratel podle IČO z ARES, plátci i neplátci DPH.",
       "questions": {
         "contractors": {
           "question": "Potřebujete fakturu s QR kódem?",
@@ -833,7 +833,7 @@
           "answer": "okfaktura připraví jejich faktury ze schválené práce, oni je jen potvrdí."
         }
       },
-      "cta": "Přejít na okfaktura.sk (slovensky)"
+      "cta": "Chci vědět o spuštění"
     }
   }
 }

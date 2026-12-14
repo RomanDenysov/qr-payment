@@ -1,13 +1,14 @@
 // okfaktura (okfaktura.sk) is the author's invoicing app: PDF invoices with PAY by square for Slovak
-// sole traders, companies and agencies. The site is Slovak only.
+// sole traders, companies and agencies. Its Czech site (/cs) signs Czech firms up for the launch there.
 const OKFAKTURA_ORIGIN = "https://okfaktura.sk";
 
-export type OkfakturaPage = "home" | "contractors" | "agencies";
+export type OkfakturaPage = "home" | "contractors" | "agencies" | "czech";
 
 const PATHS: Record<OkfakturaPage, string> = {
   home: "/",
   contractors: "/pre-firmy",
   agencies: "/pre-agentury",
+  czech: "/cs#formular",
 };
 
 /**

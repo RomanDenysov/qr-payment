@@ -15,9 +15,16 @@ const QUESTIONS: { key: "contractors" | "agencies"; page: OkfakturaPage }[] = [
 /**
  * Homepage promo for okfaktura, the author's invoicing app. Brand indigo with
  * grain, a question per audience (each links to its okfaktura page) and a
- * full-width link to the site.
+ * full-width link to the site. `czech` (the cs page) has no audiences yet and
+ * links to the Czech launch sign-up.
  */
-export function OkfakturaBanner({ className }: { className?: string }) {
+export function OkfakturaBanner({
+  className,
+  czech = false,
+}: {
+  className?: string;
+  czech?: boolean;
+}) {
   const t = useTranslations("Okfaktura.banner");
 
   return (
@@ -44,36 +51,38 @@ export function OkfakturaBanner({ className }: { className?: string }) {
             {t("description")}
           </p>
         </div>
-        <ul className="space-y-2">
-          {QUESTIONS.map(({ key, page }) => (
-            <li key={key}>
-              <OutboundLink
-                className="group/okf flex w-full items-start justify-between gap-3 border border-white/20 bg-white/5 px-3 py-2.5 outline-none transition-colors duration-150 ease-out hover:border-white/40 hover:bg-white/10 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white/50"
-                event="okfaktura_link_clicked"
-                href={okfakturaUrl(page, "home-banner", key)}
-                placement={`home-banner-${key}`}
-              >
-                <span className="flex flex-col gap-1">
-                  <span className="font-medium text-sm">
-                    {t(`questions.${key}.question`)}
+        {czech ? null : (
+          <ul className="space-y-2">
+            {QUESTIONS.map(({ key, page }) => (
+              <li key={key}>
+                <OutboundLink
+                  className="group/okf flex w-full items-start justify-between gap-3 border border-white/20 bg-white/5 px-3 py-2.5 outline-none transition-colors duration-150 ease-out hover:border-white/40 hover:bg-white/10 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white/50"
+                  event="okfaktura_link_clicked"
+                  href={okfakturaUrl(page, "home-banner", key)}
+                  placement={`home-banner-${key}`}
+                >
+                  <span className="flex flex-col gap-1">
+                    <span className="font-medium text-sm">
+                      {t(`questions.${key}.question`)}
+                    </span>
+                    <span className="text-white/75 text-xs/relaxed">
+                      {t(`questions.${key}.answer`)}
+                    </span>
                   </span>
-                  <span className="text-white/75 text-xs/relaxed">
-                    {t(`questions.${key}.answer`)}
-                  </span>
-                </span>
-                <IconArrowUpRight
-                  aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-white/70 transition-transform duration-150 ease-out group-hover/okf:translate-x-0.5 group-hover/okf:-translate-y-0.5"
-                />
-              </OutboundLink>
-            </li>
-          ))}
-        </ul>
+                  <IconArrowUpRight
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-white/70 transition-transform duration-150 ease-out group-hover/okf:translate-x-0.5 group-hover/okf:-translate-y-0.5"
+                  />
+                </OutboundLink>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <OutboundLink
         className="flex h-12 w-full items-center justify-center gap-2 border-white/20 border-t font-medium text-sm outline-none transition-colors duration-150 ease-out hover:bg-white/10 focus-visible:bg-white/10"
         event="okfaktura_link_clicked"
-        href={okfakturaUrl("home", "home-banner", "cta")}
+        href={okfakturaUrl(czech ? "czech" : "home", "home-banner", "cta")}
         placement="home-banner"
       >
         {t("cta")}
