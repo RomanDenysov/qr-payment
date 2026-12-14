@@ -109,13 +109,16 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
       open={open}
     >
       <SheetTrigger
-        className={cn(
-          buttonVariants({ variant: "ghost", size: "sm" }),
-          "h-8 text-sm md:h-7 md:text-xs"
-        )}
+        aria-label={`${t("title")} (${history.length})`}
+        className={cn(buttonVariants({ variant: "outline", size: "default" }))}
       >
         <IconHistory />
-        {t("title")}
+        <span className="hidden sm:inline">{t("title")}</span>
+        {history.length > 0 ? (
+          <span className="text-muted-foreground tabular-nums">
+            {history.length}
+          </span>
+        ) : null}
       </SheetTrigger>
       <SheetContent className="w-full data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         <SheetHeader>

@@ -45,7 +45,12 @@
     "openMenu": "Otvoriť menu",
     "toggleTheme": "Prepnúť tému",
     "skipToContent": "Preskočiť na obsah",
-    "guides": "Návody"
+    "guides": "Návody",
+    "generator": "Generátor",
+    "bulkShort": "Hromadné",
+    "studio": "Štúdio",
+    "privacyNote": "Údaje zostávajú vo vašom zariadení",
+    "mainNav": "Hlavná navigácia"
   },
   "Footer": {
     "privacy": "Vaše platobné údaje nepotrebujeme. Sú uložené vo vašom prehliadači a neopustia ho.",

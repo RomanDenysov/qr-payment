@@ -1,11 +1,10 @@
 import { GeistMono } from "geist/font/mono";
-import { GeistPixelSquare } from "geist/font/pixel";
+import { GeistSans } from "geist/font/sans";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Analytics } from "@/components/analytics";
 import { AnnouncementBanner } from "@/components/announcement-banner";
-import { Background } from "@/components/background";
 import { ConsentBanner } from "@/components/consent-banner";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
@@ -121,7 +120,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <html
-      className={`dark ${GeistMono.variable} ${GeistPixelSquare.variable}`}
+      className={`dark ${GeistSans.variable} ${GeistMono.variable}`}
       lang={locale}
       suppressHydrationWarning
     >
@@ -129,7 +128,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <link href="https://va.vercel-scripts.com" rel="dns-prefetch" />
         <link href="/openapi.json" rel="describedby" type="application/json" />
       </head>
-      <body className="relative container mx-auto flex min-h-screen max-w-5xl flex-col px-2 tracking-tight md:px-4">
+      <body className="relative flex min-h-screen flex-col">
         <SkipLink />
         <NextIntlClientProvider>
           <ThemeProvider
@@ -139,11 +138,14 @@ export default async function LocaleLayout({ children, params }: Props) {
             enableSystem
           >
             <Header />
-            <AnnouncementBanner />
-            <main id="main-content">{children}</main>
+            <div className="mx-auto flex w-full max-w-[1120px] grow flex-col px-4 md:px-8">
+              <AnnouncementBanner />
+              <main className="grow" id="main-content">
+                {children}
+              </main>
+              <Footer />
+            </div>
             <JsonLd />
-            <Footer />
-            <Background />
             <Toaster />
             <ConsentBanner />
             <Analytics />

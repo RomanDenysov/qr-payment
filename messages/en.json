@@ -45,7 +45,12 @@
     "openMenu": "Open menu",
     "toggleTheme": "Toggle theme",
     "skipToContent": "Skip to content",
-    "guides": "Guides"
+    "guides": "Guides",
+    "generator": "Generator",
+    "bulkShort": "Bulk",
+    "studio": "Studio",
+    "privacyNote": "Your data stays on your device",
+    "mainNav": "Main navigation"
   },
   "Footer": {
     "privacy": "We don't need your payment data. It is stored in your browser and never leaves it.",
