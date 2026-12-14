@@ -51,6 +51,13 @@ function isSameTarget(a: Target, b: Target): boolean {
   return a.key === b.key && a.draftId === b.draftId;
 }
 
+/**
+ * The last drawing, kept only in memory. A panel mounted again (back from
+ * the invoice mode) starts from it when it is exactly the payment and design
+ * it would draw, so the card does not open empty and jump for a frame.
+ */
+let lastDrawing: RenderedQr | null = null;
+
 export interface LiveQrResult {
   /** The QR of the draft as it is now, drawn at once if the last drawing is behind. */
   ensure: () => Promise<RenderedQr | null>;
@@ -69,13 +76,17 @@ export function useLiveQr(): LiveQrResult {
   const { payment, missing, visibleErrors } = useDraftStatus();
   const t = useTranslations("QRPreview");
   const tv = useTranslations("Validation");
-  const [rendered, setRendered] = useState<RenderedQr | null>(null);
+  const key = payment && designReady ? qrKey(payment, config) : null;
+  const [rendered, setRendered] = useState<RenderedQr | null>(() =>
+    lastDrawing && isSameTarget(lastDrawing, { draftId: draft.id, key })
+      ? lastDrawing
+      : null
+  );
   const [failure, setFailure] = useState<{
     key: string;
     message: string;
   } | null>(null);
 
-  const key = payment && designReady ? qrKey(payment, config) : null;
   const latest = useRef({ config, draftId: draft.id, key, payment });
   latest.current = { config, draftId: draft.id, key, payment };
 
@@ -109,6 +120,7 @@ export function useLiveQr(): LiveQrResult {
           key: target.key,
           payment: target.payment,
         };
+        lastDrawing = qr;
         if (isSameTarget(latest.current, target)) {
           setRendered(qr);
           setFailure(null);

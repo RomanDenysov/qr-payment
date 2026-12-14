@@ -246,7 +246,7 @@ export function PaymentFormCard() {
 
   return (
     <form
-      className="flex min-w-0 flex-col gap-6"
+      className="flex min-w-0 flex-col gap-8"
       onSubmit={(event) => event.preventDefault()}
     >
       <Field>
@@ -307,7 +307,7 @@ export function PaymentFormCard() {
         </FieldContent>
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
         <Field>
           <OptionalLabel htmlFor="amount" label={t("amount")} />
           <FieldContent>
@@ -392,7 +392,7 @@ export function PaymentFormCard() {
       />
 
       {hiddenExtras.length > 0 ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <span className="text-sm font-medium">{t("moreFields")}</span>
           <div className="flex flex-wrap gap-2">
             {hiddenExtras.map((key) => (
@@ -410,7 +410,7 @@ export function PaymentFormCard() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-6">
         <Button
           className="text-muted-foreground -ml-2.5"
           onClick={clear}

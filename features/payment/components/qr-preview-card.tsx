@@ -22,6 +22,7 @@ import { useGuardrails } from "@/features/customizer/use-guardrails";
 import { OkfakturaPanelCard } from "@/features/promo/components/okfaktura-panel-card";
 import { Link } from "@/i18n/navigation";
 import { detectBank } from "@/lib/iban-bank";
+import { cn } from "@/lib/utils";
 import type { RenderedQr } from "../qr-delivery";
 import type { PaymentFormData } from "../schema";
 import { useUndoShortcuts } from "../undo";
@@ -197,8 +198,12 @@ export function QRPreviewCard() {
   const designAtRisk = useGuardrails().some((g) => g.severity === "warning");
   useUndoShortcuts();
 
-  // The reveal plays when a code appears, never while it follows typing.
-  const [reveal, setReveal] = useState({ count: 0, shown: false });
+  // The reveal plays when a code appears, never while it follows typing, and
+  // not for a code already there when the panel mounts (back from the invoice).
+  const [reveal, setReveal] = useState(() => ({
+    count: 0,
+    shown: Boolean(qr),
+  }));
   if (Boolean(qr) !== reveal.shown) {
     setReveal({
       count: qr ? reveal.count + 1 : reveal.count,
@@ -227,13 +232,16 @@ export function QRPreviewCard() {
   return (
     <aside
       aria-label={t("panelLabel")}
-      className="flex flex-col gap-4 self-start lg:sticky lg:top-20"
+      className="flex flex-col gap-6 self-start lg:sticky lg:top-20"
     >
       <div className="bg-card flex flex-col gap-4 border p-6" ref={setCard}>
         {qr ? (
           <>
             <div
-              className="motion-safe:animate-qr-reveal mx-auto w-full max-w-72"
+              className={cn(
+                "mx-auto w-full max-w-72",
+                reveal.count > 0 && "motion-safe:animate-qr-reveal"
+              )}
               key={reveal.count}
             >
               <Image
@@ -286,7 +294,7 @@ export function QRPreviewCard() {
       />
       <section
         aria-labelledby="design-title"
-        className="flex flex-col gap-3 border-t pt-4"
+        className="mt-2 flex flex-col gap-4 border-t pt-6"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium" id="design-title">

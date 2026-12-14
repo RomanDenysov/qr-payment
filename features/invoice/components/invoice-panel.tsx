@@ -292,7 +292,7 @@ function InvoicePanelBody({ invoice }: { invoice: Invoice }) {
   return (
     <aside
       aria-label={t("preview.panelLabel")}
-      className="flex flex-col gap-4 self-start lg:sticky lg:top-20 lg:-mx-1 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:px-1 lg:pb-1"
+      className="flex flex-col gap-6 self-start lg:sticky lg:top-20 lg:-mx-1 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:px-1 lg:pb-1"
       data-invoice-panel
       ref={setPanel}
     >

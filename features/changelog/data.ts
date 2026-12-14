@@ -11,6 +11,39 @@ export interface ChangelogEntry {
 const changelogData: Record<string, ChangelogEntry[]> = {
   sk: [
     {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Faktúra s QR platbou",
+      summary:
+        "Prepnite na QR kód + faktúra a stiahnite PDF faktúru s QR kódom na úhradu. Pre dodávateľov zo Slovenska a Česka, ktorí nie sú platiteľmi DPH.",
+      highlights: [
+        "Formát QR podľa krajiny odberateľa: PAY by square, SPAYD alebo EPC QR",
+        "Údaje dodávateľa si prehliadač zapamätá a číslo ďalšej faktúry navrhne sám",
+        "Vystavené faktúry nájdete v histórii a stiahnete znova",
+      ],
+    },
+    {
+      date: "2026-12-14",
+      category: "improvement",
+      title: "QR kód sa tvorí pri písaní",
+      summary:
+        "Tlačidlo Vygenerovať už nie je: QR kód sa ukáže, hneď ako sú údaje platné. Formát sa vyberie podľa IBAN, rozpísaný formulár sa ukladá priebežne a Ctrl+Z vráti zmenu.",
+    },
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "História na celú stránku a záloha do súboru",
+      summary:
+        "Na stránke História hľadáte, filtrujete, pripínate a exportujete platby a faktúry do CSV. Zálohu histórie, faktúr a dizajnov uložíte do súboru a načítate v inom prehliadači alebo zariadení.",
+    },
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Funguje aj bez internetu",
+      summary:
+        "Generátor, Štúdio, Hromadné, História a Čítačka sa po prvej návšteve otvoria aj offline. Údaje zostávajú len vo vašom prehliadači.",
+    },
+    {
       date: "2026-11-25",
       category: "feature",
       title: "Trvalý príkaz v PAY by square",
@@ -181,6 +214,39 @@ const changelogData: Record<string, ChangelogEntry[]> = {
   ],
   en: [
     {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Invoices with a QR payment",
+      summary:
+        "Switch to QR code + invoice and download a PDF invoice with a QR code to pay it. For suppliers in Slovakia and Czechia who are not VAT payers.",
+      highlights: [
+        "QR format by the customer's country: PAY by square, SPAYD or EPC QR",
+        "Your supplier details stay in the browser and the next invoice number is suggested",
+        "Issued invoices stay in history to download again",
+      ],
+    },
+    {
+      date: "2026-12-14",
+      category: "improvement",
+      title: "The QR code appears as you type",
+      summary:
+        "The Generate button is gone: the QR code shows as soon as the details are valid. The format follows the IBAN, the form is saved as you type and Ctrl+Z undoes a change.",
+    },
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Full-page history and a backup file",
+      summary:
+        "On the History page you search, filter, pin and export payments and invoices to CSV. Save history, invoices and designs to a backup file and load it in another browser or device.",
+    },
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Works offline",
+      summary:
+        "The generator, Studio, Bulk, History and Reader open offline after your first visit. Your data stays in your browser only.",
+    },
+    {
       date: "2026-11-25",
       category: "feature",
       title: "Standing orders in PAY by square",
@@ -350,6 +416,39 @@ const changelogData: Record<string, ChangelogEntry[]> = {
     },
   ],
   cs: [
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Faktura s QR platbou",
+      summary:
+        "Přepněte na QR kód + faktura a stáhněte PDF fakturu s QR kódem k úhradě. Pro dodavatele ze Slovenska a Česka, kteří nejsou plátci DPH.",
+      highlights: [
+        "Formát QR podle země odběratele: PAY by square, SPAYD nebo EPC QR",
+        "Údaje dodavatele si prohlížeč zapamatuje a číslo další faktury navrhne sám",
+        "Vystavené faktury najdete v historii a stáhnete znovu",
+      ],
+    },
+    {
+      date: "2026-12-14",
+      category: "improvement",
+      title: "QR kód se tvoří při psaní",
+      summary:
+        "Tlačítko Vygenerovat už není: QR kód se ukáže, jakmile jsou údaje platné. Formát se vybere podle IBAN, rozepsaný formulář se ukládá průběžně a Ctrl+Z vrátí změnu.",
+    },
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Historie na celou stránku a záloha do souboru",
+      summary:
+        "Na stránce Historie hledáte, filtrujete, připínáte a exportujete platby a faktury do CSV. Zálohu historie, faktur a designů uložíte do souboru a načtete v jiném prohlížeči nebo zařízení.",
+    },
+    {
+      date: "2026-12-14",
+      category: "feature",
+      title: "Funguje i bez internetu",
+      summary:
+        "Generátor, Studio, Hromadné, Historie a Čtečka se po první návštěvě otevřou i offline. Údaje zůstávají jen ve vašem prohlížeči.",
+    },
     {
       date: "2026-11-25",
       category: "feature",

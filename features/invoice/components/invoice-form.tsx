@@ -192,7 +192,7 @@ function SupplierFields({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       <Field>
         <FieldLabel>{t("country")}</FieldLabel>
         <ChoiceGroup
@@ -221,7 +221,7 @@ function SupplierFields({
           <FieldError errors={errorList(visibleErrors.recipientName)} />
         </FieldContent>
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="sup-street">{t("street")}</FieldLabel>
           <Input
@@ -241,7 +241,12 @@ function SupplierFields({
           />
         </Field>
       </div>
-      <div className={cn("grid gap-4", czech ? "grid-cols-2" : "grid-cols-3")}>
+      <div
+        className={cn(
+          "grid gap-x-4 gap-y-8",
+          czech ? "grid-cols-2" : "grid-cols-3"
+        )}
+      >
         <Field>
           <FieldLabel htmlFor="sup-ico">IČO</FieldLabel>
           <Input
@@ -297,7 +302,7 @@ function SupplierFields({
           </FieldDescription>
         </FieldContent>
       </Field>
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_140px]">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-[minmax(0,1fr)_140px]">
         <Field>
           <FieldLabel htmlFor="iban">IBAN</FieldLabel>
           <FieldContent>
@@ -379,12 +384,12 @@ function SupplierSection({
   }
 
   return (
-    <section aria-labelledby="inv-supplier" className="flex flex-col gap-3">
+    <section aria-labelledby="inv-supplier" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <SectionTitle id="inv-supplier">{t("title")}</SectionTitle>
         <span className="text-muted-foreground text-xs">{t("stored")}</span>
       </div>
-      <div className="bg-card flex flex-col gap-4 border p-4">
+      <div className="bg-card flex flex-col gap-8 border p-6">
         {open ? (
           <SupplierFields
             onDone={complete && !forceOpen ? () => setEditing(false) : null}
@@ -396,7 +401,7 @@ function SupplierSection({
             supplier={supplier}
           />
         )}
-        <div className="grid items-center gap-x-4 gap-y-1 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_200px]">
+        <div className="grid items-center gap-x-4 gap-y-1 border-t pt-6 sm:grid-cols-[minmax(0,1fr)_200px]">
           <span className="text-sm font-medium">{t("vatQuestion")}</span>
           <ChoiceGroup
             id="sup-vat"
@@ -433,7 +438,7 @@ function CustomerIds({
   return (
     <div
       className={cn(
-        "grid gap-4",
+        "grid gap-x-4 gap-y-8",
         choice === "SK" ? "grid-cols-3" : "grid-cols-2"
       )}
     >
@@ -549,7 +554,7 @@ function CustomerSection({ invoice }: { invoice: Invoice }) {
     { label: t("kind.EU"), value: "EU" },
   ];
   return (
-    <section aria-labelledby="inv-customer" className="flex flex-col gap-4">
+    <section aria-labelledby="inv-customer" className="flex flex-col gap-8">
       <SectionTitle id="inv-customer">{t("title")}</SectionTitle>
       <Field>
         <FieldLabel>{t("who")}</FieldLabel>
@@ -591,7 +596,7 @@ function CustomerSection({ invoice }: { invoice: Invoice }) {
           value={customer.name}
         />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="cus-street">
             {t("street")}
@@ -678,9 +683,9 @@ function DetailsSection({ invoice }: { invoice: Invoice }) {
   const due = dueDate(invoice);
 
   return (
-    <section aria-labelledby="inv-details" className="flex flex-col gap-4">
+    <section aria-labelledby="inv-details" className="flex flex-col gap-8">
       <SectionTitle id="inv-details">{t("title")}</SectionTitle>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
         <NumberField invoice={invoice} />
         <Field>
           <FieldLabel htmlFor="inv-issued">{t("issueDate")}</FieldLabel>
@@ -835,7 +840,7 @@ function ItemsSection({
   const total = invoiceTotal(invoice.items);
 
   return (
-    <section aria-labelledby="inv-items" className="flex flex-col gap-4">
+    <section aria-labelledby="inv-items" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle id="inv-items">{t("title")}</SectionTitle>
         {format === "epc" ? (
@@ -935,7 +940,7 @@ function PaymentSection({ invoice }: { invoice: Invoice }) {
   ].filter(Boolean);
 
   return (
-    <section aria-labelledby="inv-payment" className="flex flex-col gap-2">
+    <section aria-labelledby="inv-payment" className="flex flex-col gap-3">
       <SectionTitle id="inv-payment">{t("title")}</SectionTitle>
       <p className="font-mono text-sm break-words tabular-nums">
         {summary.join(" · ")}
@@ -1015,7 +1020,7 @@ export function InvoiceForm() {
 
   return (
     <form
-      className="flex min-w-0 flex-col gap-10"
+      className="flex min-w-0 flex-col gap-16"
       onSubmit={(event) => event.preventDefault()}
     >
       <SupplierSection
@@ -1026,7 +1031,7 @@ export function InvoiceForm() {
       <DetailsSection invoice={invoice} />
       <ItemsSection format={draft.data.format} invoice={invoice} />
       <PaymentSection invoice={invoice} key={draft.id} />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-6">
         <Button
           className="text-muted-foreground -ml-2.5"
           onClick={() => {
