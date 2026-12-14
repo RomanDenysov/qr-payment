@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils";
 import { getContrastRatio } from "../contrast";
 
 interface ColorPickerProps {
-  label: string;
-  value: string;
-  onChange: (color: string) => void;
   contrastWith?: string;
+  label: string;
+  onChange: (color: string) => void;
+  value: string;
 }
 
-const HEX_VALIDATION_REGEX = /^#[0-9A-Fa-f]{6}$/;
+const HEX_VALIDATION_REGEX = /^#[0-9A-Fa-f]{6}$/u;
 
 export function ColorPicker({
   label,
@@ -42,15 +42,15 @@ export function ColorPicker({
     <Field>
       <FieldLabel className="flex items-center gap-2">
         <span>{label}</span>
-        {hasLowContrast && (
-          <span className="rounded bg-destructive/10 px-1.5 py-0.5 font-normal text-destructive text-xs">
+        {hasLowContrast ? (
+          <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-xs font-normal">
             {t("lowContrast")}
           </span>
-        )}
+        ) : null}
       </FieldLabel>
       <div className="flex gap-2">
         <input
-          className="h-8 w-12 cursor-pointer rounded border border-input bg-transparent"
+          className="border-input h-8 w-12 cursor-pointer rounded border bg-transparent"
           onChange={handleColorChange}
           type="color"
           value={value}
@@ -58,7 +58,7 @@ export function ColorPicker({
         <Input
           className={cn(
             "flex-1 font-mono uppercase",
-            hasLowContrast && "border-destructive ring-1 ring-destructive/20"
+            hasLowContrast && "border-destructive ring-destructive/20 ring-1"
           )}
           maxLength={7}
           onChange={handleTextChange}

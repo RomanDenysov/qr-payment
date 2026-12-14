@@ -19,11 +19,11 @@ function OfflineContent() {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
-      <IconWifiOff className="size-12 text-muted-foreground" />
-      <h1 className="font-bold font-pixel text-xl tracking-wide">
+      <IconWifiOff className="text-muted-foreground size-12" />
+      <h1 className="text-foreground text-[28px] leading-9 font-semibold">
         {t("title")}
       </h1>
-      <p className="max-w-md text-muted-foreground text-sm">
+      <p className="text-muted-foreground max-w-md text-sm">
         {t("description")}
       </p>
     </div>

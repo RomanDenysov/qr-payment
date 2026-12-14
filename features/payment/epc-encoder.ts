@@ -11,12 +11,12 @@ export class EpcPayloadTooLargeError extends Error {
 const EPC_MAX_BYTES = 331;
 
 interface EpcInput {
-  iban: string;
   amount?: number;
   beneficiaryName: string;
   bic?: string;
-  remittanceText?: string;
+  iban: string;
   purposeCode?: string;
+  remittanceText?: string;
 }
 
 /**

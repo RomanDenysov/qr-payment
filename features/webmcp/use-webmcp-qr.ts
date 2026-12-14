@@ -38,7 +38,7 @@ function validateArgs(
     if (currency !== "EUR") {
       return "EPC format only supports EUR currency";
     }
-    if (!(args.recipientName as string)?.trim()) {
+    if (!(args.recipientName as string | undefined)?.trim()) {
       return "EPC format requires recipientName";
     }
   }
@@ -68,11 +68,11 @@ function mcpResult(data: Record<string, unknown>) {
 }
 
 interface ToolDeps {
-  electronicFormatIBAN: (iban: string) => string | null;
-  isValidIBAN: (iban: string) => boolean;
   buildQrPayload: typeof import("@/features/payment/qr-payload").buildQrPayload;
   currencyMap: Record<string, CurrencyCode>;
   defaultCurrency: CurrencyCode;
+  electronicFormatIBAN: (iban: string) => string | null;
+  isValidIBAN: (iban: string) => boolean;
   QRCode: typeof import("qrcode");
 }
 
@@ -170,15 +170,15 @@ export function useWebMcpQr() {
 
       const { electronicFormatIBAN, isValidIBAN } = await import("ibantools");
       const { buildQrPayload } = await import("@/features/payment/qr-payload");
-      const { CurrencyCode } = await import("bysquare/pay");
+      const { CurrencyCode: currencyCodes } = await import("bysquare/pay");
       const QRCode = (await import("qrcode")).default;
 
       const deps: ToolDeps = {
         electronicFormatIBAN,
         isValidIBAN,
         buildQrPayload,
-        currencyMap: { EUR: CurrencyCode.EUR, CZK: CurrencyCode.CZK },
-        defaultCurrency: CurrencyCode.EUR,
+        currencyMap: { EUR: currencyCodes.EUR, CZK: currencyCodes.CZK },
+        defaultCurrency: currencyCodes.EUR,
         QRCode,
       };
 

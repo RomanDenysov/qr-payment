@@ -12,15 +12,15 @@ import {
 } from "@/features/payment/qr-shared";
 import type { PaymentFormData } from "@/features/payment/schema";
 import { resolveErrorCorrectionLevel } from "./ecc";
-import {
-  type CenterTextFont,
-  type CenterTextSize,
-  type CustomizerConfig,
-  type Fill,
-  type FrameConfig,
-  fillPrimaryColor,
-  type OverlayPosition,
+import type {
+  CenterTextFont,
+  CenterTextSize,
+  CustomizerConfig,
+  Fill,
+  FrameConfig,
+  OverlayPosition,
 } from "./types";
+import { fillPrimaryColor } from "./types";
 
 export const QR_SIZE = 480;
 export const FRAME_SIDE_PADDING = 24;

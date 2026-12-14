@@ -9,7 +9,7 @@ Enter the IBAN, recipient name, amount and symbols, and the site produces a QR c
 - Public REST API at `/api/v1/qr` with an OpenAPI spec, plus an MCP server in `packages/mcp-server`.
 - Slovak, Czech and English.
 
-Payment data entered in the web app stays in the browser: history lives in localStorage and share links carry the payment in the URL fragment. The REST API processes requests on the server and stores nothing.
+Payment data entered in the web app stays in the browser: history lives in the browser's IndexedDB and share links carry the payment in the URL fragment. The REST API processes requests on the server and stores nothing.
 
 It is a hobby project. Development notes are in [AGENTS.md](AGENTS.md).
 

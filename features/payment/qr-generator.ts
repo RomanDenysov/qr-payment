@@ -21,14 +21,14 @@ export type CenterTextSize = "small" | "medium" | "large";
 export type CenterTextFont = "mono" | "sans" | "serif";
 
 export interface QRBranding {
-  fgColor: string;
   bgColor: string;
   centerText: string;
-  logo: string | null;
-  dotStyle?: DotStyle;
-  centerTextSize?: CenterTextSize;
   centerTextBold?: boolean;
   centerTextFont?: CenterTextFont;
+  centerTextSize?: CenterTextSize;
+  dotStyle?: DotStyle;
+  fgColor: string;
+  logo: string | null;
 }
 
 const QR_SIZE = 400;
@@ -40,9 +40,9 @@ const IMAGE_SIZE_MAP: Record<CenterTextSize, number> = {
 };
 
 interface TextRenderOptions {
-  size: CenterTextSize;
   bold: boolean;
   font: CenterTextFont;
+  size: CenterTextSize;
 }
 
 function renderCenterTextImage(

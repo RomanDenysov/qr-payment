@@ -22,17 +22,17 @@ export function ApiCard() {
   return (
     <article
       aria-label="QR Platby API"
-      className="group overflow-hidden ring-1 ring-foreground/10 transition-[box-shadow] duration-300 hover:ring-foreground/20"
+      className="group ring-foreground/10 hover:ring-foreground/20 overflow-hidden ring-1 transition-[box-shadow] duration-300"
       itemScope
       itemType="https://schema.org/WebAPI"
     >
       {/* Terminal header bar */}
-      <div className="flex items-center justify-between border-foreground/10 border-b bg-muted/50 px-4 py-2">
+      <div className="border-foreground/10 bg-muted/50 flex items-center justify-between border-b px-4 py-2">
         <div className="flex items-center gap-3">
           <div aria-hidden="true" className="flex items-center gap-1.5">
-            <div className="size-2 rounded-full bg-foreground/15" />
-            <div className="size-2 rounded-full bg-foreground/15" />
-            <div className="size-2 rounded-full bg-foreground/15" />
+            <div className="bg-foreground/15 size-2 rounded-full" />
+            <div className="bg-foreground/15 size-2 rounded-full" />
+            <div className="bg-foreground/15 size-2 rounded-full" />
           </div>
           <span className="text-muted-foreground text-xs">~/api/v1/qr</span>
         </div>
@@ -48,10 +48,7 @@ export function ApiCard() {
       {/* Card body */}
       <div className="space-y-4 px-4 py-4">
         <div className="space-y-1">
-          <h2
-            className="font-bold font-pixel text-xl tracking-wide sm:text-2xl"
-            itemProp="name"
-          >
+          <h2 className="text-xl font-semibold" itemProp="name">
             {t("title")}
           </h2>
           <p
@@ -66,11 +63,11 @@ export function ApiCard() {
         <div className="space-y-2">
           <p className="text-muted-foreground text-xs">{t("promptHint")}</p>
           <div className="group/prompt relative">
-            <pre className="overflow-x-auto bg-foreground/[0.04] p-3 ring-1 ring-foreground/5 dark:bg-foreground/[0.06]">
+            <pre className="bg-foreground/[0.04] ring-foreground/5 dark:bg-foreground/[0.06] overflow-x-auto p-3 ring-1">
               <code className="flex gap-2 text-xs leading-relaxed">
                 <span
                   aria-hidden="true"
-                  className="shrink-0 select-none text-muted-foreground/60"
+                  className="text-muted-foreground/60 shrink-0 select-none"
                 >
                   $
                 </span>
@@ -78,7 +75,7 @@ export function ApiCard() {
                   {t("prompt")}
                   <span
                     aria-hidden="true"
-                    className="ml-0.5 inline-block h-[14px] w-[6px] translate-y-[2px] bg-foreground/70"
+                    className="bg-foreground/70 ml-0.5 inline-block h-[14px] w-[6px] translate-y-[2px]"
                     style={{ animation: "blink 1s step-end infinite" }}
                   />
                 </span>
@@ -86,7 +83,7 @@ export function ApiCard() {
             </pre>
             <button
               aria-label="Copy to clipboard"
-              className="absolute top-2 right-2 bg-background p-1.5 text-muted-foreground opacity-0 ring-1 ring-foreground/10 transition-all hover:text-foreground group-hover/prompt:opacity-100"
+              className="bg-background text-muted-foreground ring-foreground/10 hover:text-foreground absolute top-2 right-2 p-1.5 opacity-0 ring-1 transition-all group-hover/prompt:opacity-100"
               onClick={handleCopy}
               type="button"
             >
@@ -102,20 +99,20 @@ export function ApiCard() {
         {/* Footer row */}
         <div className="flex items-center justify-between">
           <a
-            className="inline-flex items-center gap-1 text-muted-foreground text-xs underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs underline-offset-4 transition-colors hover:underline"
             href="/docs"
             itemProp="documentation"
           >
             {t("viewDocs")}
             <IconArrowRight className="size-3.5" />
           </a>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-muted-foreground text-[10px]">
             free &middot; no auth &middot; 20 req/min &middot; 100/day
           </span>
         </div>
 
         {/* MCP note */}
-        <p className="text-[11px] text-muted-foreground">{t("mcpNote")}</p>
+        <p className="text-muted-foreground text-[11px]">{t("mcpNote")}</p>
       </div>
       <link href="/podmienky" itemProp="termsOfService" />
     </article>

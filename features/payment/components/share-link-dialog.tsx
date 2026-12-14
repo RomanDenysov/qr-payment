@@ -25,14 +25,23 @@ import { useCustomizerConfig } from "@/features/customizer/store";
 import { fillPrimaryColor } from "@/features/customizer/types";
 import { useCopyState } from "@/lib/hooks/use-copy-state";
 import { maskIban } from "@/lib/utils";
-import type { PaymentRecord } from "../schema";
+import type { PaymentFormData } from "../schema";
 import { encodeShareData } from "../share-link";
 
 interface Props {
-  payment: PaymentRecord;
+  /** After the link was copied. */
+  onCopied?: () => void;
+  payment: PaymentFormData;
+  qrDataUrl?: string;
+  triggerClassName?: string;
 }
 
-export function ShareLinkDialog({ payment }: Props) {
+export function ShareLinkDialog({
+  onCopied,
+  payment,
+  qrDataUrl,
+  triggerClassName,
+}: Props) {
   const { copied, trigger } = useCopyState();
   const customizer = useCustomizerConfig();
   const locale = useLocale();
@@ -41,13 +50,15 @@ export function ShareLinkDialog({ payment }: Props) {
   const fgColor = fillPrimaryColor(customizer.fgFill);
   const bgColor = fillPrimaryColor(customizer.bgFill);
 
-  const encoded = useMemo(() => {
-    return encodeShareData(payment, {
-      fgColor,
-      bgColor,
-      centerText: customizer.centerText,
-    });
-  }, [payment, fgColor, bgColor, customizer.centerText]);
+  const encoded = useMemo(
+    () =>
+      encodeShareData(payment, {
+        fgColor,
+        bgColor,
+        centerText: customizer.centerText,
+      }),
+    [payment, fgColor, bgColor, customizer.centerText]
+  );
 
   const handleCopy = async () => {
     try {
@@ -55,6 +66,7 @@ export function ShareLinkDialog({ payment }: Props) {
       const shareUrl = `${window.location.origin}${prefix}/p#d=${encoded}`;
       await navigator.clipboard.writeText(shareUrl);
       trigger();
+      onCopied?.();
       track("share_link_copied");
       toast.success(t("copied"));
     } catch (error) {
@@ -71,7 +83,7 @@ export function ShareLinkDialog({ payment }: Props) {
   return (
     <Dialog>
       <DialogTrigger
-        render={<Button className="col-span-2 h-12 sm:col-span-1 sm:flex-1" />}
+        render={<Button className={triggerClassName} variant="outline" />}
       >
         <IconLink />
         {t("trigger")}
@@ -81,7 +93,7 @@ export function ShareLinkDialog({ payment }: Props) {
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
           <div className="flex flex-col items-center gap-4">
-            {payment.qrDataUrl ? (
+            {qrDataUrl ? (
               <div
                 className="w-full p-1.5"
                 style={{ backgroundColor: bgColor }}
@@ -90,7 +102,7 @@ export function ShareLinkDialog({ payment }: Props) {
                   alt="QR payment code"
                   className="w-full rounded-none"
                   height={384}
-                  src={payment.qrDataUrl}
+                  src={qrDataUrl}
                   width={384}
                 />
               </div>
@@ -122,7 +134,7 @@ export function ShareLinkDialog({ payment }: Props) {
               ) : null}
             </div>
 
-            <p className="text-center text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-center text-xs">
               {t("hint")}
             </p>
           </div>

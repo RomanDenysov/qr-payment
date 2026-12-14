@@ -4,9 +4,7 @@ import { IconX } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { linkVariants } from "@/components/ui/link";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 
 const ANNOUNCEMENT_ID = "optional-fields-payee-name";
 const STORAGE_PREFIX = "announcement-dismissed-";
@@ -45,15 +43,12 @@ export function AnnouncementBanner() {
   };
 
   return (
-    <div className="fade-in-0 slide-in-from-top-2 sticky top-16 z-30 animate-in bg-card px-4 py-2 ring-1 ring-foreground/10 duration-200 ease-out">
-      <div className="container mx-auto flex max-w-5xl items-center justify-between gap-3">
-        <p className="text-foreground/80 text-xs">
+    <div className="motion-safe:fade-in-0 motion-safe:animate-in bg-card mt-4 border px-4 py-2 duration-200 ease-out">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-muted-foreground text-sm">
           {t("message")}{" "}
           <Link
-            className={cn(
-              linkVariants({ variant: "muted", size: "sm" }),
-              "whitespace-nowrap"
-            )}
+            className="text-link hover:text-foreground whitespace-nowrap underline underline-offset-2"
             href="/changelog"
             onClick={handleChangelogClick}
           >
@@ -62,11 +57,11 @@ export function AnnouncementBanner() {
         </p>
         <button
           aria-label={t("close")}
-          className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground -m-2 flex size-10 shrink-0 items-center justify-center transition-colors"
           onClick={handleDismiss}
           type="button"
         >
-          <IconX className="size-3.5" />
+          <IconX className="size-4" />
         </button>
       </div>
     </div>

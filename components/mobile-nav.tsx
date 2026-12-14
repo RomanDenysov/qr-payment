@@ -6,12 +6,12 @@ import {
   IconHome,
   IconMenu2,
   IconNotes,
+  IconPalette,
   IconScan,
   IconX,
 } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { HistorySheet } from "@/components/history-sheet";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,7 +48,7 @@ export function MobileNav() {
         style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       >
         <div className="overflow-hidden">
-          <nav className="flex flex-col gap-2 border-b bg-card p-4 shadow-md ring-1 ring-foreground/10">
+          <nav className="bg-card flex flex-col gap-2 border-b p-4">
             <Link
               className={cn(
                 buttonVariants({ variant: "ghost", size: "default" }),
@@ -70,6 +70,17 @@ export function MobileNav() {
             >
               <IconNotes />
               {t("bulk")}
+            </Link>
+            <Link
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "default" }),
+                "justify-start text-sm"
+              )}
+              href="/studio"
+              onClick={close}
+            >
+              <IconPalette />
+              {t("studio")}
             </Link>
             <Link
               className={cn(
@@ -105,12 +116,9 @@ export function MobileNav() {
               {t("guides")}
             </Link>
 
-            <div className="flex items-center justify-between">
-              <HistorySheet onOpen={close} />
-              <div className="flex items-center gap-1">
-                <LocaleSwitcher />
-                <ThemeToggle />
-              </div>
+            <div className="flex items-center justify-end gap-2">
+              <LocaleSwitcher />
+              <ThemeToggle />
             </div>
           </nav>
         </div>

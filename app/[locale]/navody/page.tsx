@@ -80,16 +80,16 @@ export default async function GuidesPage({ params }: Props) {
         })}
       />
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
+        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
           {t("h1")}
         </h1>
-        <p className="mt-4 text-muted-foreground">{t("intro")}</p>
+        <p className="text-muted-foreground mt-4">{t("intro")}</p>
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
           {guides.map((guide) => (
             <li key={guide.title}>
               <Card
-                className="relative h-full focus-within:ring-foreground/40"
+                className="focus-within:ring-foreground/40 relative h-full"
                 interactive
               >
                 <CardHeader>
@@ -104,7 +104,7 @@ export default async function GuidesPage({ params }: Props) {
                   <CardAction>
                     <IconArrowRight
                       aria-hidden
-                      className="size-4 text-foreground transition-transform duration-150 ease-out group-hover/card:translate-x-0.5"
+                      className="text-foreground size-4 transition-transform duration-150 ease-out group-hover/card:translate-x-0.5"
                     />
                   </CardAction>
                 </CardHeader>

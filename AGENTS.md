@@ -24,10 +24,11 @@ bun x ultracite check      # Check for issues without fixing
 - **Framework**: Next.js 16 with App Router, React 19 with compiler
 - **Runtime**: Bun
 - **Styling**: Tailwind CSS v4, shadcn/ui (base-lyra style), Tabler icons
-- **Forms**: react-hook-form + Zod validation
-- **State**: Zustand with localStorage persistence
+- **Forms**: the payment form is controlled inputs over the draft store, validated with Zod; react-hook-form remains only in the docs try-it form
+- **State**: Zustand. History, the draft being edited (with its invoice), the invoice supplier profile and QR designs persist to IndexedDB through Dexie (`features/storage/`); small preferences stay in localStorage
 - **QR Generation**: bysquare library + qrcode canvas rendering
 - **Bulk Export**: jsPDF (PDF), manual ZIP (STORE method), PapaParse (CSV)
+- **Invoice PDF**: jsPDF (dynamic import) with Geist TTFs from `public/fonts/` embedded for Slovak and Czech diacritics
 - **Toasts**: Sonner
 - **Themes**: next-themes
 - **Analytics**: @vercel/analytics
@@ -46,7 +47,13 @@ features/payment/         # Payment feature module
   components/             # Payment-specific components
   format.ts               # Payment format types & labels (bysquare, epc, spayd)
   schema.ts               # Zod validation schema
-  store.ts                # Zustand store (history, deduplication)
+  store.ts                # Zustand store (history, deduplication, saveToHistory); format/currency prefs in localStorage (qrPayments.prefs.v1)
+  draft.ts                # Draft type, empty payment, helpers (toPaymentData, currencyForFormat)
+  draft-store.ts          # The payment being edited: one draft read by the form, the QR preview and /studio, saved to IndexedDB
+  use-draft-status.ts     # Zod validation of the draft: errors, errors to show (touched fields), missing required fields
+  use-live-qr.ts          # Draws the QR from the draft and the design as they change; hides it while the draft is invalid
+  qr-delivery.ts          # qr_generated + stats ping when a QR leaves the page, qr_valid, saving the draft to history
+  undo.ts                 # Undo/redo stack over the draft and the design, Ctrl+Z shortcuts
   qr-generator.ts         # QR code generation with canvas overlay
   qr-payload.ts           # QR payload builder (dispatches to format encoders)
   epc-encoder.ts          # EPC QR payload encoder (EU SEPA)
@@ -55,7 +62,6 @@ features/payment/         # Payment feature module
   optional-fields.ts      # Per-format optional fields config (due date, invoice ID, BIC, reference, purpose code, instant payment)
   standing-order.ts       # PAY by square standing order: periodicity list, spec letter codes ("m", not "Monthly"), weekday vs day-of-month
   optional-fields-store.ts # Zustand store of opted-in optional fields per format (qrPayments.optionalFields.v1)
-  use-payment-generator.ts # Form submission hook
   resize-qr.ts            # `resizePngDataUrl` (download path) + `resizePngToBlob` (copy/share path) - canvas resize honoring customizer.downloadSize
   qr-shared.ts            # Shared QR primitives - `loadImage`, `getEyeStyles`, `getLogoSrc`, font/size maps
 features/bulk/            # Bulk QR generation from CSV
@@ -65,7 +71,7 @@ features/bulk/            # Bulk QR generation from CSV
   export-zip.ts           # ZIP export (zero-dep STORE method)
   store.ts                # Zustand store for bulk state
 features/customizer/      # Unified QR customizer (home sheet + /studio page)
-  store.ts                # Zustand config + templates store (qrCustomizer.v1, max 30 templates)
+  store.ts                # Zustand config + templates store (persisted in IndexedDB, max 30 templates)
   types.ts                # CustomizerConfig, Fill, FrameConfig, OverlayPosition
   renderer.ts             # renderCustomizerQR (gradients, position overlays, frame compositor)
   export-vector.ts        # renderCustomizerSVG (same design as SVG markup) + downloadQrSvg / downloadQrPdf (A4 print page)
@@ -79,6 +85,26 @@ features/customizer/      # Unified QR customizer (home sheet + /studio page)
 features/reader/          # Payment QR reader page (/citacka-qr-platby)
   decode-payload.ts       # QR text -> PaymentFormData for bysquare, SPAYD, EPC, with warnings (bun test alongside)
   read-qr-image.ts        # Image file -> QR text via jsQR (dynamic import)
+features/storage/         # IndexedDB persistence (Dexie)
+  db.ts                   # Schema: payments, drafts (the draft), designs, assets (logos by SHA-256), meta; v2 adds profiles (the invoice supplier)
+  persistence.ts          # Loads data into the stores and writes changes back; stores import it lazily and pass themselves in
+  import-local-storage.ts # One-time import of qrPayments.v1, qrCustomizer.v1 and the older studio/branding keys
+  payment-storage.ts      # History rows, never the QR image; a save deletes only rows this page has seen, so another tab's new entry survives
+  draft-storage.ts        # The draft row; reads rows from before the draft store as unlinked drafts
+  design-storage.ts       # Current design and templates, logos moved to assets
+  profile-storage.ts      # The invoice supplier profile (one row) and the last issued invoice number (meta)
+features/invoice/         # "QR kód + faktúra": the generator's invoice mode (non-VAT-payers, SK/CZ)
+  types.ts                # Invoice, Supplier, Customer, InvoiceItem
+  invoice.ts              # Pure rules: numbering, totals in cents, VS, format by payer country, the payment an invoice derives, vatBlock, invoiceProblems (bun test alongside)
+  labels.ts               # Printed labels in sk/cs/en (the invoice's language, not the UI's) and number/date formatting
+  invoice-document.ts     # What the invoice says, laid out once for both the preview and the PDF
+  invoice-pdf.ts          # jsPDF A4 with embedded Geist and the QR at 38 mm
+  download-invoice.ts     # Builds and saves the PDF (generator and history re-download)
+  profile-store.ts        # Zustand store of the supplier profile, persisted in IndexedDB
+  components/             # generator.tsx (mode switch, heading, form/panel switch), invoice-form, invoice-panel, invoice-preview
+features/history/         # Full history page (/historia, cs /historie, en /history), not indexed
+  components/history-table.tsx # Search, format filter, selection, CSV export, bulk delete, pin toggle
+  history-csv.ts          # Selected entries as CSV for a spreadsheet (formulae escaped)
 features/stats/           # Usage counters (client island reading /api/v1/stats)
 features/feedback/        # Feature request / feedback module
 features/faq/             # FAQ data (translated)
@@ -115,10 +141,10 @@ public/openapi.json       # OpenAPI 3.1 spec - keep in sync with qr-schema.ts an
 - **localStorage-driven UI** - Components that read `localStorage` on mount must initialize state to a stable SSR value (e.g. `useState(false)`) and update inside `useEffect`. Avoids `dynamic({ ssr: false })` wrappers (see the bullet above).
 - **Feature-based organization** - Domain logic grouped in `features/` directory
 - **Zustand store hooks** - Each feature has its own store with granular selectors:
-  - Payment: `useCurrentPayment()`, `usePaymentHistory()`, `usePaymentActions()`
+  - Payment: `useDraft()`, `useDraftData()`, `useDraftActions()` (the payment being edited), `usePaymentHistory()`, `usePaymentActions()`
   - Bulk: `useBulkRows()`, `useBulkResults()`, `useBulkActions()`, etc.
   - Customizer: `useCustomizerConfig()`, `useCustomizerActions()`, `useCustomizerTemplates()` (shared by home sheet + /studio page)
-- **Form validation** - Zod schemas with react-hook-form Controller pattern
+- **Form validation** - Zod schema over the draft (`useDraftStatus`); errors show for touched fields only
 - **Translated Zod validation** - Use schema factory functions (e.g. `createSchema(messages)`) since hooks can't be called in schemas
 - **Base UI Dialog** - Inline wrapper components (DialogPortal, DialogOverlay, DialogContent), not shadcn re-exports
 - **`useCopyState` hook** (`lib/hooks/use-copy-state.ts`) - shared copy-to-clipboard icon-swap: returns `{ copied, trigger }` with auto-reset (default 2s). Used in `api-card.tsx`, `share-link-dialog.tsx`, `features/docs/components/copy-button.tsx`. Reuse instead of reimplementing setCopied/setTimeout.
@@ -127,6 +153,8 @@ public/openapi.json       # OpenAPI 3.1 spec - keep in sync with qr-schema.ts an
 
 - **No border radius** — All UI components use `rounded-none`. Buttons, cards, inputs, dialogs, badges, alerts — everything is sharp-cornered. When creating new UI elements, always use `rounded-none` or omit border-radius entirely. Never use `rounded-md`, `rounded-lg`, etc.
 - **Match existing patterns** — Always check existing shadcn/Base UI components before creating custom UI. New interactive elements must visually match the established design (borders, spacing, colors, typography).
+- **Tokens (v2 design)** — Geist Sans for text, Geist Mono for IBANs, amounts and symbols. Type scale 12 / 14 / 16 / 20 / 28 px: page `h1` is `text-[28px] leading-9 font-semibold`, section `h2` is `text-xl font-semibold`. Inputs are 40 px high with 16 px text (no iOS zoom). Colors live in `app/globals.css`: `--link` (#003399, SEPA blue) for links, the active nav item and the focus ring; `--input` (#8a8a8a) for field borders; `--border` (#e5e5e5) for dividers; primary buttons are black. Focus is a 2 px `--ring` outline with a 2 px offset from the base layer, so components don't add their own ring. There is no pixel font any more.
+- **Phone layout of the generator** — below `lg` the QR panel sits under the form, so `MobileQr` (`features/payment/components/mobile-qr.tsx`) adds a strip at the top (portaled into `#mobile-qr-slot` in the home page) and a fixed bar at the bottom with the next step. Both hide while the panel itself is on screen or the form is scrolled away. Download, copy and share go through `useQrActions` so the panel and the bar share their pending state.
 - **Motion system** — `app/globals.css` registers `animate-{qr-reveal,shimmer,shake}` and `ease-{out-quad,out-cubic,in-out-quad}` via Tailwind v4 `@theme`. Use 150-250ms ease-out for feedback. Prefer opacity + 1-2px translate over scale/zoom (sharp-corner aesthetic). A global `@media (prefers-reduced-motion: reduce)` zeros all custom animations — no per-element guard required.
 - **Animation utilities come from `tw-animate-css`** — `animate-in`, `fade-in-0`, `slide-in-from-{top,bottom,left,right}-{n}`, `data-[starting-style]:` etc. Combine with Base UI `data-open` / `data-closed` for enter/exit transitions.
 
@@ -152,6 +180,14 @@ Hooks (lefthook, installed by `bun install`):
 - **`ultracite fix` touches unrelated files**: Auto-fix may reformat files you didn't change (trailing newlines, commas). This is normal - include them in the commit.
 - **Announcement banner**: Change `ANNOUNCEMENT_ID` in `components/announcement-banner.tsx` and update `Announcement.message` in translation files. Old dismissed banners won't block new ones.
 - **No analytics on navigation Links**: Don't add `track()` to `onClick` of `<Link>` for route navigation. Track real interactions (form submits, dialog actions, downloads) instead.
+- **IndexedDB data arrives after mount**: history, the draft and designs load a few milliseconds after the first render (`hydratePayments`, `hydrateDraft`, `hydrateCustomizer`). Read them through the store hooks, never copy them into component state at mount. Anything that should apply to the restored draft (URL `?format=`, Czech first-visit defaults) waits for `useDraftReady()`.
+- **The QR is derived, never stored**: `useLiveQr` draws it from the draft and the design. There is no generate button and no `current` payment with an image. Don't cache a data URL in a store; actions call `ensure()` so a click right after typing sends the payment as it is now.
+- **History is saved by the draft**: a draft's QR that stays valid for 2 s, or leaves the page (download, export, copy, share, link), goes to history through `saveDraftToHistory`. The draft keeps updating the entry it created (`historyId`); a payment loaded from history starts unlinked, so editing it adds an entry instead of rewriting a pinned one. The 2 s save skips a payment equal to the draft's `savedFingerprint`: one opened from history, already saved, or removed from history by the user (`forgetHistory`), so it neither jumps to the top on reload nor comes back after Clear history.
+- **An invoice lives in the draft**: invoice mode is `draft.mode === "invoice"` with `draft.invoice`. Every invoice change goes through `updateInvoice`, which re-derives `draft.data` (the QR payment) with `invoicePayment`; never set payment fields directly in that mode. The QR format follows the customer's country (`formatForPayer`) until "Zmeniť". An invoice goes to history only with its PDF (`recordDelivery("invoice", qr, invoice)`, the invoice exactly as printed); its QR alone saves a plain payment, and `settleDraft` saves nothing in invoice mode, so a half-typed invoice never takes a number. History keeps one entry per invoice number: a PDF replaces the entry with its number, and the number field warns first when that entry is for another customer. A draft rewrites its own entry only while both are plain payments, so an undo across the mode switch never turns an invoice into a payment. The suggested number follows the invoice issued last (issue date, then number) and skips every number in history (`suggestInvoiceNumber`); the last issued number is also kept in `meta` (`lastIssuedInvoice`, through the profile store), so Clear history does not restart the series. Invoices and pins don't count toward the 50 kept plain payments.
+- **Invoice v1 is for non-VAT-payers only**: `vatBlock` refuses the PDF for a VAT payer (from 1. 1. 2027 an SK payer must send an SK business a Peppol e-invoice) and the panel links to OKfaktura. Don't add VAT calculation here. Printed labels come from `features/invoice/labels.ts` in the supplier's language, not from next-intl, and the PDF file name is ASCII (Chromium saved "download" for a name with "ú").
+- **A pin is `PaymentRecord.name`**: pinned entries sort first and are never trimmed. The pin is one toggle (sheet and history page); it stores the recipient name there, so there is no naming step any more. `historyReady` in the payment store says IndexedDB has answered: wait for it before showing an empty history.
+- **Undo steps**: every draft or design change is a step, merged per field within 1 s. A programmatic change that the user did not make (URL format, standing-order default) goes through `withoutUndo`. Inside text inputs Ctrl+Z is the browser's own.
+- **Legacy localStorage keys**: `qrPayments.v1`, `qrCustomizer.v1`, `qrStudio.v1` and `qrBranding.v1` are imported once (flag `localStorageImport` in the `meta` table). After that `qrPayments.v1` is cut down to format and currency on every start, because "Clear history" must leave no copy of IBANs behind; the design keys stay for a rollback. Don't write to any of them.
 - **Zustand `onRehydrateStorage` does not auto-persist**: Mutating state inside the callback only updates in-memory state. If you also remove legacy localStorage keys there, a user closing the tab before any setState loses everything. Either keep migration idempotent (don't remove old keys) or trigger a setState after migration.
 - **Persisted union fields need `.includes()` validation in migration, not `??=`**: `??=` only fills `undefined`. A stale value from a previous release (`downloadSize: "huge"`) survives and crashes downstream lookups (`DOWNLOAD_SIZE_PX[value]`). Pattern: `if (!ALLOWED_VALUES.includes(config.field)) { config.field = DEFAULT.field; }` - see `migrateConfig` in `features/customizer/store.ts`.
 - **Renderer scope**: the home form, the customizer sheet and `/studio` render through `renderCustomizerQR` (`features/customizer/renderer.ts`): gradients, logo, frame. Bulk export uses the client `generatePaymentQR` with basic branding (colors, center text). `/api/v1/qr` uses `generatePaymentQRServer` with colors only. Don't pipe the full customizer config into bulk or the API.
@@ -169,7 +205,7 @@ Users opt into extra fields per format through the Fields menu in the payment fo
 - `features/payment/qr-payload.ts` and the format's encoder - the field must reach the QR payload
 - `features/payment/share-link.ts` - a compact key, encoded and decoded
 - `features/payment/store.ts` - `fingerprintExtras`, otherwise history merges payments that differ only in this field
-- `features/payment/components/payment-form-card.tsx` - `defaultValues`
+- `features/payment/draft.ts` - `EMPTY_PAYMENT`, and `SUGGESTION_FIELDS` if picking an IBAN suggestion should copy it
 - `messages/{sk,en,cs}.json` - `PaymentForm.<labelKey>`
 
 Then follow "API Changes" below.
@@ -189,7 +225,7 @@ Guardrails surface scannability risks live in the customizer (`features/customiz
 - `features/customizer/guardrails.ts` - add the key to the `GuardrailKey` union and a check in `checkGuardrails`
 - `messages/{sk,en,cs}.json` - translate `Branding.guardrail.<name>`
 
-Severity `"warning"` disables the home customizer Done button (via `useGuardrails`); `"info"` is non-blocking guidance. Don't surface raw technical metrics (contrast ratios, thresholds) in the message text - keep copy actionable.
+Severity `"warning"` shows a "may be hard to scan" link under the home QR (via `useGuardrails`); the design still applies live, and Done only closes the sheet. `"info"` is non-blocking guidance. Don't surface raw technical metrics (contrast ratios, thresholds) in the message text - keep copy actionable.
 
 ## API Changes
 

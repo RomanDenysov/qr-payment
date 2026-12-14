@@ -13,38 +13,37 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CopyButton } from "./copy-button";
 
 interface FormValues {
-  iban: string;
   amount: string;
-  currency: string;
-  paymentFormat: string;
-  format: string;
-  size: string;
-  variableSymbol: string;
-  specificSymbol: string;
-  constantSymbol: string;
-  recipientName: string;
-  paymentNote: string;
   bic: string;
-  paymentDueDate: string;
-  invoiceId: string;
-  spaydReference: string;
-  purposeCode: string;
-  instantPayment: boolean;
+  constantSymbol: string;
+  currency: string;
   darkColor: string;
+  errorCorrectionLevel: string;
+  format: string;
+  iban: string;
+  instantPayment: boolean;
+  invoiceId: string;
   lightColor: string;
   margin: string;
-  errorCorrectionLevel: string;
+  paymentDueDate: string;
+  paymentFormat: string;
+  paymentNote: string;
+  purposeCode: string;
+  recipientName: string;
+  size: string;
+  spaydReference: string;
+  specificSymbol: string;
+  variableSymbol: string;
 }
 
 interface ApiResult {
-  status: number;
   body: Record<string, unknown>;
   rateLimitRemaining?: string;
+  status: number;
 }
 
 const DEFAULTS: Record<string, string> = {
@@ -106,8 +105,8 @@ function RequestBodyBlock({
   const json = JSON.stringify(body, null, 2);
   return (
     <div className="group/code relative space-y-1">
-      <span className="font-medium text-muted-foreground text-xs">{label}</span>
-      <pre className="overflow-x-auto bg-foreground/[0.04] p-3 ring-1 ring-foreground/5 dark:bg-foreground/[0.06]">
+      <span className="text-muted-foreground text-xs font-medium">{label}</span>
+      <pre className="bg-foreground/[0.04] ring-foreground/5 dark:bg-foreground/[0.06] overflow-x-auto p-3 ring-1">
         <code className="text-xs leading-relaxed">{json}</code>
       </pre>
       <CopyButton text={json} />
@@ -125,7 +124,7 @@ function ResponseBodyBlock({ body }: { body: Record<string, unknown> }) {
   );
   return (
     <div className="group/code relative">
-      <pre className="overflow-x-auto bg-foreground/[0.04] p-3 ring-1 ring-foreground/5 dark:bg-foreground/[0.06]">
+      <pre className="bg-foreground/[0.04] ring-foreground/5 dark:bg-foreground/[0.06] overflow-x-auto p-3 ring-1">
         <code className="text-xs leading-relaxed">{json}</code>
       </pre>
       <CopyButton text={json} />
@@ -232,9 +231,7 @@ export function TryItForm() {
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="try-iban">
-              <Label>IBAN *</Label>
-            </FieldLabel>
+            <FieldLabel htmlFor="try-iban">IBAN *</FieldLabel>
             <Controller
               control={control}
               name="iban"
@@ -250,9 +247,7 @@ export function TryItForm() {
             <FieldError errors={[errors.iban]} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="try-amount">
-              <Label>{t("amount")}</Label>
-            </FieldLabel>
+            <FieldLabel htmlFor="try-amount">{t("amount")}</FieldLabel>
             <Controller
               control={control}
               name="amount"
@@ -307,7 +302,7 @@ export function TryItForm() {
 
         <div>
           <button
-            className="inline-flex items-center gap-1 text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline"
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline"
             onClick={() => setShowAdvanced(!showAdvanced)}
             type="button"
           >
@@ -320,12 +315,10 @@ export function TryItForm() {
           </button>
         </div>
 
-        {showAdvanced && (
+        {showAdvanced ? (
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="try-vs">
-                <Label>variableSymbol</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-vs">variableSymbol</FieldLabel>
               <Controller
                 control={control}
                 name="variableSymbol"
@@ -335,9 +328,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-ss">
-                <Label>specificSymbol</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-ss">specificSymbol</FieldLabel>
               <Controller
                 control={control}
                 name="specificSymbol"
@@ -347,9 +338,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-ks">
-                <Label>constantSymbol</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-ks">constantSymbol</FieldLabel>
               <Controller
                 control={control}
                 name="constantSymbol"
@@ -359,9 +348,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-recipient">
-                <Label>recipientName</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-recipient">recipientName</FieldLabel>
               <Controller
                 control={control}
                 name="recipientName"
@@ -375,9 +362,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-note">
-                <Label>paymentNote</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-note">paymentNote</FieldLabel>
               <Controller
                 control={control}
                 name="paymentNote"
@@ -391,9 +376,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-bic">
-                <Label>bic</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-bic">bic</FieldLabel>
               <Controller
                 control={control}
                 name="bic"
@@ -403,9 +386,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-due">
-                <Label>paymentDueDate</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-due">paymentDueDate</FieldLabel>
               <Controller
                 control={control}
                 name="paymentDueDate"
@@ -415,9 +396,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-invoice">
-                <Label>invoiceId</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-invoice">invoiceId</FieldLabel>
               <Controller
                 control={control}
                 name="invoiceId"
@@ -427,9 +406,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-spayd-ref">
-                <Label>spaydReference</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-spayd-ref">spaydReference</FieldLabel>
               <Controller
                 control={control}
                 name="spaydReference"
@@ -443,9 +420,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-purpose">
-                <Label>purposeCode</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-purpose">purposeCode</FieldLabel>
               <Controller
                 control={control}
                 name="purposeCode"
@@ -466,14 +441,10 @@ export function TryItForm() {
                   />
                 )}
               />
-              <FieldLabel htmlFor="try-instant">
-                <Label>instantPayment</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-instant">instantPayment</FieldLabel>
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-size">
-                <Label>size</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-size">size</FieldLabel>
               <Controller
                 control={control}
                 name="size"
@@ -488,9 +459,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-dark">
-                <Label>darkColor</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-dark">darkColor</FieldLabel>
               <Controller
                 control={control}
                 name="darkColor"
@@ -505,9 +474,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-light">
-                <Label>lightColor</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-light">lightColor</FieldLabel>
               <Controller
                 control={control}
                 name="lightColor"
@@ -522,9 +489,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="try-margin">
-                <Label>margin</Label>
-              </FieldLabel>
+              <FieldLabel htmlFor="try-margin">margin</FieldLabel>
               <Controller
                 control={control}
                 name="margin"
@@ -541,9 +506,7 @@ export function TryItForm() {
               />
             </Field>
             <Field>
-              <FieldLabel>
-                <Label>errorCorrectionLevel</Label>
-              </FieldLabel>
+              <FieldLabel>errorCorrectionLevel</FieldLabel>
               <Controller
                 control={control}
                 name="errorCorrectionLevel"
@@ -557,7 +520,7 @@ export function TryItForm() {
               />
             </Field>
           </div>
-        )}
+        ) : null}
 
         <Button disabled={isPending} type="submit">
           {isPending ? (
@@ -569,11 +532,11 @@ export function TryItForm() {
         </Button>
       </form>
 
-      {lastRequestBody && (
+      {lastRequestBody ? (
         <RequestBodyBlock body={lastRequestBody} label={t("requestBody")} />
-      )}
+      ) : null}
 
-      {result && (
+      {result ? (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <span className="font-mono text-xs">
@@ -598,7 +561,7 @@ export function TryItForm() {
           {result.body.success &&
           typeof result.body.data === "string" &&
           result.body.format === "png" ? (
-            <div className="flex justify-center bg-foreground/[0.04] p-4 ring-1 ring-foreground/5">
+            <div className="bg-foreground/[0.04] ring-foreground/5 flex justify-center p-4 ring-1">
               {/* biome-ignore lint/a11y/useAltText: QR code is visual data */}
               {/* biome-ignore lint/correctness/useImageSize: dynamic data URI, dimensions set via CSS */}
               {/* biome-ignore lint/performance/noImgElement: data URI cannot use next/image */}
@@ -608,7 +571,7 @@ export function TryItForm() {
 
           <ResponseBodyBlock body={result.body} />
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

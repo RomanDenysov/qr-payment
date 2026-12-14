@@ -13,8 +13,8 @@ export const PRESET_SWATCH: Record<PresetId, Fill> = {
 };
 
 interface FramedStrings {
-  title: string;
   caption: string;
+  title: string;
 }
 
 export function buildPresetConfig(

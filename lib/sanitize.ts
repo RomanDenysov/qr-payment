@@ -11,7 +11,7 @@ const GERMAN_MAP: Record<string, string> = {
   ß: "ss",
 };
 
-const GERMAN_RE = /[äöüÄÖÜß]/g;
+const GERMAN_RE = /[äöüÄÖÜß]/gu;
 
 /**
  * Sanitizes text for EPC QR payloads.
@@ -28,11 +28,11 @@ export function sanitizeForEpc(input: string): {
   // 2. NFD normalize to split combining marks, then strip them
   result = result
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/gu, "")
     .normalize("NFC");
 
   // 3. Strip non-printable characters (keep printable ASCII + space)
-  result = result.replace(/[^\x20-\x7E]/g, "");
+  result = result.replace(/[^\x20-\x7E]/gu, "");
 
   return {
     sanitized: result,

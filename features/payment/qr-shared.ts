@@ -13,8 +13,8 @@ export const FONT_SIZE_MAP: Record<CenterTextSize, number> = {
 };
 
 export interface TextOverlayBounds {
-  w: number;
   h: number;
+  w: number;
 }
 
 export function measureTextOverlayBounds(

@@ -17,15 +17,16 @@ export type DecodeResult =
 
 /** What a format decoder reads, before the currency is fitted to the form. */
 interface Decoded {
-  payment: Omit<PaymentFormData, "currency">;
   currency: string;
+  payment: Omit<PaymentFormData, "currency">;
   warnings: DecodeWarning[];
 }
 
-const COMPACT_DATE_RE = /^(\d{4})(\d{2})(\d{2})$/;
-const EPC_AMOUNT_RE = /^([A-Z]{3})(\d+(?:\.\d{1,2})?)$/;
-const LINE_BREAK_RE = /\r?\n/;
-const SPAYD_PREFIX_RE = /^SPD\*/i;
+const COMPACT_DATE_RE = /^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})$/u;
+const EPC_AMOUNT_RE = /^(?<currency>[A-Z]{3})(?<amount>\d+(?:\.\d{1,2})?)$/u;
+const LINE_BREAK_RE = /\r?\n/u;
+// Not /iu: Unicode case folding would also let the long s stand in for S.
+const SPAYD_PREFIX_RE = /^[Ss][Pp][Dd]\*/u;
 const FORM_CURRENCIES: readonly string[] = ["EUR", "CZK"] satisfies Currency[];
 
 function isFormCurrency(code: string): code is Currency {
@@ -35,7 +36,8 @@ function isFormCurrency(code: string): code is Currency {
 /** `YYYYMMDD` (bysquare, SPAYD) to the form's `YYYY-MM-DD`. */
 function toIsoDate(compact: string | undefined): string | undefined {
   const match = compact?.match(COMPACT_DATE_RE);
-  return match ? `${match[1]}-${match[2]}-${match[3]}` : undefined;
+  const { year, month, day } = match?.groups ?? {};
+  return year && month && day ? `${year}-${month}-${day}` : undefined;
 }
 
 function decodeBysquare(text: string): Decoded | null {
@@ -56,7 +58,7 @@ function decodeBysquare(text: string): Decoded | null {
   const periodicity = standingOrder
     ? fromBysquarePeriodicity(standingOrder.periodicity)
     : undefined;
-  const account = first.bankAccounts[0];
+  const [account] = first.bankAccounts;
   return {
     currency: first.currencyCode,
     warnings,
@@ -69,6 +71,7 @@ function decodeBysquare(text: string): Decoded | null {
       specificSymbol: first.specificSymbol,
       constantSymbol: first.constantSymbol,
       // Spec 1.0.0 codes carry no beneficiary block at all.
+      // biome-ignore lint/suspicious/noUnnecessaryConditions: bysquare types it as required, old codes omit it
       recipientName: first.beneficiary?.name,
       paymentNote: first.paymentNote,
       paymentDueDate: toIsoDate(first.paymentDueDate),
@@ -146,7 +149,7 @@ function decodeEpc(text: string): Decoded | null {
     return null;
   }
   return {
-    currency: amountMatch?.[1] ?? "EUR",
+    currency: amountMatch?.groups?.currency ?? "EUR",
     // The form has one free-text reference field and the encoder writes it
     // unstructured, so a creditor reference (RF...) loses its type.
     warnings: reference ? ["structuredReference"] : [],
@@ -154,7 +157,9 @@ function decodeEpc(text: string): Decoded | null {
       format: "epc",
       iban,
       bic: bic || undefined,
-      amount: amountMatch ? Number(amountMatch[2]) : 0,
+      amount: amountMatch?.groups?.amount
+        ? Number(amountMatch.groups.amount)
+        : 0,
       recipientName: name || undefined,
       paymentNote: remittance || reference || undefined,
       purposeCode: purpose || undefined,
@@ -194,10 +199,10 @@ export function decodePayload(raw: string): DecodeResult {
     warnings.unshift("invalidIban");
   }
   // The form only knows EUR and CZK.
-  let currency: Currency = "EUR";
-  if (isFormCurrency(decoded.currency)) {
-    currency = decoded.currency;
-  } else {
+  const currency: Currency = isFormCurrency(decoded.currency)
+    ? decoded.currency
+    : "EUR";
+  if (currency !== decoded.currency) {
     warnings.push("unsupportedCurrency");
   }
   // The form resets from this object, and an explicit undefined would replace

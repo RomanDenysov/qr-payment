@@ -6,7 +6,7 @@ function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "field-sizing-content flex min-h-16 w-full rounded-none border border-input bg-transparent px-2.5 py-2 text-xs outline-none transition-colors duration-150 ease-out placeholder:text-muted-foreground hover:not-disabled:not-focus-visible:border-foreground/30 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:animate-shake aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive/20 md:text-xs dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:disabled:bg-input/80",
+        "border-input placeholder:text-muted-foreground hover:not-disabled:not-focus-visible:border-foreground/60 focus-visible:border-foreground disabled:bg-input/50 aria-invalid:animate-shake aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:disabled:bg-input/80 bg-card flex field-sizing-content min-h-16 w-full rounded-none border px-3 py-2 text-base transition-colors duration-150 ease-out outline-none focus-visible:shadow-[inset_0_0_0_1px_var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-1",
         className
       )}
       data-slot="textarea"

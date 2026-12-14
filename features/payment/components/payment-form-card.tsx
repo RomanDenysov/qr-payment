@@ -1,279 +1,135 @@
 "use client";
-// react-hook-form re-attaches inputs by calling register() on every render.
-// The React Compiler caches those calls, so after reset() the text inputs stay
-// detached and edits never reach the form state.
-"use no memo";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
   IconCheck,
-  IconLoader3,
-  IconQrcode,
-  IconTrash,
+  IconEraser,
+  IconPlus,
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useLocale, useTranslations } from "next-intl";
+import type { ChangeEvent } from "react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import {
-  Controller,
-  type FieldErrors,
-  useForm,
-  useWatch,
-} from "react-hook-form";
 import { CurrencyInput } from "@/components/currency-input";
 import { IBANAutocomplete } from "@/components/iban-autocomplete";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Field,
   FieldContent,
   FieldDescription,
   FieldError,
-  FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Textarea } from "@/components/ui/textarea";
 import { detectBank } from "@/lib/iban-bank";
+import type { DraftField } from "../draft";
+import { formatForIban, SUGGESTION_FIELDS, toPaymentData } from "../draft";
+import {
+  useDraft,
+  useDraftActions,
+  useDraftData,
+  useDraftReady,
+} from "../draft-store";
 import type { PaymentFormat } from "../format";
 import { FORMAT_LABELS, SELECT_FORMAT_EVENT } from "../format";
-import {
-  OPTIONAL_FIELDS,
-  OPTIONAL_FIELDS_BY_FORMAT,
-  type OptionalFieldKey,
-} from "../optional-fields";
+import type { OptionalFieldKey } from "../optional-fields";
+import { OPTIONAL_FIELDS, OPTIONAL_FIELDS_BY_FORMAT } from "../optional-fields";
 import {
   useEnabledOptionalFields,
   useOptionalFieldsActions,
 } from "../optional-fields-store";
-import {
-  createPaymentFormSchema,
-  type PaymentFormData,
-  type PaymentRecord,
-} from "../schema";
-import {
-  useCurrentPayment,
-  usePaymentActions,
-  usePreferredCurrency,
-  usePreferredFormat,
-} from "../store";
-import { usePaymentGenerator } from "../use-payment-generator";
-import { FormatExtrasMenu } from "./format-extras-menu";
+import type { PaymentFormData, PaymentRecord } from "../schema";
+import { hasStoredPreferences } from "../store";
+import { useUndo, withoutUndo } from "../undo";
+import { useDraftStatus } from "../use-draft-status";
+import { FormatLine } from "./format-line";
 import { OptionalFields } from "./optional-fields";
 
-function BicField({
-  register,
-  errors,
-  t,
-}: {
-  register: ReturnType<typeof useForm<PaymentFormData>>["register"];
-  errors: ReturnType<typeof useForm<PaymentFormData>>["formState"]["errors"];
-  t: ReturnType<typeof useTranslations<"PaymentForm">>;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor="bic">{t("bic")}</FieldLabel>
-      <FieldContent>
-        <Input
-          {...register("bic")}
-          id="bic"
-          maxLength={11}
-          placeholder={t("bicPlaceholder")}
-        />
-        <FieldError errors={errors.bic ? [errors.bic] : undefined} />
-      </FieldContent>
-    </Field>
-  );
+type TextField =
+  | "variableSymbol"
+  | "specificSymbol"
+  | "constantSymbol"
+  | "recipientName"
+  | "paymentNote"
+  | "bic";
+
+/** Props that tie a text input to a draft field. */
+type BindText = (field: TextField) => {
+  "aria-invalid": true | undefined;
+  onBlur: () => void;
+  onChange: (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => void;
+  value: string;
+};
+
+const WHITESPACE_RE = /\s/gu;
+
+function errorList(message: string | undefined) {
+  return message ? [{ message }] : undefined;
 }
-
-/**
- * Payee name. Required for PAY by square and EPC, where the payer's bank
- * verifies it against the IBAN; optional for SPAYD.
- */
-function RecipientField({
-  register,
-  errors,
-  t,
-  required,
-}: {
-  register: ReturnType<typeof useForm<PaymentFormData>>["register"];
-  errors: ReturnType<typeof useForm<PaymentFormData>>["formState"]["errors"];
-  t: ReturnType<typeof useTranslations<"PaymentForm">>;
-  required: boolean;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor="recipient">
-        {required ? t("recipientNameRequired") : t("recipientName")}
-      </FieldLabel>
-      <FieldContent>
-        <Input
-          {...register("recipientName")}
-          id="recipient"
-          maxLength={70}
-          placeholder={t("recipientNamePlaceholder")}
-        />
-        {required ? (
-          <FieldDescription>{t("recipientNameHint")}</FieldDescription>
-        ) : null}
-        <FieldError
-          errors={errors.recipientName ? [errors.recipientName] : undefined}
-        />
-      </FieldContent>
-    </Field>
-  );
-}
-
-function SymbolFields({
-  register,
-  errors,
-  t,
-}: {
-  register: ReturnType<typeof useForm<PaymentFormData>>["register"];
-  errors: ReturnType<typeof useForm<PaymentFormData>>["formState"]["errors"];
-  t: ReturnType<typeof useTranslations<"PaymentForm">>;
-}) {
-  return (
-    <div className="grid grid-cols-3 gap-4">
-      <Field>
-        <FieldLabel htmlFor="vs">{t("vs")}</FieldLabel>
-        <FieldContent>
-          <Input
-            {...register("variableSymbol")}
-            id="vs"
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="1234567890"
-          />
-          <FieldError
-            errors={errors.variableSymbol ? [errors.variableSymbol] : undefined}
-          />
-        </FieldContent>
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="ss">{t("ss")}</FieldLabel>
-        <FieldContent>
-          <Input
-            {...register("specificSymbol")}
-            id="ss"
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="1234567890"
-          />
-          <FieldError
-            errors={errors.specificSymbol ? [errors.specificSymbol] : undefined}
-          />
-        </FieldContent>
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="ks">{t("ks")}</FieldLabel>
-        <FieldContent>
-          <Input
-            {...register("constantSymbol")}
-            id="ks"
-            inputMode="numeric"
-            maxLength={4}
-            placeholder="0308"
-          />
-          <FieldError
-            errors={errors.constantSymbol ? [errors.constantSymbol] : undefined}
-          />
-        </FieldContent>
-      </Field>
-    </div>
-  );
-}
-
-const FORMAT_OPTIONS: { value: PaymentFormat; label: string }[] = (
-  ["bysquare", "epc", "spayd"] as const
-).map((f) => ({
-  value: f,
-  label: FORMAT_LABELS[f],
-}));
 
 const CURRENCY_OPTIONS: { value: "EUR" | "CZK"; label: string }[] = [
   { value: "EUR", label: "EUR" },
   { value: "CZK", label: "CZK" },
 ];
 
-const defaultValues: PaymentFormData = {
-  format: "bysquare",
-  currency: "EUR",
-  iban: "",
-  amount: 0,
-  variableSymbol: "",
-  specificSymbol: "",
-  constantSymbol: "",
-  recipientName: "",
-  paymentNote: "",
-  bic: "",
-  paymentDueDate: "",
-  invoiceId: "",
-  spaydReference: "",
-  purposeCode: "",
-  instantPayment: false,
-  periodicity: "",
-  standingOrderDay: "",
-  standingOrderLastDate: "",
-};
+/** "Suma nepovinné": the field name with a quiet note that it can stay empty. */
+function OptionalLabel({ htmlFor, label }: { htmlFor: string; label: string }) {
+  const t = useTranslations("PaymentForm");
+  return (
+    <FieldLabel htmlFor={htmlFor}>
+      {label}
+      <span className="text-muted-foreground font-normal">{t("optional")}</span>
+    </FieldLabel>
+  );
+}
 
-/** Text fields copied over when a payment is picked from history. */
-const HISTORY_TEXT_FIELDS = [
-  "recipientName",
-  "variableSymbol",
-  "specificSymbol",
-  "constantSymbol",
-  "paymentNote",
-  "bic",
-  "paymentDueDate",
-  "invoiceId",
-  "spaydReference",
-  "purposeCode",
-  "standingOrderDay",
-  "standingOrderLastDate",
-] as const satisfies (keyof PaymentFormData)[];
+/** Fields of the IBAN suggestion a user picks, the amount aside. */
+function suggestionFields(payment: PaymentRecord): Partial<PaymentFormData> {
+  const data = toPaymentData(payment);
+  return Object.fromEntries(
+    SUGGESTION_FIELDS.map((field) => [field, data[field]])
+  ) as Partial<PaymentFormData>;
+}
 
+/**
+ * The payment form edits the draft directly: every keystroke goes to the
+ * draft store, which the QR preview, the studio and IndexedDB read. There is
+ * no submit; the QR follows the draft.
+ */
 export function PaymentFormCard() {
-  const { generate, isPending } = usePaymentGenerator();
-  const currentPayment = useCurrentPayment();
-  const storedFormat = usePreferredFormat();
-  const storedCurrency = usePreferredCurrency();
-  const { setPreferredFormat, setPreferredCurrency } = usePaymentActions();
+  const data = useDraftData();
+  const ready = useDraftReady();
+  const draft = useDraft();
+  const {
+    chooseFormat,
+    clear,
+    setField,
+    setFields,
+    setFormat,
+    setIban,
+    touch,
+  } = useDraftActions();
+  const { visibleErrors: errors } = useDraftStatus();
+  const { canRedo, canUndo, redo, undo } = useUndo();
   const locale = useLocale();
   const t = useTranslations("PaymentForm");
-  const tv = useTranslations("Validation");
-  const schema = useMemo(() => createPaymentFormSchema(tv), [tv]);
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    control,
-    reset,
-    formState: { errors },
-  } = useForm<PaymentFormData>({
-    defaultValues: {
-      ...defaultValues,
-      format: storedFormat,
-      currency: storedCurrency ?? "EUR",
-    },
-    resolver: zodResolver(schema),
-    mode: "onBlur",
-  });
+  const tUndo = useTranslations("Undo");
+  const tFormat = useTranslations("PaymentForm.format");
 
-  const format = watch("format");
-  const currency = watch("currency");
-  const iban = watch("iban");
-  const detectedBank = useMemo(() => detectBank(iban), [iban]);
+  const { format } = data;
+  const currency = data.currency ?? "EUR";
+  const detectedBank = useMemo(() => detectBank(data.iban), [data.iban]);
+
+  const bind: BindText = (field) => ({
+    "aria-invalid": errors[field] ? true : undefined,
+    onBlur: () => touch(field),
+    onChange: (event) => setField(field, event.target.value),
+    value: data[field] ?? "",
+  });
 
   // Optional fields: visible when opted in (persisted per format) or when they
   // already hold a value (e.g. filled from history). The persisted choice is
@@ -282,75 +138,58 @@ export function PaymentFormCard() {
   useEffect(() => {
     setMounted(true);
   }, []);
-  const activeFormat = format ?? "bysquare";
-  const enabledExtras = useEnabledOptionalFields(activeFormat);
+  const enabledExtras = useEnabledOptionalFields(format);
   const { enable, disable } = useOptionalFieldsActions();
-  const extraKeys = OPTIONAL_FIELDS_BY_FORMAT[activeFormat];
-  const extraValues = useWatch({ control, name: extraKeys });
+  const extraKeys = OPTIONAL_FIELDS_BY_FORMAT[format];
   const isExtraVisible = (key: OptionalFieldKey) =>
-    (mounted && enabledExtras.includes(key)) ||
-    Boolean(extraValues[extraKeys.indexOf(key)]);
+    (mounted && enabledExtras.includes(key)) || Boolean(data[key]);
   const visibleExtras = extraKeys.filter(isExtraVisible);
 
   // A shown standing order group always has a periodicity, so the select never
-  // displays one value while the form holds none (after opting in, Clear or a
+  // displays one value while the draft holds none (after opting in, Clear or a
   // reload with the group still opted in).
   const isStandingOrder = visibleExtras.includes("periodicity");
-  const periodicity = watch("periodicity");
+  // Waits for the saved draft: an edit before it is back would win over it.
   useEffect(() => {
-    if (isStandingOrder && !periodicity) {
-      setValue("periodicity", "monthly");
+    if (ready && isStandingOrder && !data.periodicity) {
+      withoutUndo(() => setField("periodicity", "monthly"));
     }
-  }, [isStandingOrder, periodicity, setValue]);
+  }, [ready, isStandingOrder, data.periodicity, setField]);
 
   const toggleExtra = (key: OptionalFieldKey) => {
     const visible = isExtraVisible(key);
     const { inputType } = OPTIONAL_FIELDS[key];
     if (visible) {
-      disable(activeFormat, key);
-      setValue(key, inputType === "checkbox" ? false : "");
-      if (inputType === "standingOrder") {
-        setValue("standingOrderDay", "");
-        setValue("standingOrderLastDate", "");
-      }
+      disable(format, key);
+      setFields({
+        [key]: inputType === "checkbox" ? false : "",
+        ...(inputType === "standingOrder" && {
+          standingOrderDay: "",
+          standingOrderLastDate: "",
+        }),
+      });
     } else {
-      enable(activeFormat, key);
+      enable(format, key);
       if (inputType === "checkbox") {
-        setValue(key, true);
+        setField(key, true);
       }
     }
     track("optional_field_toggled", {
-      format: activeFormat,
+      format,
       field: key,
       enabled: !visible,
     });
   };
 
-  // Format requested by /?format=, kept until the user picks one themselves so
-  // restoring the saved payment below does not overwrite it.
-  const urlFormat = useRef<PaymentFormat | null>(null);
-
-  const applyFormat = (newFormat: PaymentFormat) => {
-    urlFormat.current = null;
-    setValue("format", newFormat);
-    setPreferredFormat(newFormat);
-    if (newFormat === "epc") {
-      setValue("currency", "EUR");
-    } else if (newFormat === "spayd") {
-      setValue("currency", "CZK");
-      setPreferredCurrency("CZK");
-    }
-  };
-
-  const handleFormatChange = (newFormat: PaymentFormat) => {
-    applyFormat(newFormat);
-    track("format_selected", { format: newFormat });
+  const handleFormatChange = (next: PaymentFormat) => {
+    chooseFormat(next);
+    track("format_selected", { format: next });
   };
 
   // Format tiles further down the homepage switch the format from outside.
   // They track their own click, so this path skips `format_selected`.
   const onExternalFormat = useEffectEvent((event: Event) => {
-    applyFormat((event as CustomEvent<PaymentFormat>).detail);
+    chooseFormat((event as CustomEvent<PaymentFormat>).detail);
   });
   useEffect(() => {
     window.addEventListener(SELECT_FORMAT_EVENT, onExternalFormat);
@@ -358,248 +197,257 @@ export function PaymentFormCard() {
       window.removeEventListener(SELECT_FORMAT_EVENT, onExternalFormat);
   }, []);
 
-  // Landing pages link to /?format=epc. Read on mount from window.location:
-  // useSearchParams() would opt the homepage out of prerendering.
+  // Once the saved draft is back: Czech first-time defaults, then the format a
+  // landing page asked for with /?format=epc (read from window.location, since
+  // useSearchParams() would opt the homepage out of prerendering). Neither is
+  // a step the user could undo.
+  const appliedEntryDefaults = useRef(false);
   useEffect(() => {
+    if (!ready || appliedEntryDefaults.current) {
+      return;
+    }
+    appliedEntryDefaults.current = true;
     const requested = new URLSearchParams(window.location.search).get("format");
-    if (requested && requested in FORMAT_LABELS) {
-      urlFormat.current = requested as PaymentFormat;
-      setValue("format", urlFormat.current);
-      if (requested === "epc") {
-        setValue("currency", "EUR");
+    withoutUndo(() => {
+      if (locale === "cs" && !hasStoredPreferences()) {
+        setFormat("spayd");
       }
-    }
-  }, [setValue]);
-
-  useEffect(() => {
-    if (!currentPayment) {
-      return;
-    }
-    // Record metadata is dropped; fields an older record lacks keep defaults.
-    const { id, createdAt, qrDataUrl, name, ...formData } = currentPayment;
-    const requested = urlFormat.current;
-    reset({
-      ...defaultValues,
-      ...formData,
-      ...(requested && { format: requested }),
-      ...(requested === "epc" && { currency: "EUR" as const }),
-    });
-    if (requested) {
-      return;
-    }
-    setPreferredFormat(currentPayment.format ?? "bysquare");
-    setPreferredCurrency(currentPayment.currency ?? "EUR");
-  }, [currentPayment, reset, setPreferredFormat, setPreferredCurrency]);
-
-  // Set locale defaults for first-time Czech users
-  useEffect(() => {
-    if (locale !== "cs") {
-      return;
-    }
-    try {
-      if (localStorage.getItem("qrPayments.v1")) {
-        return;
+      // A link's format is for this visit; the user's own choice stays saved.
+      if (requested && requested in FORMAT_LABELS) {
+        chooseFormat(requested as PaymentFormat, false);
       }
-    } catch {
-      // localStorage access fails in private/incognito mode — proceed with defaults
-    }
-    setValue("format", "spayd");
-    setValue("currency", "CZK");
-    setPreferredFormat("spayd");
-    setPreferredCurrency("CZK");
-  }, [locale, setValue, setPreferredFormat, setPreferredCurrency]);
-
-  // Which fields stop a generation, e.g. "iban,recipientName". Analytics only
-  // gets field names and the format, never the values.
-  const trackValidationFailed = (invalid: FieldErrors<PaymentFormData>) => {
-    track("qr_validation_failed", {
-      format: activeFormat,
-      fields: Object.keys(invalid).sort().join(","),
     });
-  };
+  }, [ready, locale, chooseFormat, setFormat]);
 
-  const handleClear = () => {
-    reset({ ...defaultValues, format });
-  };
-
-  const handleSelectFromHistory = (payment: PaymentRecord) => {
-    urlFormat.current = null;
-    setValue("format", payment.format ?? "bysquare");
-    setValue("currency", payment.currency ?? "EUR");
-    for (const key of HISTORY_TEXT_FIELDS) {
-      setValue(key, payment[key] || "");
+  // Which filled fields show an error, e.g. "iban,variableSymbol". Empty
+  // required fields are left out: a user tabbing past them has not failed
+  // anything yet. Analytics only gets field names and the format, never the
+  // values.
+  const shownErrorFields = (Object.keys(errors) as DraftField[])
+    .filter((field) => Boolean(data[field]))
+    .sort()
+    .join(",");
+  const reportedErrors = useRef(new Set<string>());
+  useEffect(() => {
+    if (!shownErrorFields || reportedErrors.current.has(shownErrorFields)) {
+      return;
     }
-    setValue("instantPayment", payment.instantPayment ?? false);
-    setValue("periodicity", payment.periodicity || "");
-    setPreferredFormat(payment.format ?? "bysquare");
-    setPreferredCurrency(payment.currency ?? "EUR");
-    // amount is not filled — usually the amount is different
+    reportedErrors.current.add(shownErrorFields);
+    track("qr_validation_failed", { format, fields: shownErrorFields });
+  }, [shownErrorFields, format]);
+
+  const handleSelectSuggestion = (payment: PaymentRecord) => {
+    setFields(suggestionFields(payment));
   };
+
+  const extraLabel = (key: OptionalFieldKey) =>
+    t(OPTIONAL_FIELDS[key].labelKey);
+  const hiddenExtras = extraKeys.filter((key) => !isExtraVisible(key));
 
   return (
-    <Card className="py-0">
-      <SegmentedControl
-        className="h-10"
-        onChange={handleFormatChange}
-        options={FORMAT_OPTIONS}
-        value={format ?? "bysquare"}
-      />
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle>{t(`formatDescription.${activeFormat}`)}</CardTitle>
-          <FormatExtrasMenu
-            format={activeFormat}
-            isVisible={isExtraVisible}
-            onToggle={toggleExtra}
+    <form
+      className="flex min-w-0 flex-col gap-6"
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <Field>
+        <FieldLabel htmlFor="iban">{t("ibanOrAccount")}</FieldLabel>
+        <div className="relative">
+          <IBANAutocomplete
+            className={detectedBank ? "pr-36" : undefined}
+            hasError={Boolean(errors.iban)}
+            id="iban"
+            isValid={Boolean(detectedBank)}
+            onBlur={() => touch("iban")}
+            onChange={setIban}
+            onSelectPayment={handleSelectSuggestion}
+            value={data.iban}
           />
+          {detectedBank ? (
+            <output
+              aria-label={t("bankDetected", { name: detectedBank.name })}
+              className="fade-in-0 animate-in text-success pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-1 text-xs duration-200"
+            >
+              <IconCheck aria-hidden className="size-3.5 shrink-0" />
+              <span aria-hidden className="max-w-28 truncate">
+                {detectedBank.name}
+              </span>
+            </output>
+          ) : null}
         </div>
-      </CardHeader>
+        <FieldError errors={errorList(errors.iban)} />
+        <FormatLine
+          chosen={Boolean(draft.formatChosen)}
+          format={format}
+          onChoose={handleFormatChange}
+          reason={
+            formatForIban(data.iban) === format
+              ? tFormat("fromIban", {
+                  country: data.iban
+                    .replace(WHITESPACE_RE, "")
+                    .slice(0, 2)
+                    .toUpperCase(),
+                })
+              : null
+          }
+        />
+      </Field>
 
-      <form
-        className="flex h-full flex-col"
-        onSubmit={handleSubmit(generate, trackValidationFailed)}
-      >
-        <CardContent className="flex-1 grow border-t py-4">
-          <FieldGroup>
-            <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row">
-              <Field className="grow">
-                <FieldLabel className="items-center" htmlFor="iban">
-                  <span>{t("ibanRequired")}</span>
-                  {detectedBank ? (
-                    <output
-                      aria-label={t("bankDetected", {
-                        name: detectedBank.name,
-                      })}
-                      className="fade-in-0 slide-in-from-left-1 ml-auto inline-flex animate-in items-center gap-1 text-success text-xs duration-200 ease-out-quad"
-                    >
-                      <IconCheck aria-hidden className="size-3.5 shrink-0" />
-                      <span aria-hidden className="font-medium">
-                        {detectedBank.name}
-                      </span>
-                    </output>
-                  ) : null}
-                </FieldLabel>
+      <Field>
+        {format === "spayd" ? (
+          <OptionalLabel htmlFor="recipient" label={t("recipientName")} />
+        ) : (
+          <FieldLabel htmlFor="recipient">{t("recipientName")}</FieldLabel>
+        )}
+        <FieldContent>
+          <Input {...bind("recipientName")} id="recipient" maxLength={70} />
+          {format === "spayd" ? null : (
+            <FieldDescription>{t("recipientNameHint")}</FieldDescription>
+          )}
+          <FieldError errors={errorList(errors.recipientName)} />
+        </FieldContent>
+      </Field>
 
-                <Controller
-                  control={control}
-                  name="iban"
-                  render={({ field, fieldState }) => (
-                    <IBANAutocomplete
-                      hasError={!!fieldState.error}
-                      id="iban"
-                      isValid={!!detectedBank}
-                      onChange={field.onChange}
-                      onSelectPayment={handleSelectFromHistory}
-                      value={field.value}
-                    />
-                  )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <OptionalLabel htmlFor="amount" label={t("amount")} />
+          <FieldContent>
+            <div className="flex items-stretch">
+              <div className="min-w-0 grow">
+                <CurrencyInput
+                  currency={currency}
+                  id="amount"
+                  onChange={(value) => {
+                    setField("amount", value);
+                    touch("amount");
+                  }}
+                  placeholder={t("amountPlaceholder")}
+                  value={data.amount}
                 />
-                <FieldError errors={errors.iban ? [errors.iban] : undefined} />
-              </Field>
-
-              <Field className="shrink">
-                <FieldLabel htmlFor="amount">{t("amount")}</FieldLabel>
-                <FieldContent>
-                  <div className="flex items-stretch">
-                    <div className="w-fit">
-                      <Controller
-                        control={control}
-                        name="amount"
-                        render={({ field }) => (
-                          <CurrencyInput
-                            currency={currency ?? "EUR"}
-                            id="amount"
-                            onChange={field.onChange}
-                            placeholder={t("amountPlaceholder")}
-                            value={field.value}
-                          />
-                        )}
-                      />
-                    </div>
-                    {format !== "epc" ? (
-                      <SegmentedControl
-                        className="h-auto border-y border-r"
-                        onChange={(val) => {
-                          setValue("currency", val as "EUR" | "CZK");
-                          setPreferredCurrency(val as "EUR" | "CZK");
-                        }}
-                        options={CURRENCY_OPTIONS}
-                        value={currency ?? "EUR"}
-                      />
-                    ) : null}
-                  </div>
-                  <FieldError
-                    errors={errors.amount ? [errors.amount] : undefined}
-                  />
-                </FieldContent>
-              </Field>
-            </div>
-            {format === "epc" ? (
-              <BicField errors={errors} register={register} t={t} />
-            ) : (
-              <SymbolFields errors={errors} register={register} t={t} />
-            )}
-
-            <RecipientField
-              errors={errors}
-              register={register}
-              required={activeFormat !== "spayd"}
-              t={t}
-            />
-
-            <Field>
-              <FieldLabel htmlFor="note">
-                {format === "epc" ? t("paymentReference") : t("note")}
-              </FieldLabel>
-              <FieldContent>
-                <Textarea
-                  {...register("paymentNote")}
-                  id="note"
-                  maxLength={140}
-                  placeholder={
-                    format === "epc"
-                      ? t("paymentReferencePlaceholder")
-                      : t("notePlaceholder")
+              </div>
+              {format === "epc" ? null : (
+                <SegmentedControl
+                  className="border-input h-auto border-y border-r"
+                  onChange={(value) =>
+                    setField("currency", value as "EUR" | "CZK")
                   }
-                  rows={3}
+                  options={CURRENCY_OPTIONS}
+                  value={currency}
                 />
-                <FieldError
-                  errors={errors.paymentNote ? [errors.paymentNote] : undefined}
-                />
-              </FieldContent>
-            </Field>
+              )}
+            </div>
+            <FieldError errors={errorList(errors.amount)} />
+          </FieldContent>
+        </Field>
+        {format === "epc" ? (
+          <Field>
+            <OptionalLabel htmlFor="bic" label={t("bic")} />
+            <FieldContent>
+              <Input
+                {...bind("bic")}
+                className="font-mono"
+                id="bic"
+                maxLength={11}
+                placeholder={t("bicPlaceholder")}
+              />
+              <FieldError errors={errorList(errors.bic)} />
+            </FieldContent>
+          </Field>
+        ) : (
+          <Field>
+            <OptionalLabel htmlFor="vs" label={t("variableSymbol")} />
+            <FieldContent>
+              <Input
+                {...bind("variableSymbol")}
+                className="font-mono"
+                id="vs"
+                inputMode="numeric"
+                maxLength={10}
+              />
+              <FieldError errors={errorList(errors.variableSymbol)} />
+            </FieldContent>
+          </Field>
+        )}
+      </div>
 
-            <OptionalFields
-              control={control}
-              isStandingOrder={isStandingOrder}
-              keys={visibleExtras}
-            />
-          </FieldGroup>
-        </CardContent>
-        <CardFooter className="mt-auto shrink-0 p-0">
+      <Field>
+        <OptionalLabel
+          htmlFor="note"
+          label={format === "epc" ? t("paymentReference") : t("message")}
+        />
+        <FieldContent>
+          <Input {...bind("paymentNote")} id="note" maxLength={140} />
+          <FieldError errors={errorList(errors.paymentNote)} />
+        </FieldContent>
+      </Field>
+
+      <OptionalFields
+        errors={errors}
+        isStandingOrder={isStandingOrder}
+        keys={visibleExtras}
+        onBlur={(field: DraftField) => touch(field)}
+        onChange={setField}
+        onChangeMany={setFields}
+        onRemove={toggleExtra}
+        values={data}
+      />
+
+      {hiddenExtras.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{t("moreFields")}</span>
+          <div className="flex flex-wrap gap-2">
+            {hiddenExtras.map((key) => (
+              <Button
+                key={key}
+                onClick={() => toggleExtra(key)}
+                type="button"
+                variant="outline"
+              >
+                <IconPlus />
+                {extraLabel(key)}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+        <Button
+          className="text-muted-foreground -ml-2.5"
+          onClick={clear}
+          type="button"
+          variant="ghost"
+        >
+          <IconEraser />
+          {t("clearForm")}
+        </Button>
+        <div className="flex items-center gap-1">
+          <span className="text-muted-foreground mr-2 hidden text-xs sm:inline">
+            {t("draftHint")}
+          </span>
           <Button
-            className="h-12 w-full flex-1 sm:flex-initial"
-            onClick={handleClear}
+            aria-label={tUndo("undo")}
+            disabled={!canUndo}
+            onClick={undo}
+            size="icon"
+            title={tUndo("undoTitle")}
             type="button"
             variant="ghost"
           >
-            <IconTrash />
-            {t("clear")}
+            <IconArrowBackUp />
           </Button>
           <Button
-            className="h-12 w-full flex-1 sm:flex-initial"
-            disabled={isPending}
-            type="submit"
+            aria-label={tUndo("redo")}
+            disabled={!canRedo}
+            onClick={redo}
+            size="icon"
+            title={tUndo("redoTitle")}
+            type="button"
+            variant="ghost"
           >
-            {isPending ? (
-              <IconLoader3 className="animate-spin" />
-            ) : (
-              <IconQrcode />
-            )}
-            {t("generate")}
+            <IconArrowForwardUp />
           </Button>
-        </CardFooter>
-      </form>
-    </Card>
+        </div>
+      </div>
+    </form>
   );
 }

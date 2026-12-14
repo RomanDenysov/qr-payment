@@ -18,17 +18,24 @@ import { Button } from "@/components/ui/button";
 import { ExportFormatMenu } from "@/features/customizer/components/export-format-menu";
 import { renderCustomizerQR } from "@/features/customizer/renderer";
 import { validateScannability } from "@/features/customizer/scannability";
-import {
-  type CustomizerConfig,
-  DOWNLOAD_SIZE_PX,
-} from "@/features/customizer/types";
+import type { CustomizerConfig } from "@/features/customizer/types";
+import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
+import type { DeliveryAction } from "@/features/payment/qr-delivery";
+import { qrKey, recordDelivery } from "@/features/payment/qr-delivery";
 import { buildQrPayload } from "@/features/payment/qr-payload";
 import { resizePngDataUrl } from "@/features/payment/resize-qr";
 import type { PaymentFormData } from "@/features/payment/schema";
 
 interface Props {
   config: CustomizerConfig;
+  /** The draft the payment comes from, or null for the sample payment. */
+  draftId: string | null;
   payment: PaymentFormData | null;
+}
+
+interface Drawing {
+  key: string;
+  url: string;
 }
 
 type ScanState =
@@ -64,18 +71,19 @@ async function runRenderAndScan(
   return { url, scan };
 }
 
-export function StudioPreview({ config, payment }: Props) {
+export function StudioPreview({ config, draftId, payment }: Props) {
   const deferredConfig = useDeferredValue(config);
   const deferredPayment = useDeferredValue(payment);
   const t = useTranslations("Studio");
   const tQr = useTranslations("QRPreview");
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<Drawing | null>(null);
+  const dataUrl = drawing?.url ?? null;
   const [error, setError] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState>({ status: "idle" });
 
   useEffect(() => {
     if (!deferredPayment) {
-      setDataUrl(null);
+      setDrawing(null);
       setError(null);
       setScan({ status: "idle" });
       return;
@@ -89,7 +97,7 @@ export function StudioPreview({ config, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDataUrl(url);
+        setDrawing({ key: qrKey(deferredPayment, deferredConfig), url });
         setError(null);
         setScan(nextScan);
       })
@@ -97,7 +105,7 @@ export function StudioPreview({ config, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDataUrl(null);
+        setDrawing(null);
         setError(err instanceof Error ? err.message : "render error");
         setScan({ status: "idle" });
       });
@@ -107,20 +115,44 @@ export function StudioPreview({ config, payment }: Props) {
     };
   }, [deferredConfig, deferredPayment]);
 
+  /**
+   * Counts the payment and design as they are now and saves the payment to
+   * history, unless it is the sample.
+   */
+  const delivered = (action: DeliveryAction, url: string) => {
+    if (!(draftId && payment)) {
+      return;
+    }
+    recordDelivery(action, {
+      config,
+      dataUrl: url,
+      draftId,
+      key: qrKey(payment, config),
+      payment,
+    });
+  };
+
   const handleDownload = async () => {
-    if (!dataUrl) {
+    if (!payment) {
       return;
     }
     const size = config.downloadSize;
     const targetPx = DOWNLOAD_SIZE_PX[size];
     try {
-      const resized = await resizePngDataUrl(dataUrl, targetPx);
+      // The preview can lag a keystroke or still show the sample: download
+      // the payment and design as they are now.
+      const url =
+        drawing?.key === qrKey(payment, config)
+          ? drawing.url
+          : await renderCustomizerQR(payment, config);
+      const resized = await resizePngDataUrl(url, targetPx);
       const link = document.createElement("a");
       link.href = resized;
       link.download = `qr-studio-${targetPx}-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
+      delivered("download", url);
       track("qr_downloaded", { size, source: "studio" });
       toast.success(t("downloaded"));
     } catch (err) {
@@ -130,15 +162,15 @@ export function StudioPreview({ config, payment }: Props) {
   };
 
   return (
-    <div className="flex flex-col border border-border bg-card">
+    <div className="border-border bg-card flex flex-col border">
       <div className="flex h-10 items-center justify-between gap-0 border-b">
         <div className="flex h-full grow items-center gap-2 border-r px-4">
-          <h2 className="font-medium text-sm">{t("preview")}</h2>
+          <h2 className="text-sm font-medium">{t("preview")}</h2>
           <ScanBadge state={scan} />
         </div>
         <Button
           className="h-10"
-          disabled={!dataUrl}
+          disabled={!(dataUrl && payment)}
           onClick={handleDownload}
           variant="ghost"
         >
@@ -150,13 +182,14 @@ export function StudioPreview({ config, payment }: Props) {
           config={config}
           disabled={!dataUrl}
           filePrefix="qr-studio"
+          onExported={() => delivered("export", "")}
           payment={payment}
           source="studio"
         />
       </div>
 
-      <div className="m-4 flex aspect-square w-auto items-center justify-center border border-border bg-muted">
-        {dataUrl && (
+      <div className="border-border bg-muted m-4 flex aspect-square w-auto items-center justify-center border">
+        {dataUrl ? (
           // biome-ignore lint/performance/noImgElement: data URI from in-memory canvas
           // biome-ignore lint/correctness/useImageSize: size set via className
           <img
@@ -164,7 +197,7 @@ export function StudioPreview({ config, payment }: Props) {
             className="h-full w-full object-contain"
             src={dataUrl}
           />
-        )}
+        ) : null}
         {!dataUrl && payment && (
           <PageSpinner cellClassName="size-3" className="min-h-0" />
         )}
@@ -175,12 +208,12 @@ export function StudioPreview({ config, payment }: Props) {
         )}
       </div>
 
-      {error && (
+      {error ? (
         <Alert className="mx-4 mb-4 w-auto">
           <IconAlertTriangle className="size-5" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -195,7 +228,7 @@ function ScanBadge({ state }: { state: ScanState }) {
   if (state.status === "checking") {
     return (
       <span
-        className="inline-flex items-center gap-1 border border-border bg-muted px-1.5 py-0.5 text-muted-foreground text-xs"
+        className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1 border px-1.5 py-0.5 text-xs"
         title={t("checking")}
       >
         <IconLoader2 className="size-3 animate-spin" />
@@ -207,7 +240,7 @@ function ScanBadge({ state }: { state: ScanState }) {
   if (state.status === "ok") {
     return (
       <span
-        className="inline-flex items-center gap-1 border border-emerald-600/30 bg-emerald-600/10 px-1.5 py-0.5 text-emerald-700 text-xs dark:text-emerald-400"
+        className="inline-flex items-center gap-1 border border-emerald-600/30 bg-emerald-600/10 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-400"
         title={t("tooltipOk")}
       >
         <IconCircleCheck className="size-3" />
@@ -222,7 +255,7 @@ function ScanBadge({ state }: { state: ScanState }) {
       : t("tooltipMismatch");
   return (
     <span
-      className="inline-flex items-center gap-1 border border-destructive/30 bg-destructive/10 px-1.5 py-0.5 text-destructive text-xs"
+      className="border-destructive/30 bg-destructive/10 text-destructive inline-flex items-center gap-1 border px-1.5 py-0.5 text-xs"
       title={tooltip}
     >
       <IconAlertTriangle className="size-3" />

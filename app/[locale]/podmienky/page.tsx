@@ -38,49 +38,49 @@ export default async function TermsPage({ params }: Props) {
 
   return (
     <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
-      <article className="prose-sm mx-auto max-w-2xl space-y-6 text-muted-foreground text-sm leading-relaxed">
-        <h1 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
+      <article className="prose-sm text-muted-foreground mx-auto max-w-2xl space-y-6 text-sm leading-relaxed">
+        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
           {t("title")}
         </h1>
         <p className="text-muted-foreground text-xs">{t("lastUpdated")}</p>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("about.heading")}
           </h2>
           <p>{t("about.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("project.heading")}
           </h2>
           <p>{t("project.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("responsibility.heading")}
           </h2>
           <p>{t("responsibility.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("compatibility.heading")}
           </h2>
           <p>{t("compatibility.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("changes.heading")}
           </h2>
           <p>{t("changes.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("sourceCode.heading")}
           </h2>
           <p>
@@ -100,7 +100,7 @@ export default async function TermsPage({ params }: Props) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="text-foreground text-base font-semibold">
             {t("contact.heading")}
           </h2>
           <p>

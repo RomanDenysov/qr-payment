@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const SPINS = 2;
 const REEL = Array.from({ length: (SPINS + 1) * 10 }, (_, i) => i % 10);
 const STAGGER_MS = 90;
-const DIGIT_RE = /\d/;
+const DIGIT_RE = /\d/u;
 
 interface SpinningNumberProps {
   className?: string;

@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
 
 interface RateLimitResult {
-  success: boolean;
-  remaining: number;
   limit: number;
+  remaining: number;
   resetAt?: Date;
+  success: boolean;
 }
 
 interface Limiter {

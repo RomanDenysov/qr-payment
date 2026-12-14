@@ -2,10 +2,8 @@
 
 import { IconArrowUp } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
-import {
-  type PaymentFormat,
-  SELECT_FORMAT_EVENT,
-} from "@/features/payment/format";
+import type { PaymentFormat } from "@/features/payment/format";
+import { SELECT_FORMAT_EVENT } from "@/features/payment/format";
 
 interface FormatTileActionProps {
   format: PaymentFormat;
@@ -23,14 +21,14 @@ export function FormatTileAction({ format, label }: FormatTileActionProps) {
       new CustomEvent<PaymentFormat>(SELECT_FORMAT_EVENT, { detail: format })
     );
     document
-      .getElementById("generator")
+      .querySelector("#generator")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
     track("format_tile_clicked", { format });
   };
 
   return (
     <button
-      className="inline-flex items-center gap-1 font-medium text-foreground text-xs outline-none after:absolute after:inset-0 focus-visible:underline"
+      className="text-foreground inline-flex items-center gap-1 text-xs font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
       onClick={handleClick}
       type="button"
     >

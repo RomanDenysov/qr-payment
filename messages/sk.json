@@ -32,7 +32,9 @@
     "changelogTitle": "Zmeny a novinky",
     "changelogDescription": "Chronologický prehľad noviniek, vylepšení a zmien API v aplikácii QR Platby. Sledujte, čo je nové.",
     "readerTitle": "Čítačka QR platby - prečítajte PAY by square, SPAYD a EPC QR",
-    "readerDescription": "Nahrajte alebo vložte QR kód na platbu a uvidíte IBAN, sumu a symboly. Číta PAY by square, SPAYD a EPC QR priamo v prehliadači. Zadarmo, bez registrácie."
+    "readerDescription": "Nahrajte alebo vložte QR kód na platbu a uvidíte IBAN, sumu a symboly. Číta PAY by square, SPAYD a EPC QR priamo v prehliadači. Zadarmo, bez registrácie.",
+    "historyTitle": "História QR platieb",
+    "historyDescription": "Uložené QR kódy na platbu v tomto prehliadači: hľadanie, export do CSV a pripnutie."
   },
   "Nav": {
     "home": "Domov",
@@ -45,7 +47,12 @@
     "openMenu": "Otvoriť menu",
     "toggleTheme": "Prepnúť tému",
     "skipToContent": "Preskočiť na obsah",
-    "guides": "Návody"
+    "guides": "Návody",
+    "generator": "Generátor",
+    "bulkShort": "Hromadné",
+    "studio": "Štúdio",
+    "privacyNote": "Údaje zostávajú vo vašom zariadení",
+    "mainNav": "Hlavná navigácia"
   },
   "Footer": {
     "privacy": "Vaše platobné údaje nepotrebujeme. Sú uložené vo vašom prehliadači a neopustia ho.",
@@ -139,14 +146,44 @@
       "title": "Pridať polia"
     },
     "clear": "Vymazať",
-    "generate": "Vygenerovať QR",
     "noHistoryResults": "Žiadne výsledky z histórie",
     "bankDetected": "Rozpoznaná banka: {name}",
     "formatDescription": {
       "bysquare": "Štandard slovenských bánk",
       "epc": "Európsky SEPA štandard",
       "spayd": "Štandard českých bánk (SPAYD)"
-    }
+    },
+    "draftHint": "Koncept sa ukladá priebežne. Ctrl+Z vráti zmenu.",
+    "heading": "QR kód na platbu",
+    "intro": "Vyplňte údaje a QR kód sa vytvorí sám. Banková aplikácia ho prečíta ako príkaz na úhradu.",
+    "ibanOrAccount": "IBAN alebo číslo účtu",
+    "optional": "nepovinné",
+    "specificSymbol": "Špecifický symbol",
+    "constantSymbol": "Konštantný symbol",
+    "variableSymbol": "Variabilný symbol",
+    "message": "Správa pre príjemcu",
+    "moreFields": "Ďalšie údaje",
+    "removeField": "Odstrániť pole {field}",
+    "clearForm": "Vymazať formulár",
+    "format": {
+      "label": "Formát:",
+      "change": "Zmeniť",
+      "group": "Formát QR platby",
+      "fromIban": "(podľa IBAN {country})",
+      "chosen": "(zmenené ručne)",
+      "sub": {
+        "bysquare": "Slovensko",
+        "spayd": "Česko",
+        "epc": "SEPA, celá EÚ"
+      }
+    },
+    "constantSymbolPlaceholder": "napr. 0308"
+  },
+  "Undo": {
+    "undo": "Späť",
+    "redo": "Znova",
+    "undoTitle": "Späť (Ctrl+Z)",
+    "redoTitle": "Znova (Ctrl+Shift+Z)"
   },
   "Validation": {
     "ibanRequired": "IBAN je povinný",
@@ -173,7 +210,6 @@
   },
   "QRPreview": {
     "title": "QR kód",
-    "placeholder": "Zadajte údaje a kliknite Vygenerovať",
     "download": "Stiahnuť",
     "share": "Zdieľať",
     "copy": "Kopírovať",
@@ -183,9 +219,7 @@
     "downloadFailed": "Nepodarilo sa stiahnuť QR kód",
     "shared": "QR kód zdieľaný",
     "shareFailed": "Nepodarilo sa zdieľať QR kód",
-    "generated": "QR kód vygenerovaný",
     "generateFailed": "Nepodarilo sa vygenerovať QR kód",
-    "regenerateFailed": "Nepodarilo sa pregenerovať QR kód. Skúste zmeniť nastavenia.",
     "shareTitle": "QR platba",
     "downloadSize": {
       "label": "Veľkosť",
@@ -203,13 +237,43 @@
       "pdfHint": "Strana A4 s údajmi platby",
       "done": "QR kód exportovaný",
       "failed": "Export QR kódu zlyhal"
+    },
+    "imageAlt": "Platobný QR kód",
+    "waitingIbanAndName": "QR kód sa zobrazí, keď doplníte IBAN a príjemcu.",
+    "waitingIban": "QR kód sa zobrazí, keď doplníte IBAN.",
+    "waitingName": "QR kód sa zobrazí, keď doplníte príjemcu.",
+    "waitingIncomplete": "QR kód sa zobrazí, keď budú údaje úplné.",
+    "waitingOptional": "Suma a symboly sú nepovinné.",
+    "hiddenInvalid": "QR kód sme skryli, aby sa nedal naskenovať so zlými údajmi.",
+    "liveHint": "QR kód sa aktualizuje pri písaní.",
+    "payloadTooLarge": "Údaje sa nezmestia do QR kódu. Skráťte správu pre príjemcu.",
+    "designAtRisk": "Dizajn môže sťažiť skenovanie. Upraviť",
+    "downloadPng": "Stiahnuť PNG",
+    "panelLabel": "Platobný QR kód",
+    "validHint": "QR je platný a aktualizuje sa pri písaní.",
+    "design": "Dizajn",
+    "designEdit": "Upraviť",
+    "advancedStudio": "Pokročilé v Štúdiu",
+    "mobile": {
+      "needIban": "Najprv IBAN príjemcu",
+      "needName": "Ešte meno príjemcu",
+      "enterIban": "Zadať IBAN",
+      "enterName": "Zadať príjemcu",
+      "hidden": "QR kód je skrytý",
+      "errors": "{count, plural, one {# chyba} few {# chyby} other {# chýb}} vo formulári",
+      "showError": "Ukázať chybu",
+      "waitingTitle": "QR kód sa vytvorí sám",
+      "waitingHint": "Stačí IBAN príjemcu. Suma a VS sú nepovinné.",
+      "validTap": "Platný · ťuknite pre zväčšenie",
+      "enlarge": "Zobraziť QR kód vo veľkom",
+      "label": "QR kód: ďalší krok"
     }
   },
   "History": {
     "title": "História",
     "clearHistory": "Vymazať históriu",
     "clearHistoryConfirm": "Vymazať históriu?",
-    "clearHistoryDescription": "Táto akcia sa nedá vrátiť späť. Všetky uložené platby budú odstránené.",
+    "clearHistoryDescription": "Táto akcia sa nedá vrátiť späť. Všetky uložené platby a faktúry budú odstránené.",
     "cancel": "Zrušiť",
     "delete": "Vymazať",
     "empty": "Žiadna história",
@@ -221,10 +285,59 @@
     "deleteRecord": "Vymazať záznam",
     "deleteRecordConfirm": "Vymazať záznam?",
     "deleteRecordDescription": "Táto akcia sa nedá vrátiť späť. Záznam bude odstránený z histórie.",
-    "pin": "Pomenovať",
-    "unpin": "Zrušiť názov",
+    "pin": "Pripnúť",
+    "unpin": "Odopnúť",
     "namePlaceholder": "Názov...",
-    "save": "Uložiť"
+    "save": "Uložiť",
+    "page": {
+      "title": "História",
+      "count": "{count, plural, one {# záznam} few {# záznamy} other {# záznamov}}. Uložené len v tomto prehliadači.",
+      "notice": "História je uložená len v tomto prehliadači. Prehliadač ju môže zmazať, napríklad Safari po 7 dňoch bez návštevy stránky. Faktúry a dôležité QR kódy si stiahnite.",
+      "noticeClose": "Skryť upozornenie",
+      "search": "Príjemca, IBAN, VS, faktúra",
+      "formatLabel": "Formát",
+      "formatAll": "všetky",
+      "selected": "{count, plural, one {# vybraný} few {# vybrané} other {# vybraných}}",
+      "exportCsv": "Exportovať CSV",
+      "exported": "CSV stiahnuté",
+      "exportFailed": "Export CSV zlyhal",
+      "deleteSelected": "Zmazať",
+      "deleteSelectedConfirm": "Zmazať {count, plural, one {# záznam} few {# záznamy} other {# záznamov}}?",
+      "clearSelection": "Zrušiť výber",
+      "selectAll": "Vybrať všetky",
+      "selectRow": "Vybrať {name}",
+      "pinned": "Pripnuté",
+      "colDate": "Dátum",
+      "colType": "Typ",
+      "colRecipient": "Príjemca",
+      "colIban": "IBAN",
+      "colVs": "VS",
+      "colAmount": "Suma",
+      "open": "Otvoriť",
+      "more": "Ďalšie akcie",
+      "pin": "Pripnúť",
+      "unpin": "Odopnúť",
+      "standingOrder": "trvalý",
+      "copyHint": "kliknutím skopírujete",
+      "ibanCopied": "IBAN skopírovaný",
+      "shown": "Zobrazených {shown} z {total}",
+      "noMatch": "Hľadaniu nezodpovedá žiadny záznam.",
+      "emptyTitle": "Zatiaľ žiadna história",
+      "emptyText": "QR kód sa sem uloží sám, keď je 2 sekundy platný alebo keď ho stiahnete, skopírujete či zdieľate.",
+      "emptyCta": "Vytvoriť QR kód",
+      "note": "História nie je účtovná evidencia: nevie stav úhrady. Vystavené faktúry si archivujte mimo prehliadača.",
+      "clearAll": "Vymazať celú históriu",
+      "showAll": "Celá história",
+      "kindLabel": "Typ záznamu",
+      "kindAll": "Všetko",
+      "kindQr": "QR platby",
+      "kindInvoice": "Faktúry",
+      "invoiceType": "Faktúra {number}",
+      "downloadPdf": "Stiahnuť PDF",
+      "copyInvoice": "Nová podľa tejto",
+      "pdfFailed": "Faktúru sa nepodarilo vytvoriť"
+    },
+    "invoiceLabel": "Faktúra {number}"
   },
   "Branding": {
     "edit": "Upraviť",
@@ -279,8 +392,8 @@
     "showLess": "Zobraziť menej"
   },
   "Studio": {
-    "title": "Nech vyzerá ako vaša značka",
-    "intro": "Vlastné farby a gradienty, vaše logo, rám s titulkom a presné umiestnenie prvkov. Pokročilý editor QR kódov priamo v prehliadači.",
+    "title": "Štúdio",
+    "intro": "Farby, logo a rám pre váš platobný QR kód. Pracuje s tou istou platbou ako generátor a zmeny vidíte hneď.",
     "section": {
       "payment": "Platba",
       "colors": "Farby a gradienty",
@@ -344,7 +457,11 @@
       "tooltipOk": "Dekódovaný obsah sa zhoduje so zdrojovou platbou",
       "tooltipMismatch": "Dekódovaný obsah sa nezhoduje. Zmenšite logo, zvýšte kontrast alebo zjednodušte gradient.",
       "tooltipDecodeFailed": "QR sa nepodarilo dekódovať. Zmenšite logo alebo zvýšte kontrast."
-    }
+    },
+    "samplePayment": "Ukážka",
+    "editInGenerator": "Upraviť v generátore",
+    "enterInGenerator": "Zadať platbu v generátore",
+    "undoHint": "Každá zmena sa dá vrátiť, aj cez Ctrl+Z."
   },
   "Bulk": {
     "title": "Hromadné generovanie QR kódov",
@@ -494,7 +611,7 @@
   },
   "PrivacyPolicy": {
     "title": "Ochrana osobných údajov",
-    "lastUpdated": "Posledná aktualizácia: 1. október 2026",
+    "lastUpdated": "Posledná aktualizácia: 14. december 2026",
     "operator": {
       "heading": "Prevádzkovateľ",
       "author": "Nezávislý autor",
@@ -505,13 +622,13 @@
       "body": "<strong>Platobné údaje žiadne.</strong> Všetky platobné údaje (IBAN, suma, symboly) sa vo webovej aplikácii spracujú výlučne vo vašom prehliadači a na server sa neprenášajú. Platí to aj pre zdieľané odkazy: platba je v časti adresy za znakom #, ktorú prehliadač na server neposiela. Výnimkou je REST API, ktoré požiadavku spracuje na serveri a neukladá ju, a návrh na vylepšenie, ktorý odošlete sami (pozri nižšie)."
     },
     "localStorage": {
-      "heading": "Lokálne úložisko (localStorage)",
-      "body1": "Aplikácia používa localStorage vášho prehliadača na uloženie histórie platieb a nastavení. Tieto údaje nikdy neopustia váš prehliadač a nie sú prístupné nám ani tretím stranám.",
+      "heading": "Úložisko prehliadača (IndexedDB a localStorage)",
+      "body1": "Aplikácia ukladá históriu platieb a dizajny QR kódov do IndexedDB vášho prehliadača a drobné nastavenia (napríklad zvolený formát) do localStorage. Tieto údaje nikdy neopustia váš prehliadač a nie sú prístupné nám ani tretím stranám.",
       "body2": "Údaje môžete kedykoľvek vymazať pomocou tlačidla „Vymazať históriu“ v aplikácii alebo cez nastavenia prehliadača."
     },
     "analytics": {
       "heading": "Analytika",
-      "body": "Používame <link>Vercel Web Analytics</link>, ktoré zbierajú anonymné údaje o návštevnosti (počet zobrazení, krajina) a o používaní funkcií, napríklad zvolený formát alebo počet vyplnených polí. Platobné údaje medzi nimi nie sú. Analytika nepoužíva cookies a neidentifikuje jednotlivých používateľov. Po vygenerovaní QR kódu sa na server odošle len signál pre anonymné počítadlo; IP adresa sa pri ňom krátko použije na ochranu pred zneužitím. Jazyk stránky sa pri prvej návšteve vyberie podľa krajiny."
+      "body": "Používame <link>Vercel Web Analytics</link>, ktoré zbierajú anonymné údaje o návštevnosti (počet zobrazení, krajina) a o používaní funkcií, napríklad zvolený formát alebo počet vyplnených polí. Platobné údaje medzi nimi nie sú. Analytika nepoužíva cookies a neidentifikuje jednotlivých používateľov. Keď QR kód stiahnete, skopírujete alebo zdieľate, na server sa odošle len signál pre anonymné počítadlo; IP adresa sa pri ňom krátko použije na ochranu pred zneužitím. Jazyk stránky sa pri prvej návšteve vyberie podľa krajiny."
     },
     "cookies": {
       "heading": "Cookies a sledovanie",
@@ -585,7 +702,7 @@
     "section2Steps": [
       "Zadajte IBAN, meno príjemcu a sumu",
       "Voliteľne prispôsobte farby a logo",
-      "Vygenerujte QR kód",
+      "QR kód sa vytvorí sám",
       "Naskenujte bankovou aplikáciou"
     ],
     "section3Title": "Podporované banky",
@@ -615,11 +732,19 @@
     "section4GuideLink": "Ako vytvoriť QR kód na platbu",
     "section4SepaLink": "SEPA QR kód generátor",
     "section4StudioLink": "Pokročilý QR editor",
-    "section4BulkLink": "Hromadné generovanie"
+    "section4BulkLink": "Hromadné generovanie",
+    "anchors": {
+      "label": "Na tejto stránke",
+      "how": "Ako to funguje",
+      "formats": "Formáty QR platieb",
+      "faq": "Časté otázky",
+      "guides": "Návody",
+      "api": "API pre vývojárov"
+    }
   },
   "Sepa": {
     "h1": "SEPA QR kód generátor (EPC QR) - zadarmo, bez registrácie",
-    "intro1": "Vytvorte EPC QR kód (nazývaný aj SEPA QR kód) pre eurové bankové prevody za pár sekúnd: zadajte IBAN, meno príjemcu a sumu, kliknite na Vygenerovať a kód zdieľajte alebo vytlačte. Platiteľ ho naskenuje bankovou aplikáciou a prevod má predvyplnený.",
+    "intro1": "Vytvorte EPC QR kód (nazývaný aj SEPA QR kód) pre eurové bankové prevody za pár sekúnd: zadajte IBAN, meno príjemcu a sumu a QR kód sa hneď zobrazí, pripravený na zdieľanie alebo tlač. Platiteľ ho naskenuje bankovou aplikáciou a prevod má predvyplnený.",
     "intro2": "Generátor je zadarmo, bez registrácie a platobné údaje nikdy neopustia váš prehliadač.",
     "heroButton": "Vygenerovať EPC QR kód",
     "whatTitle": "Čo je EPC QR kód?",
@@ -702,7 +827,7 @@
   },
   "Guide": {
     "h1": "Ako vytvoriť QR kód na platbu",
-    "intro1": "QR kód na platbu vytvoríte zadarmo za pár sekúnd: zadajte IBAN, meno príjemcu a sumu do generátora, kliknite na Vygenerovať a hotový QR kód si stiahnite alebo ho nechajte naskenovať priamo z obrazovky. Nepotrebujete registráciu ani inštaláciu - stačí prehliadač.",
+    "intro1": "QR kód na platbu vytvoríte zadarmo za pár sekúnd: zadajte IBAN, meno príjemcu a sumu do generátora a hotový QR kód si stiahnite alebo ho nechajte naskenovať priamo z obrazovky. Nepotrebujete registráciu ani inštaláciu - stačí prehliadač.",
     "intro2": "Banková aplikácia z kódu prečíta všetky platobné údaje - IBAN, sumu, variabilný symbol aj poznámku - a predvyplní prevod. Platiteľ už len potvrdí platbu. Odpadá ručné prepisovanie čísel účtov aj preklepy.",
     "stepsTitle": "Vytvorenie QR kódu krok za krokom",
     "steps": [
@@ -719,8 +844,8 @@
         "text": "Pre slovenské banky nechajte PAY by square. Pre české banky zvoľte SPAYD a pre ostatné európske banky EPC QR (SEPA)."
       },
       {
-        "name": "Vygenerujte QR kód",
-        "text": "Kliknite na Vygenerovať. QR kód sa vytvorí priamo vo vašom prehliadači - platobné údaje sa nikam neodosielajú."
+        "name": "QR kód sa vytvorí sám",
+        "text": "Hneď ako sú údaje úplné, QR kód sa zobrazí vedľa formulára a pri každej zmene sa prekreslí. Vytvára sa priamo vo vašom prehliadači - platobné údaje sa nikam neodosielajú."
       },
       {
         "name": "Stiahnite alebo zdieľajte",
@@ -794,7 +919,7 @@
     "intro": "Postupy a vysvetlenia k platobným QR kódom: ako ich vytvoriť, ktorý formát zvoliť a čo podporujú banky."
   },
   "Stats": {
-    "totalLabel": "vygenerovaných QR kódov",
+    "totalLabel": "stiahnutých QR kódov",
     "last30Label": "za posledných 30 dní",
     "apiLabel": "API requestov",
     "caption": "Anonymné štatistiky - vaše platobné údaje nikdy nevidíme."
@@ -808,17 +933,13 @@
       "step1Text": "Zadajte IBAN, meno príjemcu, sumu a ďalšie platobné údaje.",
       "step2Name": "Prispôsobte QR kód",
       "step2Text": "Voliteľne zmeňte farby, štýl bodov alebo pridajte logo.",
-      "step3Name": "Vygenerujte QR kód",
-      "step3Text": "Kliknite na tlačidlo Vygenerovať a získajte hotový QR kód.",
+      "step3Name": "QR kód sa vytvorí sám",
+      "step3Text": "QR kód sa vytvorí hneď, ako sú údaje úplné. Na nič nemusíte klikať.",
       "step4Name": "Naskenujte bankovou aplikáciou",
       "step4Text": "Otvorte vašu bankovú aplikáciu a naskenujte QR kód na potvrdenie platby."
     }
   },
   "Okfaktura": {
-    "hint": {
-      "title": "Potrebujete faktúru s týmto QR kódom?",
-      "text": "okfaktura vystaví PDF faktúru s PAY by square."
-    },
     "banner": {
       "eyebrow": "Od autora QR Platby",
       "title": "Faktúry s QR kódom robí okfaktura",
@@ -834,6 +955,160 @@
         }
       },
       "cta": "Prejsť na okfaktura.sk"
+    },
+    "panel": {
+      "eyebrow": "OKfaktura · fakturácia online",
+      "title": "Platiteľ DPH? Od 1. 1. 2027 fakturujete firmám e-faktúrou",
+      "text": "Vystaví faktúru s týmto QR kódom v PDF aj ako e-faktúru cez Peppol, odberateľa nájde podľa IČO a platby spáruje z výpisu.",
+      "cta": "Vyskúšať 30 dní zadarmo",
+      "note": "potom 4,99 € mesačne",
+      "dismiss": "Skryť ponuku"
+    }
+  },
+  "Invoice": {
+    "heading": "Faktúra s QR platbou",
+    "intro": "Faktúra pre neplatiteľa DPH s QR kódom na úhradu. Údaje zostávajú v tomto prehliadači.",
+    "modes": {
+      "label": "Čo vytvárate",
+      "qr": "Len QR kód",
+      "invoice": "QR kód + faktúra"
+    },
+    "newInvoice": "Nová faktúra",
+    "supplier": {
+      "title": "Dodávateľ",
+      "stored": "Profil je uložený len v tomto prehliadači",
+      "edit": "Upraviť",
+      "done": "Hotovo",
+      "country": "Sídlo",
+      "countrySK": "Slovensko",
+      "countryCZ": "Česko",
+      "name": "Obchodné meno",
+      "street": "Ulica a číslo",
+      "city": "PSČ a obec",
+      "ifAny": "ak máte",
+      "optional": "nepovinné",
+      "register": "Zápis v registri",
+      "registerHintSK": "Napr. Živnostenský register OÚ Košice, č. 820-12345, alebo OR Mestského súdu Košice, odd. Sro, vl. č. 12345/V.",
+      "registerHintCZ": "Napr. Zapsán v živnostenském rejstříku, nebo C 12345 vedená u Městského soudu v Praze.",
+      "account": "Účet",
+      "vatQuestion": "Ste platiteľ DPH?",
+      "vatNo": "Nie",
+      "vatYes": "Áno",
+      "vatHint": "Generátor vystavuje faktúry neplatiteľov DPH. Na faktúre bude veta, že nie ste platiteľ.",
+      "vatYesHint": "Faktúru s DPH tu zatiaľ nevystavíte. QR kód na úhradu si stiahnete aj tak.",
+      "clear": "Vymazať údaje dodávateľa"
+    },
+    "customer": {
+      "title": "Odberateľ",
+      "who": "Kto je odberateľ",
+      "kind": {
+        "SK": "Firma v SR",
+        "CZ": "Firma v ČR",
+        "person": "Súkromná osoba",
+        "EU": "Iná krajina EÚ"
+      },
+      "country": "Krajina",
+      "businessName": "Obchodné meno",
+      "personName": "Meno a priezvisko",
+      "street": "Ulica a číslo",
+      "city": "PSČ a obec",
+      "optional": "nepovinné",
+      "ifAny": "ak má",
+      "vatId": "IČ DPH",
+      "abroad": {
+        "title": "Služba firme v inej krajine EÚ",
+        "textSK": "Pred takou službou sa aj neplatiteľ registruje na DPH podľa § 7a. Na faktúre bude vaše IČ DPH, IČ DPH odberateľa a veta „Prenesenie daňovej povinnosti“. Službu potom uvediete v súhrnnom výkaze.",
+        "textCZ": "Pred takou službou sa český neplatiteľ registruje ako identifikovaná osoba. Na faktúre bude DIČ oboch strán a veta „Daň odvede zákazník“. Službu potom uvediete v súhrnnom hlásení.",
+        "link": "Registrácia na DPH na Finančnej správe"
+      }
+    },
+    "details": {
+      "title": "Faktúra",
+      "number": "Číslo faktúry",
+      "numberHint": "Nasleduje po vašej poslednej faktúre v tomto prehliadači.",
+      "numberTaken": "Faktúra pre {customer} s týmto číslom už je v histórii. Stiahnutím PDF ju nahradíte.",
+      "issueDate": "Dátum vystavenia",
+      "deliveryDate": "Dátum dodania",
+      "optional": "nepovinné",
+      "deliveryHint": "Vyplňte, ak sa líši od dátumu vystavenia.",
+      "due": "Splatnosť",
+      "days": "{days} dní",
+      "dueOn": "Splatná {date}",
+      "bilingual": "Aj po anglicky (Faktúra / Invoice)"
+    },
+    "items": {
+      "title": "Položky",
+      "currency": "Mena",
+      "description": "Popis",
+      "descriptionOf": "Popis položky {index}",
+      "descriptionPlaceholder": "Napr. Tvorba webstránky",
+      "quantity": "Množstvo",
+      "unit": "MJ",
+      "unitPlaceholder": "ks",
+      "unitPrice": "Cena za MJ",
+      "total": "Spolu",
+      "add": "Pridať položku",
+      "remove": "Odstrániť položku {index}",
+      "totalDue": "Na úhradu",
+      "quantityOf": "Množstvo, položka {index}",
+      "unitOf": "Merná jednotka, položka {index}",
+      "unitPriceOf": "Cena za MJ v {currency}, položka {index}",
+      "epcEuro": "EUR: EPC QR platí len v eurách"
+    },
+    "payment": {
+      "title": "Platba v QR kóde",
+      "hint": "Účet je z profilu dodávateľa, suma z položiek a variabilný symbol z čísla faktúry.",
+      "hintEpc": "Účet je z profilu dodávateľa a suma z položiek. EPC QR nemá variabilný symbol, číslo faktúry ide do správy pre príjemcu.",
+      "byPayer": "podľa krajiny odberateľa",
+      "vs": "Variabilný symbol",
+      "changeVs": "Zmeniť VS",
+      "vsFromNumber": "VS z čísla faktúry"
+    },
+    "preview": {
+      "title": "Náhľad A4",
+      "live": "Aktualizuje sa pri písaní",
+      "panelLabel": "Náhľad a stiahnutie faktúry"
+    },
+    "actions": {
+      "downloadPdf": "Stiahnuť faktúru PDF",
+      "qrOnly": "Len QR",
+      "downloaded": "Faktúra je stiahnutá",
+      "downloadFailed": "Faktúru sa nepodarilo vytvoriť",
+      "footer": "Faktúra pre neplatiteľa DPH. Číselné rady, evidenciu a upomienky nájdete v <link>OKfaktura</link>."
+    },
+    "missing": {
+      "title": "Na faktúru ešte doplňte",
+      "iban": "IBAN dodávateľa",
+      "supplierName": "obchodné meno dodávateľa",
+      "supplierAddress": "adresu dodávateľa",
+      "supplierIco": "IČO dodávateľa",
+      "supplierRegister": "zápis dodávateľa v registri",
+      "vatPayer": "či ste platiteľ DPH",
+      "customerName": "meno odberateľa",
+      "customerAddress": "adresu odberateľa",
+      "customerVatId": "IČ DPH odberateľa",
+      "supplierVatId": "vaše IČ DPH",
+      "number": "číslo faktúry",
+      "issueDate": "dátum vystavenia",
+      "items": "popis každej položky",
+      "total": "sumu položiek"
+    },
+    "vat": {
+      "einvoiceTitle": "Od 1. 1. 2027 fakturujete firmám v SR e-faktúrou",
+      "einvoiceText": "Platiteľ DPH posiela slovenskej firme faktúru len ako e-faktúru cez Peppol. PDF z tohto generátora by nebola platná faktúra.",
+      "payerTitle": "Faktúru s DPH tu nevystavíte",
+      "payerText": "Generátor nepočíta DPH, je pre neplatiteľov. QR kód na úhradu si stiahnete aj tak.",
+      "ctaSK": "Vyskúšať OKfaktura 30 dní zadarmo",
+      "noteSK": "potom 4,99 € mesačne",
+      "ctaCZ": "OKfaktura pre Česko: dať vedieť o spustení"
+    },
+    "mobile": {
+      "missing": "{count, plural, one {Faktúre chýba # údaj} few {Faktúre chýbajú # údaje} other {Faktúre chýba # údajov}}",
+      "fill": "Doplniť",
+      "blocked": "Faktúru s DPH tu nevystavíte",
+      "why": "Prečo",
+      "preview": "Náhľad",
+      "download": "Stiahnuť PDF"
     }
   }
 }

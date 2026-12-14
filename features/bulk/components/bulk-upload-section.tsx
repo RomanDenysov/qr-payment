@@ -5,7 +5,8 @@ import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { createPaymentFormSchema } from "@/features/payment/schema";
-import { type CsvErrorCode, CsvValidationError, parseCsv } from "../csv-parser";
+import type { CsvErrorCode } from "../csv-parser";
+import { CsvValidationError, parseCsv } from "../csv-parser";
 import { useBulkActions } from "../store";
 import { CsvDropzone } from "./csv-dropzone";
 import { downloadSampleCsv } from "./sample-csv";
@@ -64,11 +65,11 @@ export function BulkUploadSection() {
   return (
     <>
       <CsvDropzone onError={setError} onFile={handleFile} />
-      <div className="flex items-center gap-2 text-muted-foreground text-xs">
+      <div className="text-muted-foreground flex items-center gap-2 text-xs">
         <IconDownload className="size-3.5" />
         <span>{t("downloadSample")}</span>
         <button
-          className="underline underline-offset-2 hover:text-foreground"
+          className="hover:text-foreground underline underline-offset-2"
           onClick={() => {
             downloadSampleCsv("bysquare");
             track("bulk_sample_csv_downloaded", { format: "bysquare" });
@@ -79,7 +80,7 @@ export function BulkUploadSection() {
         </button>
         <span>/</span>
         <button
-          className="underline underline-offset-2 hover:text-foreground"
+          className="hover:text-foreground underline underline-offset-2"
           onClick={() => {
             downloadSampleCsv("spayd");
             track("bulk_sample_csv_downloaded", { format: "spayd" });
@@ -90,7 +91,7 @@ export function BulkUploadSection() {
         </button>
         <span>/</span>
         <button
-          className="underline underline-offset-2 hover:text-foreground"
+          className="hover:text-foreground underline underline-offset-2"
           onClick={() => {
             downloadSampleCsv("epc");
             track("bulk_sample_csv_downloaded", { format: "epc" });

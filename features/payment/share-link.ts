@@ -2,49 +2,49 @@ import type { PaymentFormData } from "./schema";
 import { isPeriodicity } from "./standing-order";
 
 export interface ShareBranding {
-  fgColor: string;
   bgColor: string;
   centerText: string;
+  fgColor: string;
 }
 
 export interface SharePayload {
-  payment: PaymentFormData;
   branding: ShareBranding;
+  payment: PaymentFormData;
 }
 
 interface CompactPayload {
-  f: string;
-  i: string;
   a?: number;
-  vs?: string;
-  ss?: string;
+  b?: string;
+  bg?: string;
+  c?: string;
+  ct?: string;
+  dd?: string;
+  f: string;
+  fg?: string;
+  i: string;
+  inv?: string;
+  ip?: 1;
   ks?: string;
   n?: string;
-  pn?: string;
-  b?: string;
-  c?: string;
-  dd?: string;
-  inv?: string;
-  rf?: string;
   pc?: string;
-  ip?: 1;
-  po?: string;
   pd?: string;
   pl?: string;
-  fg?: string;
-  bg?: string;
-  ct?: string;
+  pn?: string;
+  po?: string;
+  rf?: string;
+  ss?: string;
+  vs?: string;
 }
 
 const DEFAULT_FG = "#000000";
 const DEFAULT_BG = "#ffffff";
 const DEFAULT_CENTER_TEXT = "Naskenujte\nbankovou\naplikáciou";
 
-const PLUS_RE = /\+/g;
-const SLASH_RE = /\//g;
-const TRAILING_EQ_RE = /=+$/;
-const DASH_RE = /-/g;
-const UNDERSCORE_RE = /_/g;
+const PLUS_RE = /\+/gu;
+const SLASH_RE = /\//gu;
+const TRAILING_EQ_RE = /[=]+$/u;
+const DASH_RE = /-/gu;
+const UNDERSCORE_RE = /_/gu;
 
 function toBase64Url(str: string): string {
   return btoa(str)

@@ -1,13 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  decodeShareData,
-  type SharePayload,
-} from "@/features/payment/share-link";
+import type { SharePayload } from "@/features/payment/share-link";
+import { decodeShareData } from "@/features/payment/share-link";
 import { Link } from "@/i18n/navigation";
 import { PaymentDetails } from "./payment-details";
 import { ShareQRSection } from "./share-qr-section";

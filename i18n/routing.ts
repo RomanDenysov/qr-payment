@@ -14,6 +14,11 @@ export const routing = defineRouting({
       en: "/guides",
     },
     "/docs": "/docs",
+    "/historia": {
+      sk: "/historia",
+      cs: "/historie",
+      en: "/history",
+    },
     "/changelog": "/changelog",
     "/ochrana-udajov": "/ochrana-udajov",
     "/podmienky": "/podmienky",

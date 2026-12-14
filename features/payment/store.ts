@@ -1,43 +1,65 @@
 import { electronicFormatIBAN } from "ibantools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Invoice } from "@/features/invoice/types";
 import type { PaymentFormat } from "./format";
-import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
+import { FORMAT_LABELS } from "./format";
+import type {
+  Currency,
+  HistoryPayment,
+  PaymentFormData,
+  PaymentRecord,
+} from "./schema";
 
 interface PaymentHistoryState {
-  current: PaymentRecord | null;
   history: PaymentRecord[];
-  preferredFormat: PaymentFormat;
+  /** True once IndexedDB has answered, so an empty list means no history. */
+  historyReady: boolean;
   preferredCurrency: Currency;
+  preferredFormat: PaymentFormat;
 }
 
 interface PaymentHistoryActions {
-  setCurrent: (payment: PaymentRecord) => void;
-  setPreferredFormat: (format: PaymentFormat) => void;
-  setPreferredCurrency: (currency: Currency) => void;
-  saveToStorage: () => void;
-  loadFromStorage: (id: string) => void;
-  /** Fills the form with a payment from outside (the QR reader), without a QR or a history entry. */
-  openInForm: (payment: PaymentFormData) => void;
-  removeFromStorage: (id: string) => void;
   clearHistory: () => void;
-  clearCurrent: () => void;
   nameEntry: (id: string, name: string) => void;
+  removeFromStorage: (id: string) => void;
+  /**
+   * Puts a payment on top of history. `ownedId` is the entry the same draft
+   * saved before: it is updated in place unless the user named it meanwhile.
+   * A payment equal to another entry moves that entry up instead. Returns the
+   * id of the entry the draft now owns, or undefined when it matched one.
+   */
+  saveToHistory: (
+    payment: HistoryPayment,
+    ownedId?: string
+  ) => string | undefined;
+  setPreferredCurrency: (currency: Currency) => void;
+  setPreferredFormat: (format: PaymentFormat) => void;
   unnameEntry: (id: string) => void;
 }
 
-const STORAGE_KEY = "qrPayments.v1";
+/**
+ * History lives in IndexedDB (features/storage), the payment being edited in
+ * the draft store. Only the format and currency choice stays in localStorage,
+ * read synchronously on first paint.
+ */
+const PREFS_STORAGE_KEY = "qrPayments.prefs.v1";
+/** Before IndexedDB this key held everything. It is only read now. */
+const LEGACY_STORAGE_KEY = "qrPayments.v1";
 const MAX_HISTORY_SIZE = 50;
+const CURRENCIES: readonly Currency[] = ["EUR", "CZK"];
 
 type PaymentHistoryStore = PaymentHistoryState & {
   actions: PaymentHistoryActions;
 };
 
-function fingerprintIban(payment: PaymentRecord): string {
+type Fingerprinted = PaymentFormData | HistoryPayment;
+
+function fingerprintIban(payment: Fingerprinted): string {
   return electronicFormatIBAN(payment.iban) || payment.iban;
 }
 
-function fingerprintAmount(payment: PaymentRecord): string {
+function fingerprintAmount(payment: Fingerprinted): string {
   return (payment.amount || 0).toFixed(2);
 }
 
@@ -45,7 +67,7 @@ function fingerprintOptional(value: string | undefined): string {
   return value || "";
 }
 
-function fingerprintSymbols(payment: PaymentRecord): string[] {
+function fingerprintSymbols(payment: Fingerprinted): string[] {
   return [
     fingerprintOptional(payment.variableSymbol),
     fingerprintOptional(payment.specificSymbol),
@@ -56,7 +78,7 @@ function fingerprintSymbols(payment: PaymentRecord): string[] {
 }
 
 /** Opt-in fields (see optional-fields.ts); unset ones collapse to "". */
-function fingerprintExtras(payment: PaymentRecord): string[] {
+function fingerprintExtras(payment: Fingerprinted): string[] {
   return [
     fingerprintOptional(payment.paymentDueDate),
     fingerprintOptional(payment.invoiceId),
@@ -70,7 +92,7 @@ function fingerprintExtras(payment: PaymentRecord): string[] {
 }
 
 function buildEpcFingerprint(
-  payment: PaymentRecord,
+  payment: Fingerprinted,
   iban: string,
   amount: string
 ): string {
@@ -86,7 +108,7 @@ function buildEpcFingerprint(
 }
 
 function buildSpaydFingerprint(
-  payment: PaymentRecord,
+  payment: Fingerprinted,
   iban: string,
   amount: string
 ): string {
@@ -102,7 +124,7 @@ function buildSpaydFingerprint(
 }
 
 function buildBysquareFingerprint(
-  payment: PaymentRecord,
+  payment: Fingerprinted,
   iban: string,
   amount: string
 ): string {
@@ -117,11 +139,7 @@ function buildBysquareFingerprint(
   ].join("|");
 }
 
-/**
- * Creates a fingerprint for deduplication based on payment-identifying fields.
- * Two payments with same fingerprint are considered duplicates.
- */
-function getPaymentFingerprint(payment: PaymentRecord): string {
+function buildPaymentFingerprint(payment: Fingerprinted): string {
   const format = payment.format ?? "bysquare";
   const iban = fingerprintIban(payment);
   const amount = fingerprintAmount(payment);
@@ -137,63 +155,168 @@ function getPaymentFingerprint(payment: PaymentRecord): string {
 }
 
 /**
+ * Creates a fingerprint for deduplication based on payment-identifying fields.
+ * Two payments with same fingerprint are considered duplicates. An invoice
+ * counts whole: two invoices that differ in an item are two entries.
+ */
+export function getPaymentFingerprint(payment: Fingerprinted): string {
+  const base = buildPaymentFingerprint(payment);
+  const invoice = "invoice" in payment ? payment.invoice : undefined;
+  return invoice ? `${base}|invoice|${JSON.stringify(invoice)}` : base;
+}
+
+/**
  * Finds an existing payment in history by fingerprint (not by ID).
  */
 function findDuplicatePayment(
   history: PaymentRecord[],
-  payment: PaymentRecord
+  payment: Fingerprinted
 ): PaymentRecord | undefined {
   const fingerprint = getPaymentFingerprint(payment);
   return history.find((p) => getPaymentFingerprint(p) === fingerprint);
 }
 
-/**
- * Trims history to MAX_HISTORY_SIZE, but never evicts named (pinned) entries.
- */
-function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
-  if (history.length <= MAX_HISTORY_SIZE) {
-    return history;
-  }
-  const named = history.filter((p) => p.name);
-  const unnamed = history.filter((p) => !p.name);
-  return [...named, ...unnamed].slice(
-    0,
-    Math.max(MAX_HISTORY_SIZE, named.length)
-  );
+/** Pinned entries and issued invoices are never trimmed away. */
+function isKept(entry: PaymentRecord): boolean {
+  return Boolean(entry.name || entry.invoice);
 }
 
-const paymentStore = create<PaymentHistoryStore>()(
+/**
+ * Keeps the newest MAX_HISTORY_SIZE plain payments. Pinned entries and
+ * invoices don't count and are never evicted, so many invoices cannot
+ * crowd new payments out.
+ */
+function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
+  let plain = 0;
+  return history.filter((entry) => {
+    if (isKept(entry)) {
+      return true;
+    }
+    plain += 1;
+    return plain <= MAX_HISTORY_SIZE;
+  });
+}
+
+/** The history entry that holds the invoice with this number, if one does. */
+export function findIssuedInvoice(
+  history: PaymentRecord[],
+  number: string
+): PaymentRecord | undefined {
+  const wanted = number.trim();
+  return history.find((entry) => entry.invoice?.number.trim() === wanted);
+}
+
+/**
+ * History keeps one entry per invoice number: the invoice as it was printed
+ * last. The form warns before a PDF replaces an invoice for another customer.
+ */
+function saveInvoice(
+  history: PaymentRecord[],
+  payment: HistoryPayment,
+  invoice: Invoice,
+  createdAt: string,
+  set: (state: Pick<PaymentHistoryState, "history">) => void
+): string {
+  const issued = findIssuedInvoice(history, invoice.number);
+  const id = issued?.id ?? crypto.randomUUID();
+  const rest = history.filter((entry) => entry !== issued);
+  const record: PaymentRecord = {
+    ...payment,
+    createdAt,
+    invoice,
+    id,
+    ...(issued?.name && { name: issued.name }),
+  };
+  set({ history: trimHistory([record, ...rest]) });
+  return id;
+}
+
+/** The format and currency saved by the release before IndexedDB, so they survive the move to the new key. */
+function readLegacyPreferences(): Partial<
+  Pick<PaymentHistoryState, "preferredFormat" | "preferredCurrency">
+> {
+  if (typeof window === "undefined") {
+    return {};
+  }
+  try {
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const state = raw
+      ? (JSON.parse(raw) as { state?: Partial<PaymentHistoryState> }).state
+      : undefined;
+    // A value from an older release must not survive into format-keyed lookups.
+    return {
+      ...(state?.preferredFormat &&
+        state.preferredFormat in FORMAT_LABELS && {
+          preferredFormat: state.preferredFormat,
+        }),
+      ...(state?.preferredCurrency &&
+        CURRENCIES.includes(state.preferredCurrency) && {
+          preferredCurrency: state.preferredCurrency,
+        }),
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** Whether this browser has used the generator before; first-visit defaults depend on it. */
+export function hasStoredPreferences(): boolean {
+  try {
+    return Boolean(
+      window.localStorage.getItem(PREFS_STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_STORAGE_KEY)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const paymentStore = create<PaymentHistoryStore>()(
   persist(
     (set, get) => ({
-      current: null,
       history: [],
+      historyReady: false,
       preferredFormat: "bysquare",
       preferredCurrency: "EUR",
+      ...readLegacyPreferences(),
       actions: {
-        setCurrent: (payment: PaymentRecord) => {
-          set({ current: payment });
-
+        saveToHistory: (payment, ownedId) => {
           const { history } = get();
-          const duplicate = findDuplicatePayment(history, payment);
-
-          if (duplicate) {
-            const updatedPayment = {
-              ...payment,
-              id: duplicate.id,
-              name: duplicate.name,
-            };
-            const filteredHistory = history.filter(
-              (p) => p.id !== duplicate.id
+          const createdAt = new Date().toISOString();
+          if (payment.invoice) {
+            return saveInvoice(
+              history,
+              payment,
+              payment.invoice,
+              createdAt,
+              set
             );
-            set({
-              history: trimHistory([updatedPayment, ...filteredHistory]),
-              current: updatedPayment,
-            });
-          } else {
-            set({
-              history: trimHistory([payment, ...history]),
-            });
           }
+          const fingerprint = getPaymentFingerprint(payment);
+          // A draft rewrites its own entry only while it is a plain payment:
+          // an issued invoice never turns into one (an undo across the mode switch).
+          const owned = history.find(
+            (entry) => entry.id === ownedId && !entry.name && !entry.invoice
+          );
+          const duplicate = history.find(
+            (entry) =>
+              entry !== owned && getPaymentFingerprint(entry) === fingerprint
+          );
+          if (duplicate) {
+            // The owned entry was a step on the way to a payment that already
+            // exists, so it goes.
+            const rest = history.filter(
+              (entry) => entry !== duplicate && entry !== owned
+            );
+            set({ history: [{ ...duplicate, createdAt }, ...rest] });
+            return;
+          }
+          const id = owned?.id ?? crypto.randomUUID();
+          const rest = history.filter((entry) => entry !== owned);
+          set({
+            history: trimHistory([{ ...payment, createdAt, id }, ...rest]),
+          });
+          return id;
         },
         setPreferredFormat: (format: PaymentFormat) => {
           set({ preferredFormat: format });
@@ -201,46 +324,11 @@ const paymentStore = create<PaymentHistoryStore>()(
         setPreferredCurrency: (currency: Currency) => {
           set({ preferredCurrency: currency });
         },
-        saveToStorage: () => {
-          const { current, history } = get();
-          if (!current) {
-            return;
-          }
-          const duplicate = findDuplicatePayment(history, current);
-          if (!duplicate) {
-            set({
-              history: trimHistory([current, ...history]),
-            });
-          }
-        },
-        loadFromStorage: (id) => {
-          const { history } = get();
-          const payment = history.find((p) => p.id === id);
-          if (payment) {
-            set({
-              current: payment,
-              preferredFormat: payment.format ?? "bysquare",
-              preferredCurrency: payment.currency ?? "EUR",
-            });
-          }
-        },
-        openInForm: (payment) =>
-          set({
-            current: {
-              ...payment,
-              id: crypto.randomUUID(),
-              createdAt: new Date().toISOString(),
-            },
-            preferredFormat: payment.format,
-            preferredCurrency: payment.currency ?? "EUR",
-          }),
         removeFromStorage: (id) =>
           set((state) => ({
             history: state.history.filter((p) => p.id !== id),
-            current: state.current?.id === id ? null : state.current,
           })),
         clearHistory: () => set({ history: [] }),
-        clearCurrent: () => set({ current: null }),
         nameEntry: (id, name) =>
           set((state) => ({
             history: state.history.map((p) =>
@@ -256,10 +344,8 @@ const paymentStore = create<PaymentHistoryStore>()(
       },
     }),
     {
-      name: STORAGE_KEY,
+      name: PREFS_STORAGE_KEY,
       partialize: (state) => ({
-        history: state.history,
-        current: state.current,
         preferredFormat: state.preferredFormat,
         preferredCurrency: state.preferredCurrency,
       }),
@@ -275,8 +361,50 @@ const paymentStore = create<PaymentHistoryStore>()(
   )
 );
 
-export const useCurrentPayment = () => paymentStore((state) => state.current);
+/**
+ * Takes what IndexedDB holds. A payment saved before it answered stays on
+ * top of it. Returns whether such a change exists.
+ */
+export function hydratePayments(
+  loaded: { history: PaymentRecord[] } | null
+): boolean {
+  const state = paymentStore.getState();
+  const dirty = state.history.length > 0;
+  if (!loaded) {
+    return dirty;
+  }
+  const stored = loaded.history.filter(
+    (entry) => !findDuplicatePayment(state.history, entry)
+  );
+  paymentStore.setState({
+    history: trimHistory([...state.history, ...stored]),
+  });
+  return dirty;
+}
+
+if (typeof window !== "undefined") {
+  import("@/features/storage/persistence")
+    .then(({ persistPayments }) =>
+      persistPayments({
+        hydrate: hydratePayments,
+        snapshot: () => ({ history: paymentStore.getState().history }),
+        subscribe: (save) =>
+          paymentStore.subscribe((state, prev) => {
+            if (state.history !== prev.history) {
+              save({ history: state.history });
+            }
+          }),
+      })
+    )
+    .catch((error: unknown) => {
+      console.error("[PaymentStore] Persistence did not start:", error);
+    })
+    .finally(() => paymentStore.setState({ historyReady: true }));
+}
+
 export const usePaymentHistory = () => paymentStore((state) => state.history);
+export const useHistoryReady = () =>
+  paymentStore((state) => state.historyReady);
 export const usePreferredFormat = () =>
   paymentStore((state) => state.preferredFormat);
 export const usePreferredCurrency = () =>

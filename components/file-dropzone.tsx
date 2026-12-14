@@ -1,18 +1,19 @@
 "use client";
 
 import { IconUpload } from "@tabler/icons-react";
-import { type ReactNode, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface FileDropzoneProps {
   /** Passed to the file input, e.g. ".csv,text/csv" or "image/*". */
   accept: string;
+  description: string;
+  disabled?: boolean;
   /** Format icon shown left of the upload arrow. */
   icon: ReactNode;
-  title: string;
-  description: string;
   onFile: (file: File | undefined) => void;
-  disabled?: boolean;
+  title: string;
 }
 
 /** Click-or-drop area for a single file. Type and size checks are the caller's. */
@@ -49,7 +50,7 @@ export function FileDropzone({
       }}
       type="button"
     >
-      <div className="flex items-center gap-2 text-muted-foreground">
+      <div className="text-muted-foreground flex items-center gap-2">
         {icon}
         <IconUpload className="size-5" />
       </div>

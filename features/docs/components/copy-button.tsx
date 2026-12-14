@@ -23,7 +23,7 @@ export function CopyButton({ text }: { text: string }) {
   return (
     <button
       aria-label={t("copy")}
-      className="absolute top-2 right-2 bg-background p-1.5 text-muted-foreground opacity-0 ring-1 ring-foreground/10 transition-all hover:text-foreground group-hover/code:opacity-100"
+      className="bg-background text-muted-foreground ring-foreground/10 hover:text-foreground absolute top-2 right-2 p-1.5 opacity-0 ring-1 transition-all group-hover/code:opacity-100"
       onClick={handleCopy}
       type="button"
     >

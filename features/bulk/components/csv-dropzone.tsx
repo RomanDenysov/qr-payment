@@ -7,9 +7,9 @@ import { FileDropzone } from "@/components/file-dropzone";
 const MAX_FILE_SIZE = 1024 * 1024; // 1 MB
 
 interface CsvDropzoneProps {
-  onFile: (file: File) => void;
-  onError?: (message: string) => void;
   disabled?: boolean;
+  onError?: (message: string) => void;
+  onFile: (file: File) => void;
 }
 
 export function CsvDropzone({ onFile, onError, disabled }: CsvDropzoneProps) {

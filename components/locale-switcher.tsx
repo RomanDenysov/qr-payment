@@ -33,9 +33,9 @@ export function LocaleSwitcher() {
   return (
     <Button
       aria-label={`Switch to ${LOCALE_LABELS[nextLocale]}`}
+      className="w-10"
       onClick={handleSwitch}
-      size="sm"
-      variant="ghost"
+      variant="outline"
     >
       {LOCALE_LABELS[locale]}
     </Button>

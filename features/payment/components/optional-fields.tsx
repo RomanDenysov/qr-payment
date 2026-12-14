@@ -1,13 +1,9 @@
 "use client";
 
+import { IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
-import {
-  type Control,
-  Controller,
-  type FieldErrors,
-  useController,
-  useFormState,
-} from "react-hook-form";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
@@ -16,46 +12,86 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input, inputVariants } from "@/components/ui/input";
-import {
-  OPTIONAL_FIELDS,
-  type OptionalFieldKey,
-} from "@/features/payment/optional-fields";
+import type { OptionalFieldKey } from "@/features/payment/optional-fields";
+import { OPTIONAL_FIELDS } from "@/features/payment/optional-fields";
+import type { DraftField } from "../draft";
 import type { PaymentFormData } from "../schema";
+import type { Periodicity } from "../standing-order";
 import {
   hasPaymentDay,
   isWeekdayPeriodicity,
   PERIODICITIES,
-  type Periodicity,
 } from "../standing-order";
+import type { FieldErrors } from "../use-draft-status";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+function errorList(message: string | undefined) {
+  return message ? [{ message }] : undefined;
+}
+
+/** An opted-in field with the button that takes it out of the form again. */
+function Removable({
+  children,
+  inline = false,
+  label,
+  onRemove,
+}: {
+  children: ReactNode;
+  /** The control sits on the first line (a checkbox), not under a label. */
+  inline?: boolean;
+  label: string;
+  onRemove: () => void;
+}) {
+  const t = useTranslations("PaymentForm");
+  return (
+    <div
+      className={inline ? "flex items-center gap-2" : "flex items-start gap-2"}
+    >
+      <div className="min-w-0 grow">{children}</div>
+      <Button
+        aria-label={t("removeField", { field: label })}
+        className={inline ? "size-10" : "mt-7 size-10"}
+        onClick={onRemove}
+        size="icon"
+        type="button"
+        variant="outline"
+      >
+        <IconX />
+      </Button>
+    </div>
+  );
+}
+
+interface FieldBinding {
+  errors: FieldErrors;
+  onBlur: (field: DraftField) => void;
+  onChange: <K extends DraftField>(field: K, value: PaymentFormData[K]) => void;
+  values: PaymentFormData;
+}
 
 /** Periodicity, payment day and end date of a PAY by square standing order.
  * The first payment date is the due date field, relabelled by the form. */
 function StandingOrderFields({
-  control,
   errors,
-}: {
-  control: Control<PaymentFormData>;
-  errors: FieldErrors<PaymentFormData>;
+  onBlur,
+  onChange,
+  onChangeMany,
+  values,
+}: FieldBinding & {
+  onChangeMany: (fields: Partial<PaymentFormData>) => void;
 }) {
   const t = useTranslations("PaymentForm");
-  const { field: periodicityField } = useController({
-    control,
-    name: "periodicity",
-  });
-  const { field: dayField } = useController({
-    control,
-    name: "standingOrderDay",
-  });
-  const periodicity = periodicityField.value || "monthly";
+  const periodicity = values.periodicity || "monthly";
+  const day = values.standingOrderDay ?? "";
 
   // A day of month means nothing as a weekday and the other way round.
   const handlePeriodicityChange = (next: Periodicity) => {
-    if (isWeekdayPeriodicity(next) !== isWeekdayPeriodicity(periodicity)) {
-      dayField.onChange("");
+    if (isWeekdayPeriodicity(next) === isWeekdayPeriodicity(periodicity)) {
+      onChange("periodicity", next);
+    } else {
+      onChangeMany({ periodicity: next, standingOrderDay: "" });
     }
-    periodicityField.onChange(next);
   };
 
   return (
@@ -66,12 +102,10 @@ function StandingOrderFields({
           <select
             className={inputVariants()}
             id="opt-periodicity"
-            name={periodicityField.name}
-            onBlur={periodicityField.onBlur}
+            name="periodicity"
             onChange={(event) =>
               handlePeriodicityChange(event.target.value as Periodicity)
             }
-            ref={periodicityField.ref}
             value={periodicity}
           >
             {PERIODICITIES.map((p) => (
@@ -95,11 +129,11 @@ function StandingOrderFields({
               <select
                 className={inputVariants()}
                 id="opt-standingOrderDay"
-                name={dayField.name}
-                onBlur={dayField.onBlur}
-                onChange={(event) => dayField.onChange(event.target.value)}
-                ref={dayField.ref}
-                value={dayField.value ?? ""}
+                name="standingOrderDay"
+                onChange={(event) =>
+                  onChange("standingOrderDay", event.target.value)
+                }
+                value={day}
               >
                 <option value="">{t("standingOrderDayAny")}</option>
                 {WEEKDAYS.map((d) => (
@@ -110,22 +144,20 @@ function StandingOrderFields({
               </select>
             ) : (
               <Input
+                aria-invalid={Boolean(errors.standingOrderDay) || undefined}
                 id="opt-standingOrderDay"
                 inputMode="numeric"
                 maxLength={2}
-                name={dayField.name}
-                onBlur={dayField.onBlur}
-                onChange={(event) => dayField.onChange(event.target.value)}
+                name="standingOrderDay"
+                onBlur={() => onBlur("standingOrderDay")}
+                onChange={(event) =>
+                  onChange("standingOrderDay", event.target.value)
+                }
                 placeholder={t("standingOrderDayPlaceholder")}
-                ref={dayField.ref}
-                value={dayField.value ?? ""}
+                value={day}
               />
             )}
-            <FieldError
-              errors={
-                errors.standingOrderDay ? [errors.standingOrderDay] : undefined
-              }
-            />
+            <FieldError errors={errorList(errors.standingOrderDay)} />
           </FieldContent>
         </Field>
       ) : null}
@@ -136,71 +168,97 @@ function StandingOrderFields({
         </FieldLabel>
         <FieldContent>
           <Input
-            {...control.register("standingOrderLastDate")}
+            aria-invalid={Boolean(errors.standingOrderLastDate) || undefined}
             id="opt-standingOrderLastDate"
-            type="date"
-          />
-          <FieldError
-            errors={
-              errors.standingOrderLastDate
-                ? [errors.standingOrderLastDate]
-                : undefined
+            name="standingOrderLastDate"
+            onBlur={() => onBlur("standingOrderLastDate")}
+            onChange={(event) =>
+              onChange("standingOrderLastDate", event.target.value)
             }
+            type="date"
+            value={values.standingOrderLastDate ?? ""}
           />
+          <FieldError errors={errorList(errors.standingOrderLastDate)} />
         </FieldContent>
       </Field>
     </>
   );
 }
 
-interface OptionalFieldsProps {
-  control: Control<PaymentFormData>;
-  keys: OptionalFieldKey[];
+interface OptionalFieldsProps extends FieldBinding {
   /** The due date doubles as the first payment date of a standing order. */
   isStandingOrder?: boolean;
+  keys: OptionalFieldKey[];
+  onChangeMany: (fields: Partial<PaymentFormData>) => void;
+  onRemove: (key: OptionalFieldKey) => void;
 }
 
-/** Renders the opted-in optional fields of the current format. */
+/** Renders the opted-in optional fields of the current format, each with a remove button. */
 export function OptionalFields({
-  control,
+  errors,
   keys,
   isStandingOrder = false,
+  onBlur,
+  onChange,
+  onChangeMany,
+  onRemove,
+  values,
 }: OptionalFieldsProps) {
   const t = useTranslations("PaymentForm");
-  const { errors } = useFormState({ control });
 
   if (keys.length === 0) {
     return null;
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="flex flex-col gap-6">
       {keys.map((key) => {
         const config = OPTIONAL_FIELDS[key];
         const id = `opt-${key}`;
+        const label = t(config.labelKey);
+        const remove = () => onRemove(key);
 
         if (config.inputType === "standingOrder") {
           return (
-            <StandingOrderFields control={control} errors={errors} key={key} />
+            <fieldset className="flex flex-col gap-4" key={key}>
+              <div className="flex items-center justify-between gap-2">
+                <legend className="text-sm font-medium">{label}</legend>
+                <Button
+                  aria-label={t("removeField", { field: label })}
+                  className="size-10"
+                  onClick={remove}
+                  size="icon"
+                  type="button"
+                  variant="outline"
+                >
+                  <IconX />
+                </Button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <StandingOrderFields
+                  errors={errors}
+                  onBlur={onBlur}
+                  onChange={onChange}
+                  onChangeMany={onChangeMany}
+                  values={values}
+                />
+              </div>
+            </fieldset>
           );
         }
 
         if (config.inputType === "checkbox") {
           return (
-            <Field className="sm:col-span-2" key={key} orientation="horizontal">
-              <Controller
-                control={control}
-                name={key}
-                render={({ field }) => (
-                  <Checkbox
-                    checked={field.value === true}
-                    id={id}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-              <FieldLabel htmlFor={id}>{t(config.labelKey)}</FieldLabel>
-            </Field>
+            <Removable inline key={key} label={label} onRemove={remove}>
+              <Field orientation="horizontal">
+                <Checkbox
+                  checked={values[key] === true}
+                  id={id}
+                  onCheckedChange={(checked) => onChange(key, checked === true)}
+                />
+                <FieldLabel htmlFor={id}>{label}</FieldLabel>
+              </Field>
+            </Removable>
           );
         }
 
@@ -210,22 +268,28 @@ export function OptionalFields({
             ? "firstPaymentDate"
             : config.labelKey;
         return (
-          <Field key={key}>
-            <FieldLabel htmlFor={id}>{t(labelKey)}</FieldLabel>
-            <FieldContent>
-              <Input
-                {...control.register(key)}
-                id={id}
-                inputMode={config.inputMode}
-                maxLength={config.maxLength}
-                placeholder={
-                  config.placeholderKey ? t(config.placeholderKey) : undefined
-                }
-                type={config.inputType}
-              />
-              <FieldError errors={error ? [error] : undefined} />
-            </FieldContent>
-          </Field>
+          <Removable key={key} label={label} onRemove={remove}>
+            <Field>
+              <FieldLabel htmlFor={id}>{t(labelKey)}</FieldLabel>
+              <FieldContent>
+                <Input
+                  aria-invalid={Boolean(error) || undefined}
+                  id={id}
+                  inputMode={config.inputMode}
+                  maxLength={config.maxLength}
+                  name={key}
+                  onBlur={() => onBlur(key)}
+                  onChange={(event) => onChange(key, event.target.value)}
+                  placeholder={
+                    config.placeholderKey ? t(config.placeholderKey) : undefined
+                  }
+                  type={config.inputType}
+                  value={String(values[key] ?? "")}
+                />
+                <FieldError errors={errorList(error)} />
+              </FieldContent>
+            </Field>
+          </Removable>
         );
       })}
     </div>

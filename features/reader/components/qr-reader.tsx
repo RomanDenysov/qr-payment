@@ -17,13 +17,14 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useDraftActions } from "@/features/payment/draft-store";
 import { FORMAT_LABELS } from "@/features/payment/format";
 import type { PaymentFormData } from "@/features/payment/schema";
 import { isWeekdayPeriodicity } from "@/features/payment/standing-order";
-import { usePaymentActions } from "@/features/payment/store";
 import { useRouter } from "@/i18n/navigation";
 import { formatAmount } from "@/lib/utils";
-import { type DecodeWarning, decodePayload } from "../decode-payload";
+import type { DecodeWarning } from "../decode-payload";
+import { decodePayload } from "../decode-payload";
 import { readQrFromImage } from "../read-qr-image";
 
 type ReadError = "noQr" | "notPayment" | "readFailed";
@@ -153,13 +154,13 @@ function ReaderResult({ state }: { state: ReaderState }) {
   const t = useTranslations("Reader");
   const tForm = useTranslations("PaymentForm");
   const router = useRouter();
-  const { openInForm } = usePaymentActions();
+  const { load } = useDraftActions();
 
   if (state.status !== "done") {
     return (
       <div
         aria-live="polite"
-        className="flex min-h-48 items-center justify-center border border-border border-dashed p-6 text-center text-muted-foreground text-sm"
+        className="border-border text-muted-foreground flex min-h-48 items-center justify-center border border-dashed p-6 text-center text-sm"
       >
         {state.status === "error" ? t(`error.${state.error}`) : null}
         {state.status === "reading" ? t("reading") : null}
@@ -207,7 +208,7 @@ function ReaderResult({ state }: { state: ReaderState }) {
   ];
 
   const handleOpen = () => {
-    openInForm(payment);
+    load(payment);
     track("qr_decoded_opened", { format: payment.format });
     router.push("/");
   };
@@ -223,8 +224,8 @@ function ReaderResult({ state }: { state: ReaderState }) {
       <CardContent className="flex flex-col gap-4">
         <dl className="space-y-2">
           <div className="flex items-center justify-between gap-4">
-            <dt className="shrink-0 text-muted-foreground text-xs">IBAN</dt>
-            <dd className="flex items-center gap-1 break-all text-right font-medium text-sm">
+            <dt className="text-muted-foreground shrink-0 text-xs">IBAN</dt>
+            <dd className="flex items-center gap-1 text-right text-sm font-medium break-all">
               {payment.iban}
               <CopyIbanButton iban={payment.iban} />
             </dd>
@@ -232,10 +233,10 @@ function ReaderResult({ state }: { state: ReaderState }) {
           {rows.map(([label, value]) =>
             value ? (
               <div className="flex justify-between gap-4" key={label}>
-                <dt className="shrink-0 text-muted-foreground text-xs">
+                <dt className="text-muted-foreground shrink-0 text-xs">
                   {label}
                 </dt>
-                <dd className="break-all text-right font-medium text-sm">
+                <dd className="text-right text-sm font-medium break-all">
                   {value}
                 </dd>
               </div>
@@ -243,7 +244,7 @@ function ReaderResult({ state }: { state: ReaderState }) {
           )}
         </dl>
         {warnings.length > 0 ? (
-          <ul className="space-y-1 border border-destructive/40 p-3 text-destructive text-xs">
+          <ul className="border-destructive/40 text-destructive space-y-1 border p-3 text-xs">
             {warnings.map((warning) => (
               <li key={warning}>{t(`warning.${warning}`)}</li>
             ))}

@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 
 interface LogoSizeSliderProps {
-  value: number;
-  onChange: (size: number) => void;
   max?: number;
+  onChange: (size: number) => void;
+  value: number;
 }
 
 const MIN = 10;
@@ -23,12 +23,12 @@ export function LogoSizeSlider({
     <Field>
       <FieldLabel className="flex items-center justify-between">
         <span>{t("logoSize")}</span>
-        <span className="font-mono text-muted-foreground text-xs">
+        <span className="text-muted-foreground font-mono text-xs">
           {value}%
         </span>
       </FieldLabel>
       <input
-        className="w-full accent-primary"
+        className="accent-primary w-full"
         max={max}
         min={MIN}
         onChange={(e) => onChange(Number(e.target.value))}

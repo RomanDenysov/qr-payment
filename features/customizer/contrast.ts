@@ -1,4 +1,5 @@
-const HEX_COLOR_REGEX = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i;
+const HEX_COLOR_REGEX =
+  /^#?(?<r>[a-f\d]{2})(?<g>[a-f\d]{2})(?<b>[a-f\d]{2})$/iu;
 
 export function isValidHex(hex: string): boolean {
   return HEX_COLOR_REGEX.test(hex);

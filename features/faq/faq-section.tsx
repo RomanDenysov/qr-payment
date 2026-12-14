@@ -27,9 +27,7 @@ export async function FaqSection({ className, locale }: FaqSectionProps) {
 
   return (
     <section className={cn("scroll-mt-20 space-y-6", className)} id="faq">
-      <h2 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
-        {t("faqTitle")}
-      </h2>
+      <h2 className="text-foreground text-xl font-semibold">{t("faqTitle")}</h2>
       <Accordion>
         {faqItems.map((item) => (
           <AccordionItem key={item.question} value={item.question}>

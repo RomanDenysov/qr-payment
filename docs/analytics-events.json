@@ -1,15 +1,24 @@
 {
   "qr_generation": {
     "qr_generated": {
-      "description": "User generated a QR code from the payment form",
+      "description": "A QR code left the page for the first time: downloaded, exported (SVG/PDF), copied, shared or sent as a link, from the home preview or /studio. Once per payment and design within a page visit (a reload counts the same QR again); the public counter is pinged at the same moment. Before December 2026 it fired on every press of the removed Generate button",
       "properties": {
+        "action": "download | export | copy | share | link | invoice (printed on a downloaded invoice PDF)",
         "format": "bysquare | epc | spayd",
         "currency": "EUR | CZK",
-        "has_branding": "true if colors or center text differ from defaults",
+        "has_branding": "true if colors, gradients, center text or frame differ from defaults",
         "has_logo": "true if a logo is set",
-        "fields_filled": "count of optional fields filled (0-11)"
+        "fields_filled": "count of optional fields filled (0-12)"
       },
-      "source": "features/payment/use-payment-generator.ts"
+      "source": "features/payment/qr-delivery.ts"
+    },
+    "qr_valid": {
+      "description": "The QR of a draft stayed valid for 2 s, or left the page before that: how many people reach a working code. Once per draft, also across reloads (a new draft starts after Clear or when a payment is loaded)",
+      "properties": {
+        "format": "bysquare | epc | spayd",
+        "currency": "EUR | CZK"
+      },
+      "source": "features/payment/qr-delivery.ts"
     },
     "format_selected": {
       "description": "User switched the QR format (BySquare / EPC / SPAYD)",
@@ -17,7 +26,7 @@
       "source": "features/payment/components/payment-form-card.tsx"
     },
     "qr_validation_failed": {
-      "description": "User pressed Generate but the payment form failed validation. Values are never sent",
+      "description": "A filled field of the payment form shows a validation error (after the user left it, or in a loaded payment). Once per set of fields per page. Empty required fields are not reported. Values are never sent",
       "properties": {
         "format": "bysquare | epc | spayd",
         "fields": "comma-separated sorted names of the invalid fields, e.g. iban,recipientName"
@@ -54,6 +63,41 @@
         "has_amount": "true if amount was provided"
       },
       "source": "app/api/v1/qr/route.ts"
+    }
+  },
+
+  "invoice": {
+    "generator_mode_changed": {
+      "description": "User switched the generator between plain QR and QR + invoice",
+      "properties": { "mode": "qr | invoice" },
+      "source": "features/invoice/components/generator.tsx"
+    },
+    "invoice_started": {
+      "description": "A new invoice was started: the New invoice button, or New from this one in history",
+      "properties": { "source": "new | copy" },
+      "source": "features/invoice/components/invoice-form.tsx, features/history/components/history-table.tsx"
+    },
+    "invoice_item_added": {
+      "description": "User added an invoice line",
+      "properties": { "count": "number of lines after adding" },
+      "source": "features/invoice/components/invoice-form.tsx"
+    },
+    "invoice_profile_cleared": {
+      "description": "User cleared the supplier details remembered in this browser",
+      "properties": null,
+      "source": "features/invoice/components/invoice-form.tsx"
+    },
+    "invoice_pdf_downloaded": {
+      "description": "An invoice PDF was built and downloaded, from the generator or again from history",
+      "properties": {
+        "source": "generator | history",
+        "format": "bysquare | epc | spayd (the QR printed on it)",
+        "language": "sk | cs (the invoice language, from the supplier's country)",
+        "bilingual": "true if English labels are added",
+        "customer": "business | person",
+        "items": "number of lines"
+      },
+      "source": "features/invoice/components/invoice-panel.tsx, features/history/components/history-table.tsx"
     }
   },
 
@@ -132,9 +176,9 @@
       "source": "features/customizer/components/logo-uploader.tsx"
     },
     "qr_customizer_applied": {
-      "description": "User applied customizer changes from the home sheet",
+      "description": "User closed the home customizer sheet with a changed design (the design applies live; Done only closes)",
       "properties": null,
-      "source": "features/payment/components/qr-preview-card.tsx"
+      "source": "features/customizer/components/customizer-sheet.tsx"
     },
     "customizer_reset": {
       "description": "User reset customizer settings to defaults",
@@ -162,10 +206,10 @@
       "source": "features/customizer/components/dot-style-selector.tsx"
     },
     "customizer_preset_applied": {
-      "description": "User applied a starter preset (Classic / Bold / Sunset / Framed) from the home sheet or studio",
+      "description": "User applied a starter preset (Classic / Bold / Sunset / Framed) from the swatches under the home QR, the home sheet or studio",
       "properties": {
         "preset": "classic | bold | sunset | framed",
-        "source": "sheet | studio"
+        "source": "home | sheet | studio"
       },
       "source": "features/customizer/components/preset-buttons.tsx"
     },
@@ -177,20 +221,25 @@
   },
 
   "history": {
-    "history_entry_named": {
-      "description": "User assigned a custom name to a payment history entry",
+    "history_entry_pinned": {
+      "description": "User pinned a history entry so it stays on top and is never trimmed",
       "properties": null,
-      "source": "components/history-sheet.tsx"
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
     },
-    "history_entry_unnamed": {
-      "description": "User removed the custom name from a history entry",
+    "history_entry_unpinned": {
+      "description": "User unpinned a history entry",
       "properties": null,
-      "source": "components/history-sheet.tsx"
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
     },
     "history_item_selected": {
       "description": "User loaded a previous payment from history into the form",
-      "properties": null,
-      "source": "components/history-sheet.tsx"
+      "properties": { "source": "sheet | page" },
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+    },
+    "history_exported": {
+      "description": "User exported the selected history entries to CSV on the history page",
+      "properties": { "count": "number of entries" },
+      "source": "features/history/components/history-table.tsx"
     }
   },
 
@@ -272,8 +321,8 @@
     "okfaktura_link_clicked": {
       "description": "User clicked an okfaktura promo link (carries UTM parameters)",
       "properties": {
-        "placement": "qr-preview | home-banner | home-banner-contractors | home-banner-agencies",
-        "locale": "sk (the promo shows on the sk locale only)"
+        "placement": "qr-preview | home-banner | home-banner-contractors | home-banner-agencies | invoice-vat (VAT payer blocked from the invoice PDF) | invoice-footer",
+        "locale": "sk | cs | en (en only on the invoice placements)"
       },
       "source": "features/promo/components/"
     },

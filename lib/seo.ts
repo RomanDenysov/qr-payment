@@ -44,8 +44,8 @@ export function getAlternates(locale: string, path = "") {
 }
 
 export interface FaqItem {
-  question: string;
   answer: string;
+  question: string;
 }
 
 /** schema.org FAQPage for a page's question list. */

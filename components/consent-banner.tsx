@@ -47,11 +47,11 @@ export function ConsentBanner() {
   return (
     <div
       aria-live="polite"
-      className="fade-in-0 slide-in-from-bottom-4 fixed inset-x-0 bottom-0 z-50 animate-in border-border border-t bg-background/95 px-4 py-3 backdrop-blur-sm duration-200 ease-out"
+      className="fade-in-0 slide-in-from-bottom-4 animate-in border-border bg-background/95 fixed inset-x-0 bottom-0 z-50 border-t px-4 py-3 backdrop-blur-sm duration-200 ease-out"
       role="alert"
     >
       <div className="container mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 sm:flex-row">
-        <p className="text-center text-muted-foreground text-xs sm:text-left">
+        <p className="text-muted-foreground text-center text-xs sm:text-left">
           {t("message")}
         </p>
         <div className="flex shrink-0 items-center gap-2">

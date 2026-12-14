@@ -37,6 +37,7 @@ export function Toc() {
 
     const missingIds: string[] = [];
     for (const item of TOC_ITEMS) {
+      // biome-ignore lint/style/useDomQuerySelector: plain id lookup, no CSS escaping needed
       const el = document.getElementById(item.id);
       if (el) {
         observer.observe(el);
@@ -74,7 +75,7 @@ export function Toc() {
 
       {/* Desktop: sticky sidebar */}
       <nav className="sticky top-20 hidden self-start lg:block">
-        <ul className="space-y-1 border-foreground/10 border-l">
+        <ul className="border-foreground/10 space-y-1 border-l">
           {TOC_ITEMS.map((item) => (
             <li key={item.id}>
               <a
@@ -82,7 +83,7 @@ export function Toc() {
                   "-ml-px block border-l-2 py-1 pl-3 text-xs transition-colors",
                   activeId === item.id
                     ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 )}
                 href={`#${item.id}`}
               >

@@ -22,7 +22,7 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h2 className="font-semibold text-foreground text-xs uppercase tracking-wide">
+      <h2 className="text-foreground text-xs font-semibold tracking-wide uppercase">
         {title}
       </h2>
       <ul className="mt-3 space-y-2">{children}</ul>
@@ -38,10 +38,10 @@ export function Footer() {
   const tFeedback = useTranslations("Feedback");
 
   return (
-    <footer className="mt-auto pt-20 pb-6 text-muted-foreground text-sm">
-      <div className="grid gap-10 border-foreground/10 border-t pt-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="text-muted-foreground mt-auto pt-20 pb-6 text-sm">
+      <div className="border-foreground/10 grid gap-10 border-t pt-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-3">
-          <Link className="inline-block text-foreground" href="/">
+          <Link className="text-foreground inline-block" href="/">
             <AppLogo />
           </Link>
           <p className="text-xs/relaxed">{t("privacy")}</p>
@@ -162,7 +162,7 @@ export function Footer() {
         </span>
       </p>
 
-      <div className="mt-4 flex flex-col gap-2 border-foreground/10 border-t pt-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-foreground/10 mt-4 flex flex-col gap-2 border-t pt-4 text-xs sm:flex-row sm:items-center sm:justify-between">
         <span>{t("copyright")}</span>
         <span>
           {t.rich("madeBy", {

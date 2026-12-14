@@ -15,30 +15,31 @@ import { inputVariants } from "./ui/input";
 const EMPTY_HISTORY: PaymentRecord[] = [];
 
 /** Digits with `-` or `/`: a Czech or Slovak account number being typed. */
-const DOMESTIC_TYPING_RE = /^\d[\d\s/-]*$/;
-const DOMESTIC_SEPARATOR_RE = /[/-]/;
-const WHITESPACE_RE = /\s/g;
-const NON_IBAN_CHARS_RE = /[^A-Z0-9]/g;
+const DOMESTIC_TYPING_RE = /^\d[\d\s/-]*$/u;
+const DOMESTIC_SEPARATOR_RE = /[/-]/u;
+const WHITESPACE_RE = /\s/gu;
+const NON_IBAN_CHARS_RE = /[^A-Z0-9]/gu;
 
 interface IBANSuggestion {
-  id: string;
-  iban: string;
-  displayIban: string;
-  recipientName?: string;
   amount: number;
+  displayIban: string;
+  iban: string;
+  id: string;
   payment: PaymentRecord;
+  recipientName?: string;
 }
 
 interface IBANAutocompleteProps {
-  value: string;
-  onChange: (value: string) => void;
-  onSelectPayment?: (payment: PaymentRecord) => void;
-  id?: string;
-  placeholder?: string;
   className?: string;
   hasError?: boolean;
+  id?: string;
   isValid?: boolean;
+  onBlur?: () => void;
+  onChange: (value: string) => void;
+  onSelectPayment?: (payment: PaymentRecord) => void;
+  placeholder?: string;
   ref?: React.Ref<HTMLInputElement>;
+  value: string;
 }
 
 export function IBANAutocomplete({
@@ -50,6 +51,7 @@ export function IBANAutocomplete({
   className,
   hasError = false,
   isValid = false,
+  onBlur,
   ref,
 }: IBANAutocompleteProps) {
   const t = useTranslations("PaymentForm");
@@ -112,7 +114,7 @@ export function IBANAutocomplete({
   };
 
   const filterIban = (item: IBANSuggestion, query: string) => {
-    const cleanQuery = query.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const cleanQuery = query.toUpperCase().replace(NON_IBAN_CHARS_RE, "");
     return item.iban.includes(cleanQuery);
   };
 
@@ -128,14 +130,13 @@ export function IBANAutocomplete({
         aria-invalid={hasError}
         className={cn(
           inputVariants(),
-          "h-8!",
-          hasError && "border-destructive focus-visible:ring-destructive",
-          isValid &&
-            !hasError &&
-            "border-success ring-1 ring-success/40 focus-visible:border-success focus-visible:ring-success/50",
+          "font-mono",
+          hasError && "border-destructive",
+          isValid && !hasError && "border-success",
           className
         )}
         id={id}
+        onBlur={onBlur}
         placeholder={placeholder}
         ref={ref}
       />
@@ -144,13 +145,13 @@ export function IBANAutocomplete({
         <Autocomplete.Positioner className="z-50" sideOffset={4}>
           <Autocomplete.Popup
             className={cn(
-              "max-h-[300px] min-w-(--anchor-width) overflow-auto rounded-none border bg-popover p-1 text-popover-foreground shadow-md",
+              "bg-popover text-popover-foreground max-h-[300px] min-w-(--anchor-width) overflow-auto rounded-none border p-1 shadow-md",
               "data-ending-style:opacity-0 data-starting-style:opacity-0",
               "data-ending-style:scale-95 data-starting-style:scale-95",
               "transition-[opacity,transform] duration-150"
             )}
           >
-            <Autocomplete.Empty className="h-8 px-3 py-2 text-center text-muted-foreground text-sm">
+            <Autocomplete.Empty className="text-muted-foreground h-8 px-3 py-2 text-center text-sm">
               {t("noHistoryResults")}
             </Autocomplete.Empty>
 
@@ -158,7 +159,7 @@ export function IBANAutocomplete({
               {(suggestion: IBANSuggestion) => (
                 <Autocomplete.Item
                   className={cn(
-                    "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none",
+                    "relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none",
                     "data-highlighted:bg-accent data-highlighted:text-accent-foreground",
                     "data-disabled:pointer-events-none data-disabled:opacity-50"
                   )}
@@ -166,18 +167,18 @@ export function IBANAutocomplete({
                   onClick={() => handleItemClick(suggestion)}
                   value={suggestion}
                 >
-                  <IconHistory className="size-4 shrink-0 text-muted-foreground" />
+                  <IconHistory className="text-muted-foreground size-4 shrink-0" />
                   <div className="flex flex-col gap-0.5 overflow-hidden">
                     <span className="truncate font-mono text-xs">
                       {suggestion.displayIban}
                     </span>
                     {Boolean(suggestion.recipientName) && (
-                      <span className="truncate text-muted-foreground text-xs">
+                      <span className="text-muted-foreground truncate text-xs">
                         {suggestion.recipientName}
                       </span>
                     )}
                   </div>
-                  <span className="ml-auto shrink-0 text-muted-foreground text-xs">
+                  <span className="text-muted-foreground ml-auto shrink-0 text-xs">
                     {suggestion.amount.toFixed(2)} €
                   </span>
                 </Autocomplete.Item>

@@ -69,7 +69,7 @@ export default async function DocsPage({ params }: Props) {
       <div className="mx-auto max-w-5xl">
         {/* Title */}
         <div className="space-y-2">
-          <h1 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
+          <h1 className="text-foreground text-[28px] leading-9 font-semibold">
             {t("title")}
           </h1>
           <p className="text-muted-foreground text-sm/relaxed">
@@ -118,7 +118,7 @@ export default async function DocsPage({ params }: Props) {
             <section className="space-y-4">
               <SectionHeading id="base-url">{t("baseUrl")}</SectionHeading>
               <CodeBlock code="https://qr-platby.com/api/v1/qr" />
-              <ul className="space-y-1 text-muted-foreground text-sm">
+              <ul className="text-muted-foreground space-y-1 text-sm">
                 <li>- {t("noAuth")}</li>
                 <li>- {t("corsEnabled")}</li>
                 <li>- HTTPS only</li>
@@ -281,7 +281,7 @@ export default async function DocsPage({ params }: Props) {
               <SectionHeading id="rate-limiting">
                 {t("rateLimiting")}
               </SectionHeading>
-              <ul className="space-y-1 text-muted-foreground text-sm">
+              <ul className="text-muted-foreground space-y-1 text-sm">
                 <li>
                   - {MINUTE_LIMIT} {t("requestsPerMinute")}
                 </li>

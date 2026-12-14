@@ -3,31 +3,28 @@ import { CurrencyCode, encode, PaymentOptions } from "bysquare/pay";
 import { encodeEpcQr } from "./epc-encoder";
 import type { PaymentFormat } from "./format";
 import { encodeSpaydQr } from "./spayd-encoder";
-import {
-  hasPaymentDay,
-  type Periodicity,
-  toBysquarePeriodicity,
-} from "./standing-order";
+import type { Periodicity } from "./standing-order";
+import { hasPaymentDay, toBysquarePeriodicity } from "./standing-order";
 
 interface QrPayloadInput {
+  amount?: number;
+  bic?: string;
+  constantSymbol?: string;
   format?: PaymentFormat;
   iban: string;
-  amount?: number;
-  variableSymbol?: string;
-  specificSymbol?: string;
-  constantSymbol?: string;
-  recipientName?: string;
-  paymentNote?: string;
-  bic?: string;
-  paymentDueDate?: string;
-  invoiceId?: string;
-  spaydReference?: string;
-  purposeCode?: string;
   instantPayment?: boolean;
+  invoiceId?: string;
+  paymentDueDate?: string;
+  paymentNote?: string;
   /** PAY by square only. Empty or missing makes a one-off payment. */
   periodicity?: Periodicity | "";
+  purposeCode?: string;
+  recipientName?: string;
+  spaydReference?: string;
+  specificSymbol?: string;
   standingOrderDay?: string;
   standingOrderLastDate?: string;
+  variableSymbol?: string;
 }
 
 /** bysquare expects YYYYMMDD; the form and API use YYYY-MM-DD. */

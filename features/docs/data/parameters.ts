@@ -1,10 +1,10 @@
 export interface Parameter {
-  name: string;
-  type: string;
-  required: boolean;
   default?: string;
-  validation: string;
   description: string;
+  name: string;
+  required: boolean;
+  type: string;
+  validation: string;
 }
 
 export const parameters: Parameter[] = [

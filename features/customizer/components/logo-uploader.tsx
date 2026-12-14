@@ -11,8 +11,8 @@ import { compressLogo } from "../compress-logo";
 const ACCEPT = "image/png,image/jpeg,image/webp,image/svg+xml";
 
 interface LogoUploaderProps {
-  value: string | null;
   onChange: (logo: string | null) => void;
+  value: string | null;
 }
 
 export function LogoUploader({ value, onChange }: LogoUploaderProps) {
@@ -54,7 +54,7 @@ export function LogoUploader({ value, onChange }: LogoUploaderProps) {
         {/* biome-ignore lint/correctness/useImageSize: size set via className */}
         <img
           alt="Logo"
-          className="size-10 border border-border object-contain"
+          className="border-border size-10 border object-contain"
           src={src}
         />
         <Button
