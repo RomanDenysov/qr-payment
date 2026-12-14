@@ -52,7 +52,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
   const history = usePaymentHistory();
   const { clearHistory, removeFromStorage, nameEntry, unnameEntry } =
     usePaymentActions();
-  const { load } = useDraftActions();
+  const { forgetHistory, load } = useDraftActions();
   const t = useTranslations("History");
   const locale = useLocale();
 
@@ -147,7 +147,12 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => clearHistory()}>
+                  <AlertDialogAction
+                    onClick={() => {
+                      clearHistory();
+                      forgetHistory();
+                    }}
+                  >
                     {t("delete")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -296,7 +301,10 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
                                     {t("cancel")}
                                   </AlertDialogCancel>
                                   <AlertDialogAction
-                                    onClick={() => removeFromStorage(entry.id)}
+                                    onClick={() => {
+                                      removeFromStorage(entry.id);
+                                      forgetHistory(entry.id);
+                                    }}
                                   >
                                     {t("delete")}
                                   </AlertDialogAction>

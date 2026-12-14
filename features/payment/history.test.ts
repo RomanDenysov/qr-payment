@@ -1,7 +1,13 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { EMPTY_PAYMENT } from "./draft";
+import { draftStore } from "./draft-store";
+import type { RenderedQr } from "./qr-delivery";
 import type { PaymentFormData } from "./schema";
 import { paymentStore } from "./store";
+
+// Analytics refuses to run outside a browser.
+mock.module("@vercel/analytics", () => ({ track: () => undefined }));
+const { settleDraft } = await import("./qr-delivery");
 
 const IBAN = "SK3112000000198742637541";
 
@@ -59,5 +65,55 @@ describe("saveToHistory", () => {
     const edited = save(data({ amount: 450 }));
     expect(edited).not.toBe(rent);
     expect(history().map((p) => p.amount)).toEqual([450, 500]);
+  });
+});
+
+describe("the draft's automatic save", () => {
+  const actions = () => draftStore.getState().actions;
+  const settle = () => {
+    const { draft } = draftStore.getState();
+    const qr: RenderedQr = {
+      config: {} as RenderedQr["config"],
+      dataUrl: "",
+      draftId: draft.id,
+      key: draft.id,
+      payment: draft.data,
+    };
+    settleDraft(qr);
+  };
+
+  beforeEach(() => {
+    paymentStore.setState({ history: [] });
+    actions().load(data({ amount: 10 }));
+  });
+
+  test("a reload of the same draft does not move its entry up", () => {
+    settle();
+    const [entry] = history();
+    save(data({ amount: 99, iban: "CZ6508000000192000145399" }));
+    // The draft comes back from IndexedDB and settles again, unchanged.
+    settle();
+    expect(history()[1]).toBe(entry);
+  });
+
+  test("a payment removed from history does not come back until it changes", () => {
+    settle();
+    const id = draftStore.getState().draft.historyId as string;
+    paymentStore.getState().actions.removeFromStorage(id);
+    actions().forgetHistory(id);
+    settle();
+    expect(history()).toEqual([]);
+    actions().setField("amount", 11);
+    settle();
+    expect(history().map((p) => p.amount)).toEqual([11]);
+  });
+
+  test("clearing history keeps the payment on screen out of it", () => {
+    settle();
+    paymentStore.getState().actions.clearHistory();
+    actions().forgetHistory();
+    settle();
+    expect(history()).toEqual([]);
+    expect(draftStore.getState().draft.data.amount).toBe(10);
   });
 });

@@ -254,11 +254,12 @@ export function PaymentFormCard() {
   // displays one value while the draft holds none (after opting in, Clear or a
   // reload with the group still opted in).
   const isStandingOrder = visibleExtras.includes("periodicity");
+  // Waits for the saved draft: an edit before it is back would win over it.
   useEffect(() => {
-    if (isStandingOrder && !data.periodicity) {
+    if (ready && isStandingOrder && !data.periodicity) {
       withoutUndo(() => setField("periodicity", "monthly"));
     }
-  }, [isStandingOrder, data.periodicity, setField]);
+  }, [ready, isStandingOrder, data.periodicity, setField]);
 
   const toggleExtra = (key: OptionalFieldKey) => {
     const visible = isExtraVisible(key);
@@ -316,8 +317,9 @@ export function PaymentFormCard() {
       if (locale === "cs" && !hasStoredPreferences()) {
         setFormat("spayd");
       }
+      // A link's format is for this visit; the user's own choice stays saved.
       if (requested && requested in FORMAT_LABELS) {
-        setFormat(requested as PaymentFormat);
+        setFormat(requested as PaymentFormat, false);
       }
     });
   }, [ready, locale, setFormat]);

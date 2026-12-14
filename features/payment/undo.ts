@@ -118,11 +118,13 @@ function apply(target: Snapshot): void {
       !sameDraft ||
       changedFields(live.draft.data, target.draft.data).length > 0
     ) {
-      // The history entry saved since stays linked, so the next save updates
-      // it instead of leaving a stray copy.
+      // What was saved to history since stays as it is now, so the next save
+      // updates the same entry instead of leaving a stray copy.
+      const saved = sameDraft ? live.draft : target.draft;
       draftStore.getState().actions.restore({
         ...target.draft,
-        historyId: sameDraft ? live.draft.historyId : target.draft.historyId,
+        historyId: saved.historyId,
+        savedFingerprint: saved.savedFingerprint,
       });
     }
     if (target.config !== live.config) {

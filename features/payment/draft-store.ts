@@ -8,7 +8,7 @@ import {
 } from "./draft";
 import type { PaymentFormat } from "./format";
 import type { PaymentFormData, PaymentRecord } from "./schema";
-import { paymentStore } from "./store";
+import { getPaymentFingerprint, paymentStore } from "./store";
 
 type Touched = Partial<Record<DraftField, true>>;
 
@@ -25,9 +25,23 @@ interface DraftState {
       value: PaymentFormData[K]
     ) => void;
     setFields: (fields: Partial<PaymentFormData>) => void;
-    /** Switches the format and the currency it forces. */
-    setFormat: (format: PaymentFormat) => void;
-    setHistoryId: (draftId: string, historyId: string | undefined) => void;
+    /**
+     * The user removed history entries: one by id, or all of them. A draft
+     * that owned a removed entry lets go of it, and its payment stays out of
+     * history until it changes.
+     */
+    forgetHistory: (removedId?: string) => void;
+    /**
+     * Switches the format and the currency it forces. With `remember` false
+     * (a format a link asked for) the saved preference stays as it was.
+     */
+    setFormat: (format: PaymentFormat, remember?: boolean) => void;
+    /** The draft's payment went to history: the entry it owns now, if any, and what was saved. */
+    setSaved: (
+      draftId: string,
+      historyId: string | undefined,
+      fingerprint: string
+    ) => void;
     /** Marks a field as visited, so its error shows. */
     touch: (field: DraftField) => void;
   };
@@ -48,6 +62,9 @@ function newDraft(): Draft {
   const { preferredFormat, preferredCurrency } = paymentStore.getState();
   return emptyDraft(preferredFormat, preferredCurrency);
 }
+
+/** False while a format change should not become the stored preference. */
+let rememberFormat = true;
 
 export const draftStore = create<DraftState>()((set, get) => ({
   draft: newDraft(),
@@ -78,24 +95,50 @@ export const draftStore = create<DraftState>()((set, get) => ({
         draft: { ...state.draft, data: { ...state.draft.data, ...fields } },
         touched: { ...state.touched, ...touchedFor(toPaymentData(fields)) },
       })),
-    setFormat: (format) =>
-      set((state) => ({
-        draft: {
-          ...state.draft,
-          data: {
-            ...state.draft.data,
-            format,
-            currency: currencyForFormat(
+    setFormat: (format, remember = true) => {
+      rememberFormat = remember;
+      try {
+        set((state) => ({
+          draft: {
+            ...state.draft,
+            data: {
+              ...state.draft.data,
               format,
-              state.draft.data.currency ?? "EUR"
-            ),
+              currency: currencyForFormat(
+                format,
+                state.draft.data.currency ?? "EUR"
+              ),
+            },
           },
-        },
-      })),
-    setHistoryId: (draftId, historyId) =>
+        }));
+      } finally {
+        rememberFormat = true;
+      }
+    },
+    forgetHistory: (removedId) =>
+      set((state) => {
+        const { draft } = state;
+        if (removedId !== undefined && draft.historyId !== removedId) {
+          return {};
+        }
+        return {
+          draft: {
+            ...draft,
+            historyId: undefined,
+            savedFingerprint: getPaymentFingerprint(draft.data),
+          },
+        };
+      }),
+    setSaved: (draftId, historyId, fingerprint) =>
       set((state) =>
         state.draft.id === draftId
-          ? { draft: { ...state.draft, historyId } }
+          ? {
+              draft: {
+                ...state.draft,
+                historyId,
+                savedFingerprint: fingerprint,
+              },
+            }
           : {}
       ),
     touch: (field) =>
@@ -128,8 +171,9 @@ if (typeof window !== "undefined") {
   draftStore.subscribe((state, prev) => {
     const { format, currency } = state.draft.data;
     if (
-      format === prev.draft.data.format &&
-      currency === prev.draft.data.currency
+      !rememberFormat ||
+      (format === prev.draft.data.format &&
+        currency === prev.draft.data.currency)
     ) {
       return;
     }

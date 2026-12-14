@@ -21,26 +21,37 @@ import type { CustomizerConfig } from "../types";
 
 type ExportFormat = "svg" | "pdf";
 
-interface ExportFormatMenuProps {
+interface ExportTarget {
+  config: CustomizerConfig;
+  payment: PaymentFormData;
+}
+
+interface ExportFormatMenuProps<T extends ExportTarget> {
   className?: string;
   config: CustomizerConfig;
   disabled?: boolean;
   filePrefix: string;
-  /** After a file was saved. */
-  onExported?: () => void;
+  /** After a file was saved, with what `resolve` picked (null without it). */
+  onExported?: (resolved: T | null) => void;
   payment: PaymentFormData | null;
+  /**
+   * Picks what to export at the click, when the props can lag behind the
+   * data (a preview that redraws after a typing pause). Null cancels.
+   */
+  resolve?: () => Promise<T | null>;
   source: "home" | "studio";
 }
 
-export function ExportFormatMenu({
+export function ExportFormatMenu<T extends ExportTarget>({
   className,
   config,
   disabled,
   filePrefix,
   onExported,
   payment,
+  resolve,
   source,
-}: ExportFormatMenuProps) {
+}: ExportFormatMenuProps<T>) {
   const t = useTranslations("QRPreview.export");
   const [pending, startExport] = useTransition();
 
@@ -50,12 +61,20 @@ export function ExportFormatMenu({
     }
     startExport(async () => {
       try {
+        const resolved = resolve ? await resolve() : null;
+        if (resolve && !resolved) {
+          return;
+        }
         const { downloadQrPdf, downloadQrSvg } = await import(
           "../export-vector"
         );
         const run = format === "svg" ? downloadQrSvg : downloadQrPdf;
-        await run(payment, config, filePrefix);
-        onExported?.();
+        await run(
+          resolved?.payment ?? payment,
+          resolved?.config ?? config,
+          filePrefix
+        );
+        onExported?.(resolved);
         track("qr_exported", { format, source });
         toast.success(t("done"));
       } catch (error) {

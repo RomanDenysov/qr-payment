@@ -283,8 +283,9 @@ describe("draft storage", () => {
   test("round-trips the draft with its history link", async () => {
     const db = freshDb();
     const data = toPaymentData(payment("3"));
-    await saveDraft(db, { data, historyId: "h1", id: "d1" });
-    expect(await loadDraft(db)).toEqual({ data, historyId: "h1", id: "d1" });
+    const draft = { data, historyId: "h1", id: "d1", savedFingerprint: "f1" };
+    await saveDraft(db, draft);
+    expect(await loadDraft(db)).toEqual(draft);
   });
 
   test("reads a row from before the draft store as an unlinked draft", async () => {

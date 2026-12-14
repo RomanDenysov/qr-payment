@@ -10,7 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -23,6 +23,7 @@ import {
 import { useUndo } from "@/features/payment/undo";
 import { Link } from "@/i18n/navigation";
 import { customizerStore, useCustomizerActions } from "../store";
+import type { CustomizerConfig } from "../types";
 import { CustomizerControls } from "./customizer-controls";
 import { PresetButtons } from "./preset-buttons";
 import { TemplateSelector } from "./template-selector";
@@ -47,13 +48,21 @@ export function CustomizerSheet({
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
-  const openedWith = useRef(customizerStore.getState().config);
-  const setOpen = (next: boolean) => {
-    if (next) {
-      openedWith.current = customizerStore.getState().config;
-    } else if (customizerStore.getState().config !== openedWith.current) {
+  // Watches `open` itself: the QR card also opens the sheet from outside
+  // (the logo nudge, the "hard to scan" link).
+  const openedWith = useRef<CustomizerConfig | null>(null);
+  useEffect(() => {
+    const { config } = customizerStore.getState();
+    if (open) {
+      openedWith.current = config;
+      return;
+    }
+    if (openedWith.current && config !== openedWith.current) {
       track("qr_customizer_applied");
     }
+    openedWith.current = null;
+  }, [open]);
+  const setOpen = (next: boolean) => {
     if (!isControlled) {
       setInternalOpen(next);
     }

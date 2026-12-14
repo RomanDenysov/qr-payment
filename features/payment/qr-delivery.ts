@@ -7,7 +7,7 @@ import {
 import { pingStats } from "@/lib/stats-ping";
 import { draftStore } from "./draft-store";
 import type { PaymentFormData } from "./schema";
-import { paymentStore } from "./store";
+import { getPaymentFingerprint, paymentStore } from "./store";
 
 /** A QR as it was rendered: the payment and design it shows. */
 export interface RenderedQr {
@@ -67,6 +67,29 @@ function countFilledFields(payment: PaymentFormData): number {
   ].filter(Boolean).length;
 }
 
+const validDrafts = new Set<string>();
+
+/**
+ * The first time a draft reaches a working code: how many people get that
+ * far. A draft saved to history before (this visit or an earlier one) has
+ * been counted already.
+ */
+function recordValid(qr: RenderedQr): void {
+  const { draft } = draftStore.getState();
+  if (
+    !qr.draftId ||
+    validDrafts.has(qr.draftId) ||
+    (draft.id === qr.draftId && draft.savedFingerprint !== undefined)
+  ) {
+    return;
+  }
+  validDrafts.add(qr.draftId);
+  track("qr_valid", {
+    currency: qr.payment.currency ?? "EUR",
+    format: qr.payment.format,
+  });
+}
+
 /**
  * Saves the payment to history under the draft that produced it: the first
  * save creates an entry, later ones update it while the draft keeps changing.
@@ -80,7 +103,22 @@ export function saveDraftToHistory(
   const historyId = paymentStore
     .getState()
     .actions.saveToHistory(payment, ownedId);
-  actions.setHistoryId(draftId, historyId);
+  actions.setSaved(draftId, historyId, getPaymentFingerprint(payment));
+}
+
+/**
+ * The draft's QR stayed valid for a moment: count it, and keep the payment in
+ * history unless that payment is already saved or the user removed it.
+ */
+export function settleDraft(qr: RenderedQr): void {
+  const { draft } = draftStore.getState();
+  if (!qr.draftId || draft.id !== qr.draftId) {
+    return;
+  }
+  recordValid(qr);
+  if (draft.savedFingerprint !== getPaymentFingerprint(qr.payment)) {
+    saveDraftToHistory(qr.draftId, qr.payment);
+  }
 }
 
 const deliveredKeys = new Set<string>();
@@ -91,6 +129,7 @@ const deliveredKeys = new Set<string>();
  * counter), and the payment goes to history.
  */
 export function recordDelivery(action: DeliveryAction, qr: RenderedQr): void {
+  recordValid(qr);
   if (!deliveredKeys.has(qr.key)) {
     deliveredKeys.add(qr.key);
     track("qr_generated", {
@@ -106,18 +145,4 @@ export function recordDelivery(action: DeliveryAction, qr: RenderedQr): void {
   if (qr.draftId) {
     saveDraftToHistory(qr.draftId, qr.payment);
   }
-}
-
-const validDrafts = new Set<string>();
-
-/** A draft's QR stayed valid for a moment: once per draft, how many people reach a working code. */
-export function recordValid(qr: RenderedQr): void {
-  if (!qr.draftId || validDrafts.has(qr.draftId)) {
-    return;
-  }
-  validDrafts.add(qr.draftId);
-  track("qr_valid", {
-    currency: qr.payment.currency ?? "EUR",
-    format: qr.payment.format,
-  });
 }

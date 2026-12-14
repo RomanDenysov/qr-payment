@@ -1,7 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { renderCustomizerQR } from "@/features/customizer/renderer";
 import {
   useCustomizerConfig,
@@ -11,7 +17,7 @@ import type { DraftField } from "./draft";
 import { useDraft } from "./draft-store";
 import { EpcPayloadTooLargeError } from "./epc-encoder";
 import type { RenderedQr } from "./qr-delivery";
-import { qrKey, recordValid, saveDraftToHistory } from "./qr-delivery";
+import { qrKey, settleDraft } from "./qr-delivery";
 import { InvalidIBANError } from "./qr-generator";
 import { SpaydPayloadTooLargeError } from "./spayd-encoder";
 import { useDraftStatus } from "./use-draft-status";
@@ -109,21 +115,24 @@ export function useLiveQr(): LiveQrResult {
   // A drawing of an earlier payment may stay up while the next one renders,
   // but only within the same draft and while it stayed valid.
   const shown = rendered?.draftId === draft.id ? rendered : null;
-  const hasDrawing = shown !== null;
+  // Read when the payment changes, not a reason to draw again by itself.
+  const renderDelay = useEffectEvent(() =>
+    shown === null ? 0 : RENDER_DELAY_MS
+  );
+  // Keyed on the draft too: a new draft with the same payment (loaded twice)
+  // still needs a drawing of its own.
+  const draftId = draft.id;
   useEffect(() => {
     if (!key) {
       setRendered(null);
       return;
     }
-    const target = latest.current;
-    const timer = window.setTimeout(
-      () => {
-        draw(target);
-      },
-      hasDrawing ? RENDER_DELAY_MS : 0
-    );
+    const target = { ...latest.current, draftId };
+    const timer = window.setTimeout(() => {
+      draw(target);
+    }, renderDelay());
     return () => window.clearTimeout(timer);
-  }, [key, draw, hasDrawing]);
+  }, [key, draftId, draw]);
 
   const current = rendered && rendered.key === key ? rendered : null;
 
@@ -133,10 +142,7 @@ export function useLiveQr(): LiveQrResult {
     if (!current?.draftId) {
       return;
     }
-    const timer = window.setTimeout(() => {
-      recordValid(current);
-      saveDraftToHistory(current.draftId as string, current.payment);
-    }, SETTLE_MS);
+    const timer = window.setTimeout(() => settleDraft(current), SETTLE_MS);
     return () => window.clearTimeout(timer);
   }, [current]);
 

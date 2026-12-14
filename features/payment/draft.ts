@@ -12,6 +12,13 @@ export interface Draft {
   historyId?: string;
   /** New for every payment: after Clear, and when one is loaded from history or the reader. */
   id: string;
+  /**
+   * History fingerprint of the payment when it was last saved, or when the
+   * user removed it from history. While the payment still matches, the
+   * automatic save skips it: a reload does not move its entry to the top, and
+   * a payment deleted from history does not come back on its own.
+   */
+  savedFingerprint?: string;
 }
 
 export type DraftField = keyof PaymentFormData;

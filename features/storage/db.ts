@@ -15,6 +15,7 @@ export interface StoredDraft {
   historyId?: string;
   id: "current";
   payment: PaymentFormData | Omit<PaymentRecord, "qrDataUrl">;
+  savedFingerprint?: string;
 }
 
 /** A design with its logo moved out to `assets`, so templates that share a logo share one copy. */

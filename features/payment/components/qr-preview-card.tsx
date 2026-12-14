@@ -250,8 +250,13 @@ function QrActions({
           className="h-12 w-12"
           config={qr.config}
           filePrefix="qr-payment"
-          onExported={() => delivered("export", qr)}
+          onExported={(exported) => {
+            if (exported) {
+              delivered("export", exported);
+            }
+          }}
           payment={qr.payment}
+          resolve={freshQr}
           source="home"
         />
       </div>
@@ -338,7 +343,8 @@ export function QRPreviewCard() {
           ) : null}
         </CardTitle>
         <CardAction>
-          {qr ? (
+          {/* Stays mounted while open: an undo in the sheet can hide the QR for a moment. */}
+          {qr || sheetOpen ? (
             <CustomizerSheet onOpenChange={setSheetOpen} open={sheetOpen} />
           ) : null}
         </CardAction>

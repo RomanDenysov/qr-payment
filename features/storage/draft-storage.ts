@@ -8,6 +8,7 @@ export function toDraftRow(draft: Draft): StoredDraft {
     historyId: draft.historyId,
     id: "current",
     payment: draft.data,
+    savedFingerprint: draft.savedFingerprint,
   };
 }
 
@@ -30,9 +31,13 @@ export async function loadDraft(db: QrPlatbyDb): Promise<Draft | null> {
   }
   // An older row holds the generated payment, which is also in history and
   // not this draft's own entry.
+  if (!row.draftId) {
+    return { data: toPaymentData(row.payment), id: crypto.randomUUID() };
+  }
   return {
     data: toPaymentData(row.payment),
-    historyId: row.draftId ? row.historyId : undefined,
-    id: row.draftId ?? crypto.randomUUID(),
+    historyId: row.historyId,
+    id: row.draftId,
+    savedFingerprint: row.savedFingerprint,
   };
 }

@@ -34,8 +34,7 @@ interface Props {
 }
 
 interface Drawing {
-  config: CustomizerConfig;
-  payment: PaymentFormData;
+  key: string;
   url: string;
 }
 
@@ -98,7 +97,7 @@ export function StudioPreview({ config, draftId, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDrawing({ config: deferredConfig, payment: deferredPayment, url });
+        setDrawing({ key: qrKey(deferredPayment, deferredConfig), url });
         setError(null);
         setScan(nextScan);
       })
@@ -116,37 +115,44 @@ export function StudioPreview({ config, draftId, payment }: Props) {
     };
   }, [deferredConfig, deferredPayment]);
 
-  /** Counts the QR and saves the payment to history, unless it is the sample. */
-  const delivered = (action: DeliveryAction) => {
-    if (!drawing) {
+  /**
+   * Counts the payment and design as they are now and saves the payment to
+   * history, unless it is the sample.
+   */
+  const delivered = (action: DeliveryAction, url: string) => {
+    if (!(draftId && payment)) {
       return;
     }
     recordDelivery(action, {
-      config: drawing.config,
-      dataUrl: drawing.url,
+      config,
+      dataUrl: url,
       draftId,
-      key: qrKey(drawing.payment, drawing.config),
-      payment: drawing.payment,
+      key: qrKey(payment, config),
+      payment,
     });
   };
 
   const handleDownload = async () => {
-    if (!dataUrl) {
+    if (!payment) {
       return;
     }
     const size = config.downloadSize;
     const targetPx = DOWNLOAD_SIZE_PX[size];
     try {
-      const resized = await resizePngDataUrl(dataUrl, targetPx);
+      // The preview can lag a keystroke or still show the sample: download
+      // the payment and design as they are now.
+      const url =
+        drawing?.key === qrKey(payment, config)
+          ? drawing.url
+          : await renderCustomizerQR(payment, config);
+      const resized = await resizePngDataUrl(url, targetPx);
       const link = document.createElement("a");
       link.href = resized;
       link.download = `qr-studio-${targetPx}-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
-      if (draftId) {
-        delivered("download");
-      }
+      delivered("download", url);
       track("qr_downloaded", { size, source: "studio" });
       toast.success(t("downloaded"));
     } catch (err) {
@@ -164,7 +170,7 @@ export function StudioPreview({ config, draftId, payment }: Props) {
         </div>
         <Button
           className="h-10"
-          disabled={!dataUrl}
+          disabled={!(dataUrl && payment)}
           onClick={handleDownload}
           variant="ghost"
         >
@@ -176,7 +182,7 @@ export function StudioPreview({ config, draftId, payment }: Props) {
           config={config}
           disabled={!dataUrl}
           filePrefix="qr-studio"
-          onExported={draftId ? () => delivered("export") : undefined}
+          onExported={() => delivered("export", "")}
           payment={payment}
           source="studio"
         />

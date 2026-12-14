@@ -1,7 +1,7 @@
 {
   "qr_generation": {
     "qr_generated": {
-      "description": "A QR code left the page for the first time: downloaded, exported (SVG/PDF), copied, shared or sent as a link, from the home preview or /studio. Once per payment and design; the public counter is pinged at the same moment. Before December 2026 it fired on every press of the removed Generate button",
+      "description": "A QR code left the page for the first time: downloaded, exported (SVG/PDF), copied, shared or sent as a link, from the home preview or /studio. Once per payment and design within a page visit (a reload counts the same QR again); the public counter is pinged at the same moment. Before December 2026 it fired on every press of the removed Generate button",
       "properties": {
         "action": "download | export | copy | share | link",
         "format": "bysquare | epc | spayd",
@@ -13,7 +13,7 @@
       "source": "features/payment/qr-delivery.ts"
     },
     "qr_valid": {
-      "description": "The QR of a draft stayed valid for 2 s: how many people reach a working code. Once per draft (a new draft starts after Clear or when a payment is loaded)",
+      "description": "The QR of a draft stayed valid for 2 s, or left the page before that: how many people reach a working code. Once per draft, also across reloads (a new draft starts after Clear or when a payment is loaded)",
       "properties": {
         "format": "bysquare | epc | spayd",
         "currency": "EUR | CZK"
