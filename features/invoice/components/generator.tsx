@@ -15,7 +15,11 @@ import { Button } from "@/components/ui/button";
 import { PaymentFormCard } from "@/features/payment/components/payment-form-card";
 import { QRPreviewCard } from "@/features/payment/components/qr-preview-card";
 import type { DraftMode } from "@/features/payment/draft";
-import { useDraftActions, useDraftMode } from "@/features/payment/draft-store";
+import {
+  useDraftActions,
+  useDraftMode,
+  useDraftReady,
+} from "@/features/payment/draft-store";
 import { cn } from "@/lib/utils";
 
 interface InvoiceParts {
@@ -119,6 +123,13 @@ const TAB_ACTIVE = "border-link text-link";
 const TAB_IDLE =
   "text-muted-foreground border-transparent transition-colors duration-150 ease-out hover:text-foreground";
 
+interface TabClip {
+  /** Slide to it: only after a switch by the user, never for a resize or a restored draft. */
+  animate: boolean;
+  mode: DraftMode;
+  value: string;
+}
+
 /**
  * Where the active tab sits in the row, as a clip-path for the copy of the
  * row drawn in the active style. Null until measured: the server renders the
@@ -126,9 +137,10 @@ const TAB_IDLE =
  */
 function useActiveTabClip(
   row: RefObject<HTMLDivElement | null>,
-  mode: DraftMode
-): string | null {
-  const [clip, setClip] = useState<string | null>(null);
+  mode: DraftMode,
+  switched: boolean
+): TabClip | null {
+  const [clip, setClip] = useState<TabClip | null>(null);
   useLayoutEffect(() => {
     const element = row.current;
     if (!element) {
@@ -141,9 +153,20 @@ function useActiveTabClip(
       if (!active) {
         return;
       }
-      const left = active.offsetLeft;
-      const right = element.offsetWidth - left - active.offsetWidth;
-      setClip(`inset(0 ${right}px 0 ${left}px)`);
+      // Sub-pixel boxes: offsetLeft/offsetWidth round and cut the underline.
+      const box = element.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      const value = `inset(0 ${box.right - tab.right}px 0 ${tab.left - box.left}px)`;
+      setClip((previous) => {
+        if (previous?.value === value && previous.mode === mode) {
+          return previous;
+        }
+        return {
+          animate: switched && previous !== null && previous.mode !== mode,
+          mode,
+          value,
+        };
+      });
     };
     measure();
     // Web fonts and the window change the tabs' widths after the first measure.
@@ -153,7 +176,7 @@ function useActiveTabClip(
       observer.observe(tab);
     }
     return () => observer.disconnect();
-  }, [row, mode]);
+  }, [row, mode, switched]);
   return clip;
 }
 
@@ -163,7 +186,8 @@ function ModeSwitch() {
   const t = useTranslations("Invoice.modes");
   usePreloadWhenIdle();
   const row = useRef<HTMLDivElement>(null);
-  const clip = useActiveTabClip(row, mode);
+  const switched = useSwitched(mode);
+  const clip = useActiveTabClip(row, mode, switched);
   return (
     <fieldset aria-label={t("label")} className="m-0 border-0 p-0">
       <div className="relative -mb-px flex gap-6" ref={row}>
@@ -195,17 +219,26 @@ function ModeSwitch() {
         {clip === null ? null : (
           // The active style slides between the tabs as one piece: text colour
           // and underline move together, which separate colour transitions on
-          // each tab cannot do (Emil Kowalski's clip-path tabs).
+          // each tab cannot do (Emil Kowalski's clip-path tabs). The underline
+          // is one bar across the row, so it stays whole between the tabs.
           <div
-            aria-hidden
-            className="bg-background ease-in-out-strong pointer-events-none absolute inset-0 flex gap-6 transition-[clip-path] duration-[260ms]"
-            style={{ clipPath: clip }}
+            className={cn(
+              "bg-background pointer-events-none absolute inset-0 flex gap-6",
+              clip.animate &&
+                "ease-in-out-cubic transition-[clip-path] duration-[220ms]"
+            )}
+            inert
+            style={{ clipPath: clip.value }}
           >
             {MODES.map((value) => (
-              <span className={cn(TAB, TAB_ACTIVE)} key={value}>
+              <span
+                className={cn(TAB, "text-link border-transparent")}
+                key={value}
+              >
                 {t(value)}
               </span>
             ))}
+            <span className="bg-link absolute inset-x-0 bottom-0 h-0.5" />
           </div>
         )}
       </div>
@@ -214,14 +247,20 @@ function ModeSwitch() {
 }
 
 /**
- * True once the mode has changed since mount. Only then do new parts enter
- * with a short fade (`data-mode-enter` in globals.css): a page load shows
- * them at once, and what leaves goes at once.
+ * True once the user has changed the mode. Only then do new parts enter with
+ * a short rise (`data-mode-enter` in globals.css): a page load, also one that
+ * restores an invoice from IndexedDB, shows them at once, and what leaves
+ * goes at once. The baseline is the mode when the stored draft has arrived.
  */
 function useSwitched(mode: DraftMode): boolean {
-  const [initial] = useState(mode);
+  const ready = useDraftReady();
+  const [base, setBase] = useState<DraftMode | null>(ready ? mode : null);
   const [switched, setSwitched] = useState(false);
-  if (!switched && mode !== initial) {
+  if (base === null) {
+    if (ready) {
+      setBase(mode);
+    }
+  } else if (!switched && mode !== base) {
     setSwitched(true);
   }
   return switched;
@@ -232,18 +271,16 @@ function ModeEnter({
   children,
   delay,
   mode,
-  motion,
 }: {
   children: ReactNode;
   delay: number;
   mode: DraftMode;
-  motion: "fade" | "rise";
 }) {
   const switched = useSwitched(mode);
   return (
     <div
       className="contents"
-      data-mode-enter={switched ? motion : undefined}
+      data-mode-enter={switched || undefined}
       key={mode}
       style={{ "--mode-enter-delay": `${delay}ms` } as CSSProperties}
     >
@@ -262,8 +299,7 @@ export function GeneratorHeading() {
   const t = useTranslations("PaymentForm");
   const tInvoice = useTranslations("Invoice");
   const invoice = mode === "invoice";
-  const switched = useSwitched(mode);
-  const enter = switched ? "text" : undefined;
+  const enter = useSwitched(mode) || undefined;
   return (
     <div className="flex flex-col gap-4">
       <h1
@@ -329,18 +365,18 @@ function PanelForMode({ invoice }: { invoice: boolean }) {
 export function GeneratorForm() {
   const mode = useDraftMode();
   return (
-    <ModeEnter delay={0} mode={mode} motion="rise">
+    <ModeEnter delay={0} mode={mode}>
       <FormForMode invoice={mode === "invoice"} />
     </ModeEnter>
   );
 }
 
-// Opacity only: a transform on the panel would hold the phone's fixed bar
-// while it plays, and the QR inside must not move (it follows typing).
+// The phone's fixed bar is portaled out of the panel, so the panel's rise
+// neither fades it nor moves it.
 export function GeneratorPanel() {
   const mode = useDraftMode();
   return (
-    <ModeEnter delay={40} mode={mode} motion="fade">
+    <ModeEnter delay={40} mode={mode}>
       <PanelForMode invoice={mode === "invoice"} />
     </ModeEnter>
   );

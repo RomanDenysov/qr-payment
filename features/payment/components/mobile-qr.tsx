@@ -300,12 +300,16 @@ export function MobileQr({
             slot
           )
         : null}
-      <section
-        aria-label={t("label")}
-        className="bg-card fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
-      >
-        {bar ?? <Bar actions={actions} onDesign={onDesign} state={state} />}
-      </section>
+      {/* In body, not in the panel: an animated panel (opacity, transform) would fade or hold a fixed child. */}
+      {createPortal(
+        <section
+          aria-label={t("label")}
+          className="bg-card fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
+          {bar ?? <Bar actions={actions} onDesign={onDesign} state={state} />}
+        </section>,
+        document.body
+      )}
     </>
   );
 }
