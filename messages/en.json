@@ -817,7 +817,7 @@
   "Okfaktura": {
     "hint": {
       "title": "Need an invoice with this QR code?",
-      "text": "okfaktura issues PDF invoices with PAY by square. Free for up to 5 clients."
+      "text": "okfaktura issues PDF invoices with PAY by square."
     },
     "banner": {
       "eyebrow": "From the maker of QR Platby",
@@ -826,7 +826,7 @@
       "questions": {
         "contractors": {
           "question": "Need an invoice with a QR code?",
-          "answer": "okfaktura issues PDF invoices with PAY by square. Free for up to 5 of your own clients."
+          "answer": "okfaktura issues PDF invoices with PAY by square."
         },
         "agencies": {
           "question": "Do contractors invoice you every month?",
