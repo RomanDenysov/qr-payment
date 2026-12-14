@@ -21,20 +21,26 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function Page({ params }: Props) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "Metadata" });
+  const t = await getTranslations({ locale, namespace: "PaymentForm" });
+  const tm = await getTranslations({ locale, namespace: "Metadata" });
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
+    <div className="flex-1 pt-8">
       <HomeJsonLd />
-      <h1 className="font-pixel text-foreground text-2xl font-bold tracking-wide sm:text-3xl">
-        {t("homeH1")}
-      </h1>
-      <p className="text-muted-foreground">{t("homeDescription")}</p>
       <section
-        className="mt-8 grid scroll-mt-20 gap-8 *:rounded-none md:grid-cols-2"
+        aria-label={tm("homeH1")}
+        className="grid scroll-mt-20 gap-10 lg:grid-cols-[minmax(0,600px)_400px] lg:justify-between lg:gap-14"
         id="generator"
       >
-        <PaymentFormCard />
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="border-b pb-3">
+            <h1 className="text-[28px] leading-9 font-semibold">
+              {t("heading")}
+            </h1>
+          </div>
+          <p className="text-muted-foreground max-w-sm">{t("intro")}</p>
+          <PaymentFormCard />
+        </div>
         <QRPreviewCard />
       </section>
       <UsageStats />

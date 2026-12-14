@@ -3,32 +3,27 @@
 import {
   IconAlertTriangle,
   IconArrowRight,
+  IconCheck,
   IconCopy,
   IconDownload,
   IconShare,
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
+import { friendlyFormatIBAN } from "ibantools";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ExportFormatMenu } from "@/features/customizer/components/export-format-menu";
+import { PresetButtons } from "@/features/customizer/components/preset-buttons";
 import { useCustomizerConfig } from "@/features/customizer/store";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
 import { useGuardrails } from "@/features/customizer/use-guardrails";
 import { OkfakturaQrHint } from "@/features/promo/components/okfaktura-qr-hint";
-import { formatAmount, maskIban } from "@/lib/utils";
+import { Link } from "@/i18n/navigation";
+import { detectBank } from "@/lib/iban-bank";
 import type { DeliveryAction, RenderedQr } from "../qr-delivery";
 import { recordDelivery } from "../qr-delivery";
 import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
@@ -50,50 +45,39 @@ const CustomizerSheet = dynamic(
   { loading: () => null }
 );
 
-function FormatBadges({ payment }: { payment: PaymentFormData }) {
-  const format = payment.format ?? "bysquare";
-
-  if (format === "epc") {
-    return payment.bic ? (
-      <Badge variant="secondary">BIC: {payment.bic}</Badge>
-    ) : null;
-  }
-
-  return (
-    <>
-      {payment.variableSymbol ? (
-        <Badge variant="secondary">VS: {payment.variableSymbol}</Badge>
-      ) : null}
-      {payment.specificSymbol ? (
-        <Badge variant="secondary">SS: {payment.specificSymbol}</Badge>
-      ) : null}
-      {payment.constantSymbol ? (
-        <Badge variant="secondary">KS: {payment.constantSymbol}</Badge>
-      ) : null}
-    </>
-  );
-}
-
-function PaymentDetails({
-  paymentDetails,
-}: {
-  paymentDetails: PaymentFormData;
-}) {
-  const format = paymentDetails.format ?? "bysquare";
+/** What the code pays, in the words a payer checks: amount, recipient, account, references. */
+function PaymentSummary({ payment }: { payment: PaymentFormData }) {
+  const locale = useLocale();
+  const bank = detectBank(payment.iban);
+  const references =
+    payment.format === "epc"
+      ? [payment.bic ? `BIC ${payment.bic}` : null]
+      : [
+          payment.variableSymbol ? `VS ${payment.variableSymbol}` : null,
+          payment.specificSymbol ? `SS ${payment.specificSymbol}` : null,
+          payment.constantSymbol ? `KS ${payment.constantSymbol}` : null,
+        ];
+  const details = [...references, bank?.name ?? null].filter(Boolean);
 
   return (
-    <div className="flex flex-wrap justify-center gap-1">
-      {format === "epc" && <Badge variant="outline">EPC</Badge>}
-      <Badge variant="secondary">{maskIban(paymentDetails.iban)}</Badge>
-      {paymentDetails.amount ? (
-        <Badge variant="secondary">
-          {formatAmount(
-            paymentDetails.amount,
-            paymentDetails.currency ?? "EUR"
-          )}
-        </Badge>
+    <div className="flex flex-col gap-1">
+      {payment.amount ? (
+        <p className="text-[28px] leading-9 font-semibold tabular-nums">
+          {new Intl.NumberFormat(locale, {
+            currency: payment.currency ?? "EUR",
+            style: "currency",
+          }).format(payment.amount)}
+        </p>
       ) : null}
-      <FormatBadges payment={paymentDetails} />
+      {payment.recipientName ? (
+        <p className="text-base">{payment.recipientName}</p>
+      ) : null}
+      <p className="font-mono text-sm">
+        {friendlyFormatIBAN(payment.iban) ?? payment.iban}
+      </p>
+      {details.length > 0 ? (
+        <p className="text-muted-foreground text-sm">{details.join(" · ")}</p>
+      ) : null}
     </div>
   );
 }
@@ -235,19 +219,18 @@ function QrActions({
   };
 
   return (
-    <CardFooter className="divide-border mt-auto grid grid-cols-2 divide-x p-0 sm:flex">
-      <div className="divide-border col-span-2 flex divide-x sm:col-span-1 sm:flex-1">
+    <div className="flex flex-col gap-2">
+      <div className="flex">
         <Button
-          className="h-12 flex-1"
+          className="h-10 flex-1"
           isPending={downloadPending}
           onClick={handleDownload}
-          variant="ghost"
         >
           {downloadPending ? null : <IconDownload />}
-          {t("download")}
+          {t("downloadPng")}
         </Button>
         <ExportFormatMenu
-          className="h-12 w-12"
+          className="border-l-primary-foreground/20 h-10 w-10"
           config={qr.config}
           filePrefix="qr-payment"
           onExported={(exported) => {
@@ -258,32 +241,36 @@ function QrActions({
           payment={qr.payment}
           resolve={freshQr}
           source="home"
+          variant="default"
         />
       </div>
-      <ShareLinkDialog
-        onCopied={() => delivered("link", qr)}
-        payment={qr.payment}
-        qrDataUrl={qr.dataUrl}
-      />
-      <Button
-        className="h-12 sm:flex-1"
-        isPending={sharePending}
-        onClick={handleShare}
-        variant="ghost"
-      >
-        {sharePending ? null : <IconShare />}
-        {t("share")}
-      </Button>
-      <Button
-        className="h-12 sm:flex-1"
-        isPending={copyPending}
-        onClick={handleCopy}
-        variant="ghost"
-      >
-        {copyPending ? null : <IconCopy />}
-        {t("copy")}
-      </Button>
-    </CardFooter>
+      <div className="grid grid-cols-3 gap-2">
+        <Button
+          className="h-10"
+          isPending={copyPending}
+          onClick={handleCopy}
+          variant="outline"
+        >
+          {copyPending ? null : <IconCopy />}
+          {t("copy")}
+        </Button>
+        <Button
+          className="h-10"
+          isPending={sharePending}
+          onClick={handleShare}
+          variant="outline"
+        >
+          {sharePending ? null : <IconShare />}
+          {t("share")}
+        </Button>
+        <ShareLinkDialog
+          onCopied={() => delivered("link", qr)}
+          payment={qr.payment}
+          qrDataUrl={qr.dataUrl}
+          triggerClassName="h-10"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -327,47 +314,29 @@ export function QRPreviewCard() {
   };
 
   return (
-    <Card className="py-0">
-      <CardHeader className="h-10 gap-0 border-b px-0">
-        <CardTitle className="flex h-full grow items-center gap-2 border-r px-4 py-2">
-          <span>{t("title")}</span>
-          {nudgeVisible ? (
-            <button
-              className="motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 border-border bg-background text-foreground hover:bg-accent focus-visible:ring-ring motion-safe:animate-in ml-auto flex h-6 items-center gap-1 border px-2 text-xs font-normal focus-visible:ring-2 focus-visible:outline-none"
-              onClick={handleNudgeOpen}
-              type="button"
-            >
-              {tBranding("nudgeAddLogo")}
-              <IconArrowRight className="size-3.5" />
-            </button>
-          ) : null}
-        </CardTitle>
-        <CardAction>
-          {/* Stays mounted while open: an undo in the sheet can hide the QR for a moment. */}
-          {qr || sheetOpen ? (
-            <CustomizerSheet onOpenChange={setSheetOpen} open={sheetOpen} />
-          ) : null}
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex h-full grow flex-col items-center justify-center py-0 pb-0">
+    <aside
+      aria-label={t("panelLabel")}
+      className="flex flex-col gap-4 self-start lg:sticky lg:top-20"
+    >
+      <div className="bg-card flex flex-col gap-4 border p-6">
         {qr ? (
           <>
             <div
-              className="motion-safe:animate-qr-reveal mb-4 w-full grow"
+              className="motion-safe:animate-qr-reveal mx-auto w-full max-w-72"
               key={reveal.count}
             >
               <Image
                 alt={t("imageAlt")}
                 className="w-full rounded-none"
-                height={384}
+                height={288}
                 src={qr.dataUrl}
-                width={384}
+                width={288}
               />
             </div>
-            <PaymentDetails paymentDetails={qr.payment} />
+            <PaymentSummary payment={qr.payment} />
             {designAtRisk ? (
               <button
-                className="text-destructive mt-2 inline-flex items-center gap-1 text-xs underline-offset-2 hover:underline"
+                className="text-destructive inline-flex items-center gap-1 self-start text-xs underline-offset-2 hover:underline"
                 onClick={() => setSheetOpen(true)}
                 type="button"
               >
@@ -375,24 +344,69 @@ export function QRPreviewCard() {
                 {t("designAtRisk")}
               </button>
             ) : (
-              <p className="text-muted-foreground mt-2 text-center text-xs">
-                {t("liveHint")}
+              <p className="text-success flex items-center gap-1 text-xs">
+                <IconCheck aria-hidden className="size-3.5" />
+                {t("validHint")}
               </p>
             )}
           </>
         ) : null}
         {state.status === "valid" && !qr ? (
-          <div aria-hidden className="bg-muted mb-4 aspect-square w-full" />
+          <div
+            aria-hidden
+            className="bg-muted mx-auto aspect-square w-full max-w-72"
+          />
         ) : null}
-        {state.status === "valid" ? null : <QrPlaceholder state={state} />}
-      </CardContent>
+        {state.status === "valid" ? null : (
+          <div className="flex aspect-square w-full items-center">
+            <QrPlaceholder state={state} />
+          </div>
+        )}
+      </div>
       {qr ? <QrActions ensure={ensure} qr={qr} /> : null}
+      <section
+        aria-labelledby="design-title"
+        className="flex flex-col gap-3 border-t pt-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-medium" id="design-title">
+            {t("design")}
+          </h2>
+          <Link
+            className="text-link hover:text-foreground text-sm underline underline-offset-2"
+            href="/studio"
+          >
+            {t("advancedStudio")}
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <PresetButtons compact source="home" />
+          {/* Stays mounted while open: an undo in the sheet can hide the QR for a moment. */}
+          {qr || sheetOpen ? (
+            <CustomizerSheet
+              onOpenChange={setSheetOpen}
+              open={sheetOpen}
+              triggerClassName="h-10"
+            />
+          ) : null}
+          {nudgeVisible ? (
+            <button
+              className="motion-safe:fade-in-0 motion-safe:animate-in border-input text-foreground hover:bg-accent flex h-10 items-center gap-1 border px-3 text-sm"
+              onClick={handleNudgeOpen}
+              type="button"
+            >
+              {tBranding("nudgeAddLogo")}
+              <IconArrowRight className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+      </section>
       {qr && locale === "sk" && qr.payment.format === "bysquare" ? (
         <OkfakturaQrHint page="contractors" />
       ) : null}
       {qr && locale === "cs" && qr.payment.format === "spayd" ? (
         <OkfakturaQrHint page="czech" />
       ) : null}
-    </Card>
+    </aside>
   );
 }

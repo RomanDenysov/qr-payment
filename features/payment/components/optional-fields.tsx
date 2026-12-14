@@ -1,6 +1,9 @@
 "use client";
 
+import { IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
@@ -25,6 +28,39 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 function errorList(message: string | undefined) {
   return message ? [{ message }] : undefined;
+}
+
+/** An opted-in field with the button that takes it out of the form again. */
+function Removable({
+  children,
+  inline = false,
+  label,
+  onRemove,
+}: {
+  children: ReactNode;
+  /** The control sits on the first line (a checkbox), not under a label. */
+  inline?: boolean;
+  label: string;
+  onRemove: () => void;
+}) {
+  const t = useTranslations("PaymentForm");
+  return (
+    <div
+      className={inline ? "flex items-center gap-2" : "flex items-start gap-2"}
+    >
+      <div className="min-w-0 grow">{children}</div>
+      <Button
+        aria-label={t("removeField", { field: label })}
+        className={inline ? "size-10" : "mt-7 size-10"}
+        onClick={onRemove}
+        size="icon"
+        type="button"
+        variant="outline"
+      >
+        <IconX />
+      </Button>
+    </div>
+  );
 }
 
 interface FieldBinding {
@@ -154,9 +190,10 @@ interface OptionalFieldsProps extends FieldBinding {
   isStandingOrder?: boolean;
   keys: OptionalFieldKey[];
   onChangeMany: (fields: Partial<PaymentFormData>) => void;
+  onRemove: (key: OptionalFieldKey) => void;
 }
 
-/** Renders the opted-in optional fields of the current format. */
+/** Renders the opted-in optional fields of the current format, each with a remove button. */
 export function OptionalFields({
   errors,
   keys,
@@ -164,6 +201,7 @@ export function OptionalFields({
   onBlur,
   onChange,
   onChangeMany,
+  onRemove,
   values,
 }: OptionalFieldsProps) {
   const t = useTranslations("PaymentForm");
@@ -173,34 +211,54 @@ export function OptionalFields({
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="flex flex-col gap-6">
       {keys.map((key) => {
         const config = OPTIONAL_FIELDS[key];
         const id = `opt-${key}`;
+        const label = t(config.labelKey);
+        const remove = () => onRemove(key);
 
         if (config.inputType === "standingOrder") {
           return (
-            <StandingOrderFields
-              errors={errors}
-              key={key}
-              onBlur={onBlur}
-              onChange={onChange}
-              onChangeMany={onChangeMany}
-              values={values}
-            />
+            <fieldset className="flex flex-col gap-4" key={key}>
+              <div className="flex items-center justify-between gap-2">
+                <legend className="text-sm font-medium">{label}</legend>
+                <Button
+                  aria-label={t("removeField", { field: label })}
+                  className="size-10"
+                  onClick={remove}
+                  size="icon"
+                  type="button"
+                  variant="outline"
+                >
+                  <IconX />
+                </Button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <StandingOrderFields
+                  errors={errors}
+                  onBlur={onBlur}
+                  onChange={onChange}
+                  onChangeMany={onChangeMany}
+                  values={values}
+                />
+              </div>
+            </fieldset>
           );
         }
 
         if (config.inputType === "checkbox") {
           return (
-            <Field className="sm:col-span-2" key={key} orientation="horizontal">
-              <Checkbox
-                checked={values[key] === true}
-                id={id}
-                onCheckedChange={(checked) => onChange(key, checked === true)}
-              />
-              <FieldLabel htmlFor={id}>{t(config.labelKey)}</FieldLabel>
-            </Field>
+            <Removable inline key={key} label={label} onRemove={remove}>
+              <Field orientation="horizontal">
+                <Checkbox
+                  checked={values[key] === true}
+                  id={id}
+                  onCheckedChange={(checked) => onChange(key, checked === true)}
+                />
+                <FieldLabel htmlFor={id}>{label}</FieldLabel>
+              </Field>
+            </Removable>
           );
         }
 
@@ -210,26 +268,28 @@ export function OptionalFields({
             ? "firstPaymentDate"
             : config.labelKey;
         return (
-          <Field key={key}>
-            <FieldLabel htmlFor={id}>{t(labelKey)}</FieldLabel>
-            <FieldContent>
-              <Input
-                aria-invalid={Boolean(error) || undefined}
-                id={id}
-                inputMode={config.inputMode}
-                maxLength={config.maxLength}
-                name={key}
-                onBlur={() => onBlur(key)}
-                onChange={(event) => onChange(key, event.target.value)}
-                placeholder={
-                  config.placeholderKey ? t(config.placeholderKey) : undefined
-                }
-                type={config.inputType}
-                value={String(values[key] ?? "")}
-              />
-              <FieldError errors={errorList(error)} />
-            </FieldContent>
-          </Field>
+          <Removable key={key} label={label} onRemove={remove}>
+            <Field>
+              <FieldLabel htmlFor={id}>{t(labelKey)}</FieldLabel>
+              <FieldContent>
+                <Input
+                  aria-invalid={Boolean(error) || undefined}
+                  id={id}
+                  inputMode={config.inputMode}
+                  maxLength={config.maxLength}
+                  name={key}
+                  onBlur={() => onBlur(key)}
+                  onChange={(event) => onChange(key, event.target.value)}
+                  placeholder={
+                    config.placeholderKey ? t(config.placeholderKey) : undefined
+                  }
+                  type={config.inputType}
+                  value={String(values[key] ?? "")}
+                />
+                <FieldError errors={errorList(error)} />
+              </FieldContent>
+            </Field>
+          </Removable>
         );
       })}
     </div>

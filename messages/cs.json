@@ -151,7 +151,31 @@
       "epc": "Evropský SEPA standard",
       "spayd": "Standard českých bank (SPAYD)"
     },
-    "draftHint": "Koncept se ukládá průběžně. Ctrl+Z vrátí změnu."
+    "draftHint": "Koncept se ukládá průběžně. Ctrl+Z vrátí změnu.",
+    "heading": "QR kód pro platbu",
+    "intro": "Vyplňte údaje a QR kód se vytvoří sám. Bankovní aplikace ho přečte jako příkaz k úhradě.",
+    "ibanOrAccount": "IBAN nebo číslo účtu",
+    "optional": "nepovinné",
+    "specificSymbol": "Specifický symbol",
+    "constantSymbol": "Konstantní symbol",
+    "variableSymbol": "Variabilní symbol",
+    "message": "Zpráva pro příjemce",
+    "moreFields": "Další údaje",
+    "removeField": "Odebrat pole {field}",
+    "clearForm": "Vymazat formulář",
+    "format": {
+      "label": "Formát:",
+      "change": "Změnit",
+      "group": "Formát QR platby",
+      "fromIban": "(podle IBAN {country})",
+      "chosen": "(změněno ručně)",
+      "sub": {
+        "bysquare": "Slovensko",
+        "spayd": "Česko",
+        "epc": "SEPA, celá EU"
+      }
+    },
+    "constantSymbolPlaceholder": "např. 0308"
   },
   "Undo": {
     "undo": "Zpět",
@@ -221,7 +245,13 @@
     "hiddenInvalid": "QR kód jsme skryli, aby se nedal naskenovat se špatnými údaji.",
     "liveHint": "QR kód se aktualizuje při psaní.",
     "payloadTooLarge": "Údaje se do QR kódu nevejdou. Zkraťte zprávu pro příjemce.",
-    "designAtRisk": "Design může ztížit skenování. Upravit"
+    "designAtRisk": "Design může ztížit skenování. Upravit",
+    "downloadPng": "Stáhnout PNG",
+    "panelLabel": "Platební QR kód",
+    "validHint": "QR je platný a aktualizuje se při psaní.",
+    "design": "Design",
+    "designEdit": "Upravit",
+    "advancedStudio": "Pokročilé ve Studiu"
   },
   "History": {
     "title": "Historie",

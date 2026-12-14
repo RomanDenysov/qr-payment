@@ -31,6 +31,7 @@ import { TemplateSelector } from "./template-selector";
 interface CustomizerSheetProps {
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
+  triggerClassName?: string;
 }
 
 const FOOTER_BUTTON_CLASS =
@@ -44,6 +45,7 @@ const FOOTER_BUTTON_CLASS =
 export function CustomizerSheet({
   open: controlledOpen,
   onOpenChange,
+  triggerClassName,
 }: CustomizerSheetProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
@@ -86,7 +88,11 @@ export function CustomizerSheet({
 
   return (
     <Sheet onOpenChange={setOpen} open={open}>
-      <SheetTrigger render={<Button className="h-10" variant="ghost" />}>
+      <SheetTrigger
+        render={
+          <Button className={triggerClassName ?? "h-10"} variant="outline" />
+        }
+      >
         <IconPalette />
         {t("edit")}
       </SheetTrigger>

@@ -6,6 +6,8 @@ import type { PaymentFormat } from "./format";
  * field on PaymentFormData and is consumed by buildQrPayload / the encoders.
  */
 export type OptionalFieldKey =
+  | "specificSymbol"
+  | "constantSymbol"
   | "paymentDueDate"
   | "invoiceId"
   | "bic"
@@ -28,6 +30,21 @@ export interface OptionalFieldConfig {
 }
 
 export const OPTIONAL_FIELDS: Record<OptionalFieldKey, OptionalFieldConfig> = {
+  specificSymbol: {
+    key: "specificSymbol",
+    labelKey: "specificSymbol",
+    inputType: "text",
+    inputMode: "numeric",
+    maxLength: 10,
+  },
+  constantSymbol: {
+    key: "constantSymbol",
+    labelKey: "constantSymbol",
+    placeholderKey: "constantSymbolPlaceholder",
+    inputType: "text",
+    inputMode: "numeric",
+    maxLength: 4,
+  },
   paymentDueDate: {
     key: "paymentDueDate",
     labelKey: "dueDate",
@@ -78,7 +95,21 @@ export const OPTIONAL_FIELDS_BY_FORMAT: Record<
   PaymentFormat,
   OptionalFieldKey[]
 > = {
-  bysquare: ["paymentDueDate", "invoiceId", "bic", "periodicity"],
-  spayd: ["paymentDueDate", "bic", "spaydReference", "instantPayment"],
+  bysquare: [
+    "specificSymbol",
+    "constantSymbol",
+    "paymentDueDate",
+    "invoiceId",
+    "bic",
+    "periodicity",
+  ],
+  spayd: [
+    "specificSymbol",
+    "constantSymbol",
+    "paymentDueDate",
+    "bic",
+    "spaydReference",
+    "instantPayment",
+  ],
   epc: ["purposeCode"],
 };

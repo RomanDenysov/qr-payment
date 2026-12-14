@@ -151,7 +151,31 @@
       "epc": "European SEPA standard",
       "spayd": "Czech banking standard (SPAYD)"
     },
-    "draftHint": "Your draft is saved as you type. Ctrl+Z undoes a change."
+    "draftHint": "Your draft is saved as you type. Ctrl+Z undoes a change.",
+    "heading": "Payment QR code",
+    "intro": "Fill in the details and the QR code appears by itself. A banking app reads it as a payment order.",
+    "ibanOrAccount": "IBAN or account number",
+    "optional": "optional",
+    "specificSymbol": "Specific symbol",
+    "constantSymbol": "Constant symbol",
+    "variableSymbol": "Variable symbol",
+    "message": "Message for the recipient",
+    "moreFields": "More details",
+    "removeField": "Remove the {field} field",
+    "clearForm": "Clear form",
+    "format": {
+      "label": "Format:",
+      "change": "Change",
+      "group": "QR payment format",
+      "fromIban": "(from the {country} IBAN)",
+      "chosen": "(changed by you)",
+      "sub": {
+        "bysquare": "Slovakia",
+        "spayd": "Czechia",
+        "epc": "SEPA, whole EU"
+      }
+    },
+    "constantSymbolPlaceholder": "e.g. 0308"
   },
   "Undo": {
     "undo": "Undo",
@@ -221,7 +245,13 @@
     "hiddenInvalid": "We hid the QR code so it cannot be scanned with wrong details.",
     "liveHint": "The QR code updates as you type.",
     "payloadTooLarge": "The details do not fit in a QR code. Shorten the message for the payee.",
-    "designAtRisk": "This design may be hard to scan. Edit"
+    "designAtRisk": "This design may be hard to scan. Edit",
+    "downloadPng": "Download PNG",
+    "panelLabel": "Payment QR code",
+    "validHint": "The QR is valid and updates as you type.",
+    "design": "Design",
+    "designEdit": "Edit",
+    "advancedStudio": "Advanced in the Studio"
   },
   "History": {
     "title": "History",

@@ -5,6 +5,7 @@ import type { QrPlatbyDb, StoredDraft } from "./db";
 export function toDraftRow(draft: Draft): StoredDraft {
   return {
     draftId: draft.id,
+    formatChosen: draft.formatChosen,
     historyId: draft.historyId,
     id: "current",
     payment: draft.data,
@@ -37,6 +38,7 @@ export async function loadDraft(db: QrPlatbyDb): Promise<Draft | null> {
   }
   return {
     data: toPaymentData(row.payment),
+    formatChosen: row.formatChosen,
     historyId: row.historyId,
     id: row.draftId,
     reachedValid: row.reachedValid,

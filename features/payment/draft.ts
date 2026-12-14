@@ -1,9 +1,15 @@
+import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import type { PaymentFormat } from "./format";
 import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
 
 /** The payment being edited. The form, the QR preview and the studio all read this one object. */
 export interface Draft {
   data: PaymentFormData;
+  /**
+   * The user picked the format. Until then it follows the IBAN's country:
+   * PAY by square for SK, SPAYD for CZ, EPC QR elsewhere.
+   */
+  formatChosen?: boolean;
   /**
    * The history entry this draft created and keeps up to date. Unset until
    * the draft is saved, and when it matched an entry it did not create, so
@@ -24,6 +30,19 @@ export interface Draft {
 }
 
 export type DraftField = keyof PaymentFormData;
+
+/** The format a payer in the IBAN's country most likely scans. Null while the IBAN is not valid. */
+export function formatForIban(iban: string): PaymentFormat | null {
+  const electronic = electronicFormatIBAN(iban);
+  if (!(electronic && isValidIBAN(electronic))) {
+    return null;
+  }
+  const country = electronic.slice(0, 2);
+  if (country === "SK") {
+    return "bysquare";
+  }
+  return country === "CZ" ? "spayd" : "epc";
+}
 
 export const EMPTY_PAYMENT: PaymentFormData = {
   format: "bysquare",

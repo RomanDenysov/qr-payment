@@ -33,9 +33,15 @@ interface Props {
   onCopied?: () => void;
   payment: PaymentFormData;
   qrDataUrl?: string;
+  triggerClassName?: string;
 }
 
-export function ShareLinkDialog({ onCopied, payment, qrDataUrl }: Props) {
+export function ShareLinkDialog({
+  onCopied,
+  payment,
+  qrDataUrl,
+  triggerClassName,
+}: Props) {
   const { copied, trigger } = useCopyState();
   const customizer = useCustomizerConfig();
   const locale = useLocale();
@@ -77,7 +83,7 @@ export function ShareLinkDialog({ onCopied, payment, qrDataUrl }: Props) {
   return (
     <Dialog>
       <DialogTrigger
-        render={<Button className="col-span-2 h-12 sm:col-span-1 sm:flex-1" />}
+        render={<Button className={triggerClassName} variant="outline" />}
       >
         <IconLink />
         {t("trigger")}

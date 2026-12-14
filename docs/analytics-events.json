@@ -171,10 +171,10 @@
       "source": "features/customizer/components/dot-style-selector.tsx"
     },
     "customizer_preset_applied": {
-      "description": "User applied a starter preset (Classic / Bold / Sunset / Framed) from the home sheet or studio",
+      "description": "User applied a starter preset (Classic / Bold / Sunset / Framed) from the swatches under the home QR, the home sheet or studio",
       "properties": {
         "preset": "classic | bold | sunset | framed",
-        "source": "sheet | studio"
+        "source": "home | sheet | studio"
       },
       "source": "features/customizer/components/preset-buttons.tsx"
     },

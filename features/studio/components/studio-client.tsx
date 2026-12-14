@@ -55,7 +55,7 @@ export function StudioClient() {
   const config = useCustomizerConfig();
   const { reset } = useCustomizerActions();
   const draft = useDraft();
-  const { setFields, setFormat } = useDraftActions();
+  const { chooseFormat, setFields, setIban } = useDraftActions();
   const { payment: draftPayment } = useDraftStatus();
   const { canRedo, canUndo, redo, undo } = useUndo();
   const t = useTranslations("Studio");
@@ -75,7 +75,11 @@ export function StudioClient() {
   };
   const handlePaymentChange = (next: StudioPaymentState) => {
     if (next.format !== payment.format) {
-      setFormat(next.format);
+      chooseFormat(next.format);
+      return;
+    }
+    if (next.iban !== payment.iban) {
+      setIban(next.iban);
       return;
     }
     setFields({
