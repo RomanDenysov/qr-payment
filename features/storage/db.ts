@@ -1,7 +1,7 @@
 import type { DexieOptions, EntityTable } from "dexie";
 import Dexie from "dexie";
 import type { CustomizerConfig } from "@/features/customizer/types";
-import type { PaymentRecord } from "@/features/payment/schema";
+import type { PaymentFormData, PaymentRecord } from "@/features/payment/schema";
 
 /** A history entry. The QR image is never stored: it is rendered from the payment and the current design. */
 export type StoredPayment = Omit<PaymentRecord, "qrDataUrl"> & {
@@ -9,11 +9,14 @@ export type StoredPayment = Omit<PaymentRecord, "qrDataUrl"> & {
   position: number;
 };
 
-export interface PaymentDraft {
-  /** Whether the payment on screen had a QR, so a reload renders it again. */
-  hadQr: boolean;
+/** The payment being edited. A row written before the draft store (December 2026) has only `payment`, a history record. */
+export interface StoredDraft {
+  draftId?: string;
+  historyId?: string;
   id: "current";
-  payment: Omit<PaymentRecord, "qrDataUrl">;
+  payment: PaymentFormData | Omit<PaymentRecord, "qrDataUrl">;
+  reachedValid?: boolean;
+  savedFingerprint?: string;
 }
 
 /** A design with its logo moved out to `assets`, so templates that share a logo share one copy. */
@@ -48,7 +51,7 @@ export interface MetaEntry {
 
 export class QrPlatbyDb extends Dexie {
   payments!: EntityTable<StoredPayment, "id">;
-  drafts!: EntityTable<PaymentDraft, "id">;
+  drafts!: EntityTable<StoredDraft, "id">;
   designs!: EntityTable<StoredDesign, "id">;
   assets!: EntityTable<StoredAsset, "id">;
   meta!: EntityTable<MetaEntry, "key">;

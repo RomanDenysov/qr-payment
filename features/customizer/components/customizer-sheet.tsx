@@ -2,13 +2,15 @@
 
 import {
   IconAlertTriangle,
+  IconArrowBackUp,
+  IconArrowForwardUp,
   IconArrowRight,
   IconPalette,
   IconRefresh,
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -18,15 +20,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useUndo } from "@/features/payment/undo";
 import { Link } from "@/i18n/navigation";
-import { useCustomizerActions } from "../store";
-import { useGuardrails } from "../use-guardrails";
+import { customizerStore, useCustomizerActions } from "../store";
+import type { CustomizerConfig } from "../types";
 import { CustomizerControls } from "./customizer-controls";
 import { PresetButtons } from "./preset-buttons";
 import { TemplateSelector } from "./template-selector";
 
 interface CustomizerSheetProps {
-  onApply: () => void;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
 }
@@ -34,14 +36,43 @@ interface CustomizerSheetProps {
 const FOOTER_BUTTON_CLASS =
   "h-12 flex-1 sm:px-4 sm:text-sm sm:[&_svg:not([class*='size-'])]:size-4";
 
+/**
+ * The design applies to the QR preview as it changes, so closing the sheet in
+ * any way keeps it; Done only closes. Undo takes back design and payment
+ * steps alike.
+ */
 export function CustomizerSheet({
-  onApply,
   open: controlledOpen,
   onOpenChange,
 }: CustomizerSheetProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
+  // Watches `open` itself: the QR card also opens the sheet from outside
+  // (the logo nudge, the "hard to scan" link).
+  const openedWith = useRef<CustomizerConfig | null>(null);
+  useEffect(() => {
+    const { config } = customizerStore.getState();
+    if (open) {
+      openedWith.current = config;
+      return;
+    }
+    if (openedWith.current && config !== openedWith.current) {
+      track("qr_customizer_applied");
+    }
+    openedWith.current = null;
+  }, [open]);
+  // The card unmounts the sheet once it is closed and no QR is shown, which
+  // can come before the effect above sees it close.
+  useEffect(
+    () => () => {
+      const opened = openedWith.current;
+      if (opened && customizerStore.getState().config !== opened) {
+        track("qr_customizer_applied");
+      }
+    },
+    []
+  );
   const setOpen = (next: boolean) => {
     if (!isControlled) {
       setInternalOpen(next);
@@ -49,9 +80,9 @@ export function CustomizerSheet({
     onOpenChange?.(next);
   };
   const actions = useCustomizerActions();
+  const { canRedo, canUndo, redo, undo } = useUndo();
   const t = useTranslations("Branding");
-  const guardrails = useGuardrails();
-  const hasBlockingIssue = guardrails.some((g) => g.severity === "warning");
+  const tUndo = useTranslations("Undo");
 
   return (
     <Sheet onOpenChange={setOpen} open={open}>
@@ -61,10 +92,34 @@ export function CustomizerSheet({
       </SheetTrigger>
       <SheetContent
         className="w-full data-[side=left]:w-full data-[side=left]:sm:max-w-lg"
+        // The QR beside the sheet follows every change, so it stays visible.
+        overlayClassName="bg-transparent supports-backdrop-filter:backdrop-blur-none"
         side="left"
       >
-        <SheetHeader className="h-12 flex-row items-center gap-0 border-b px-4 py-0">
-          <SheetTitle>{t("dialogTitle")}</SheetTitle>
+        <SheetHeader className="h-12 flex-row items-center gap-0 border-b py-0 pr-12 pl-4">
+          <SheetTitle className="grow">{t("dialogTitle")}</SheetTitle>
+          <Button
+            aria-label={tUndo("undo")}
+            className="size-9"
+            disabled={!canUndo}
+            onClick={undo}
+            title={tUndo("undoTitle")}
+            type="button"
+            variant="ghost"
+          >
+            <IconArrowBackUp />
+          </Button>
+          <Button
+            aria-label={tUndo("redo")}
+            className="size-9"
+            disabled={!canRedo}
+            onClick={redo}
+            title={tUndo("redoTitle")}
+            type="button"
+            variant="ghost"
+          >
+            <IconArrowForwardUp />
+          </Button>
         </SheetHeader>
 
         <div className="flex flex-1 flex-col overflow-auto">
@@ -100,11 +155,7 @@ export function CustomizerSheet({
             </Button>
             <Button
               className={FOOTER_BUTTON_CLASS}
-              disabled={hasBlockingIssue}
-              onClick={() => {
-                onApply();
-                setOpen(false);
-              }}
+              onClick={() => setOpen(false)}
               type="button"
             >
               {t("done")}

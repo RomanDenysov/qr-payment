@@ -1,9 +1,11 @@
+import type { Draft } from "@/features/payment/draft";
 import type { QrPlatbyDb } from "./db";
 import { canUseIndexedDb, getDb } from "./db";
 import type { DesignData } from "./design-storage";
 import { loadDesigns, saveDesigns } from "./design-storage";
+import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
-import type { LoadedPayments, PaymentData } from "./payment-storage";
+import type { PaymentData } from "./payment-storage";
 import { loadPayments, savePayments } from "./payment-storage";
 
 /**
@@ -99,7 +101,7 @@ async function connect<Loaded, Saved>(
 }
 
 export function persistPayments(
-  binding: StoreBinding<LoadedPayments, PaymentData>
+  binding: StoreBinding<PaymentData, PaymentData>
 ): Promise<void> {
   return connect("payments", binding, loadPayments, savePayments);
 }
@@ -108,4 +110,10 @@ export function persistDesigns(
   binding: StoreBinding<DesignData, DesignData>
 ): Promise<void> {
   return connect("designs", binding, loadDesigns, saveDesigns);
+}
+
+export function persistDraft(
+  binding: StoreBinding<Draft, Draft>
+): Promise<void> {
+  return connect("draft", binding, loadDraft, saveDraft);
 }

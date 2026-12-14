@@ -3,9 +3,11 @@ import type {
   CustomizerTemplate,
 } from "@/features/customizer/types";
 import { DEFAULT_CUSTOMIZER_CONFIG } from "@/features/customizer/types";
+import { toPaymentData } from "@/features/payment/draft";
 import type { PaymentRecord } from "@/features/payment/schema";
 import type { QrPlatbyDb } from "./db";
 import { toDesignRows, writeDesignRows } from "./design-storage";
+import { writeDraftRow } from "./draft-storage";
 import { toPaymentRows, writePaymentRows } from "./payment-storage";
 
 export const LEGACY_PAYMENTS_KEY = "qrPayments.v1";
@@ -209,6 +211,11 @@ async function copyToIndexedDb(
   const payments = readPayments(storage);
   const designs = readDesigns(storage);
   const paymentRows = payments ? toPaymentRows(payments) : null;
+  // The payment that was on screen becomes the draft, without an id of its
+  // own: it is also in history, and editing it must not rewrite that entry.
+  const draftRow = payments?.current
+    ? { id: "current" as const, payment: toPaymentData(payments.current) }
+    : null;
   const designRows = designs ? await toDesignRows(designs) : null;
 
   await db.transaction(
@@ -220,6 +227,9 @@ async function copyToIndexedDb(
       }
       if (paymentRows) {
         await writePaymentRows(db, paymentRows);
+      }
+      if (draftRow) {
+        await writeDraftRow(db, draftRow);
       }
       if (designRows) {
         await writeDesignRows(db, designRows);

@@ -24,10 +24,16 @@ const CURRENCY_OPTIONS: { value: "EUR" | "CZK"; label: string }[] = [
 
 interface Props {
   onChange: (next: StudioPaymentState) => void;
+  /** False while the inputs are empty and the preview draws the sample payment. */
+  showErrors?: boolean;
   value: StudioPaymentState;
 }
 
-export function StudioPaymentInput({ value, onChange }: Props) {
+export function StudioPaymentInput({
+  value,
+  onChange,
+  showErrors = true,
+}: Props) {
   const t = useTranslations("PaymentForm");
   const tValidation = useTranslations("Validation");
 
@@ -36,7 +42,7 @@ export function StudioPaymentInput({ value, onChange }: Props) {
     v: StudioPaymentState[K]
   ) => onChange({ ...value, [key]: v });
 
-  const ibanError = getIbanError(value.iban, tValidation);
+  const ibanError = showErrors ? getIbanError(value.iban, tValidation) : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -74,7 +80,7 @@ export function StudioPaymentInput({ value, onChange }: Props) {
             placeholder="SK..."
             value={value.iban}
           />
-          {ibanError && <FieldError>{ibanError}</FieldError>}
+          {ibanError ? <FieldError>{ibanError}</FieldError> : null}
         </Field>
 
         <Field>

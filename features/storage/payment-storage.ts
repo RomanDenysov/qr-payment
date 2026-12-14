@@ -1,19 +1,8 @@
 import type { PaymentRecord } from "@/features/payment/schema";
-import type { PaymentDraft, QrPlatbyDb, StoredPayment } from "./db";
+import type { QrPlatbyDb, StoredPayment } from "./db";
 
 export interface PaymentData {
-  current: PaymentRecord | null;
   history: PaymentRecord[];
-}
-
-export interface LoadedPayments extends PaymentData {
-  /** The payment on screen had a QR before the reload: render it again. */
-  needsQr: boolean;
-}
-
-interface PaymentRows {
-  draft: PaymentDraft | null;
-  payments: StoredPayment[];
 }
 
 function withoutQr({
@@ -23,34 +12,20 @@ function withoutQr({
   return record;
 }
 
-export function toPaymentRows({ current, history }: PaymentData): PaymentRows {
-  return {
-    draft: current
-      ? {
-          hadQr: Boolean(current.qrDataUrl),
-          id: "current",
-          payment: withoutQr(current),
-        }
-      : null,
-    payments: history.map((record, position) => ({
-      ...withoutQr(record),
-      position,
-    })),
-  };
+export function toPaymentRows({ history }: PaymentData): StoredPayment[] {
+  return history.map((record, position) => ({
+    ...withoutQr(record),
+    position,
+  }));
 }
 
-/** Call inside a transaction over `payments` and `drafts`. */
+/** Call inside a transaction over `payments`. */
 export async function writePaymentRows(
   db: QrPlatbyDb,
-  rows: PaymentRows
+  rows: StoredPayment[]
 ): Promise<void> {
   await db.payments.clear();
-  await db.payments.bulkPut(rows.payments);
-  if (rows.draft) {
-    await db.drafts.put(rows.draft);
-  } else {
-    await db.drafts.delete("current");
-  }
+  await db.payments.bulkPut(rows);
 }
 
 export async function savePayments(
@@ -58,26 +33,18 @@ export async function savePayments(
   data: PaymentData
 ): Promise<void> {
   const rows = toPaymentRows(data);
-  await db.transaction("rw", db.payments, db.drafts, () =>
-    writePaymentRows(db, rows)
-  );
+  await db.transaction("rw", db.payments, () => writePaymentRows(db, rows));
 }
 
 export async function loadPayments(
   db: QrPlatbyDb
-): Promise<LoadedPayments | null> {
-  const [rows, draft] = await db.transaction("r", db.payments, db.drafts, () =>
-    Promise.all([db.payments.toArray(), db.drafts.get("current")])
-  );
-  if (rows.length === 0 && !draft) {
+): Promise<PaymentData | null> {
+  const rows = await db.payments.toArray();
+  if (rows.length === 0) {
     return null;
   }
   const history = rows
     .sort((a, b) => a.position - b.position)
     .map(({ position: _position, ...record }) => record);
-  return {
-    current: draft ? { ...draft.payment } : null,
-    history,
-    needsQr: draft?.hadQr ?? false,
-  };
+  return { history };
 }

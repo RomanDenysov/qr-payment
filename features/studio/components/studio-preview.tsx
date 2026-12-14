@@ -20,13 +20,22 @@ import { renderCustomizerQR } from "@/features/customizer/renderer";
 import { validateScannability } from "@/features/customizer/scannability";
 import type { CustomizerConfig } from "@/features/customizer/types";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
+import type { DeliveryAction } from "@/features/payment/qr-delivery";
+import { qrKey, recordDelivery } from "@/features/payment/qr-delivery";
 import { buildQrPayload } from "@/features/payment/qr-payload";
 import { resizePngDataUrl } from "@/features/payment/resize-qr";
 import type { PaymentFormData } from "@/features/payment/schema";
 
 interface Props {
   config: CustomizerConfig;
+  /** The draft the payment comes from, or null for the sample payment. */
+  draftId: string | null;
   payment: PaymentFormData | null;
+}
+
+interface Drawing {
+  key: string;
+  url: string;
 }
 
 type ScanState =
@@ -62,18 +71,19 @@ async function runRenderAndScan(
   return { url, scan };
 }
 
-export function StudioPreview({ config, payment }: Props) {
+export function StudioPreview({ config, draftId, payment }: Props) {
   const deferredConfig = useDeferredValue(config);
   const deferredPayment = useDeferredValue(payment);
   const t = useTranslations("Studio");
   const tQr = useTranslations("QRPreview");
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<Drawing | null>(null);
+  const dataUrl = drawing?.url ?? null;
   const [error, setError] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState>({ status: "idle" });
 
   useEffect(() => {
     if (!deferredPayment) {
-      setDataUrl(null);
+      setDrawing(null);
       setError(null);
       setScan({ status: "idle" });
       return;
@@ -87,7 +97,7 @@ export function StudioPreview({ config, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDataUrl(url);
+        setDrawing({ key: qrKey(deferredPayment, deferredConfig), url });
         setError(null);
         setScan(nextScan);
       })
@@ -95,7 +105,7 @@ export function StudioPreview({ config, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDataUrl(null);
+        setDrawing(null);
         setError(err instanceof Error ? err.message : "render error");
         setScan({ status: "idle" });
       });
@@ -105,20 +115,44 @@ export function StudioPreview({ config, payment }: Props) {
     };
   }, [deferredConfig, deferredPayment]);
 
+  /**
+   * Counts the payment and design as they are now and saves the payment to
+   * history, unless it is the sample.
+   */
+  const delivered = (action: DeliveryAction, url: string) => {
+    if (!(draftId && payment)) {
+      return;
+    }
+    recordDelivery(action, {
+      config,
+      dataUrl: url,
+      draftId,
+      key: qrKey(payment, config),
+      payment,
+    });
+  };
+
   const handleDownload = async () => {
-    if (!dataUrl) {
+    if (!payment) {
       return;
     }
     const size = config.downloadSize;
     const targetPx = DOWNLOAD_SIZE_PX[size];
     try {
-      const resized = await resizePngDataUrl(dataUrl, targetPx);
+      // The preview can lag a keystroke or still show the sample: download
+      // the payment and design as they are now.
+      const url =
+        drawing?.key === qrKey(payment, config)
+          ? drawing.url
+          : await renderCustomizerQR(payment, config);
+      const resized = await resizePngDataUrl(url, targetPx);
       const link = document.createElement("a");
       link.href = resized;
       link.download = `qr-studio-${targetPx}-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
+      delivered("download", url);
       track("qr_downloaded", { size, source: "studio" });
       toast.success(t("downloaded"));
     } catch (err) {
@@ -136,7 +170,7 @@ export function StudioPreview({ config, payment }: Props) {
         </div>
         <Button
           className="h-10"
-          disabled={!dataUrl}
+          disabled={!(dataUrl && payment)}
           onClick={handleDownload}
           variant="ghost"
         >
@@ -148,6 +182,7 @@ export function StudioPreview({ config, payment }: Props) {
           config={config}
           disabled={!dataUrl}
           filePrefix="qr-studio"
+          onExported={() => delivered("export", "")}
           payment={payment}
           source="studio"
         />

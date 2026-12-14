@@ -19,7 +19,7 @@ const faqData: Record<string, FaqItem[]> = {
     {
       question: "Ako to funguje?",
       answer:
-        "Zadáte platobné údaje (IBAN, meno príjemcu, sumu, variabilný symbol a pod.), kliknete na Vygenerovať a získate QR kód. Ten naskenujete bankovou aplikáciou a platba sa automaticky vyplní.",
+        "Zadáte platobné údaje (IBAN, meno príjemcu, sumu, variabilný symbol a pod.) a QR kód sa hneď zobrazí. Ten naskenujete bankovou aplikáciou a platba sa automaticky vyplní.",
       links: [
         {
           label: "Návod: Ako vytvoriť QR kód na platbu",
@@ -35,7 +35,7 @@ const faqData: Record<string, FaqItem[]> = {
     {
       question: "Sú moje údaje v bezpečí?",
       answer:
-        "Áno. Platobné údaje sa vo webovej aplikácii spracúvajú priamo vo vašom prehliadači a neopúšťajú vaše zariadenie, ani pri zdieľaní odkazom. Na server ide len anonymný signál pre počítadlo vygenerovaných kódov. Nepoužívame sledovacie cookies a platobné údaje nikde neukladáme.",
+        "Áno. Platobné údaje sa vo webovej aplikácii spracúvajú priamo vo vašom prehliadači a neopúšťajú vaše zariadenie, ani pri zdieľaní odkazom. Na server ide len anonymný signál pre počítadlo QR kódov. Nepoužívame sledovacie cookies a platobné údaje nikde neukladáme.",
     },
     {
       question: "S ktorými bankami to funguje?",
@@ -84,7 +84,7 @@ const faqData: Record<string, FaqItem[]> = {
     {
       question: "How does it work?",
       answer:
-        "Enter payment details (IBAN, recipient name, amount, variable symbol, etc.), click Generate, and you get a QR code. Scan it with your banking app and the payment fills in automatically.",
+        "Enter payment details (IBAN, recipient name, amount, variable symbol, etc.) and the QR code appears right away. Scan it with your banking app and the payment fills in automatically.",
       links: [
         {
           label: "Guide: How to create a payment QR code",
@@ -100,7 +100,7 @@ const faqData: Record<string, FaqItem[]> = {
     {
       question: "Is my data safe?",
       answer:
-        "Yes. In the web app your payment data is processed directly in your browser and never leaves your device, share links included. The server only receives an anonymous signal for the counter of generated codes. We don't use tracking cookies and we don't store payment data anywhere.",
+        "Yes. In the web app your payment data is processed directly in your browser and never leaves your device, share links included. The server only receives an anonymous signal for the QR code counter. We don't use tracking cookies and we don't store payment data anywhere.",
     },
     {
       question: "Which banks does it work with?",
@@ -149,7 +149,7 @@ const faqData: Record<string, FaqItem[]> = {
     {
       question: "Jak vytvořit QR kód pro platbu?",
       answer:
-        "Zadejte platební údaje (IBAN, částku, variabilní symbol apod.), klikněte na Vygenerovat a získáte QR kód. Ten naskenujete bankovní aplikací a platba se automaticky vyplní. Můžete zvolit formát SPAYD pro české platby, BySquare pro slovenské nebo EPC QR pro mezinárodní SEPA převody.",
+        "Zadejte platební údaje (IBAN, částku, variabilní symbol apod.) a QR kód se hned zobrazí. Ten naskenujete bankovní aplikací a platba se automaticky vyplní. Můžete zvolit formát SPAYD pro české platby, BySquare pro slovenské nebo EPC QR pro mezinárodní SEPA převody.",
       links: [
         {
           label: "Návod: Jak vytvořit QR kód pro platbu",
@@ -165,7 +165,7 @@ const faqData: Record<string, FaqItem[]> = {
     {
       question: "Jsou moje údaje v bezpečí?",
       answer:
-        "Ano. Platební údaje se ve webové aplikaci zpracovávají přímo ve vašem prohlížeči a neopouštějí vaše zařízení, ani při sdílení odkazem. Na server jde jen anonymní signál pro počítadlo vygenerovaných kódů. Nepoužíváme sledovací cookies a platební údaje nikde neukládáme.",
+        "Ano. Platební údaje se ve webové aplikaci zpracovávají přímo ve vašem prohlížeči a neopouštějí vaše zařízení, ani při sdílení odkazem. Na server jde jen anonymní signál pro počítadlo QR kódů. Nepoužíváme sledovací cookies a platební údaje nikde neukládáme.",
     },
     {
       question: "Které banky podporují QR platbu?",

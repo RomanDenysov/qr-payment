@@ -7,7 +7,7 @@
       "category": "core",
       "i18nNamespace": "Payment",
       "clientSide": true,
-      "description": "Users enter payment details (IBAN, amount, symbols) and generate a scannable QR code in BySquare, EPC, or SPAYD format. A Czech or Slovak account number (19-2000145399/0800) typed or pasted into the IBAN field converts to an IBAN (lib/iban-bank.ts)."
+      "description": "Users enter payment details (IBAN, amount, symbols) and the QR code in BySquare, EPC, or SPAYD format follows as they type, with no generate button; an invalid draft hides it. The draft is saved as it changes, and undo/redo (buttons and Ctrl+Z) covers the payment and the design. A Czech or Slovak account number (19-2000145399/0800) typed or pasted into the IBAN field converts to an IBAN (lib/iban-bank.ts)."
     },
     {
       "name": "QR Code Generation API",
@@ -106,7 +106,7 @@
       "category": "core",
       "i18nNamespace": "Studio",
       "clientSide": true,
-      "description": "Standalone QR designer page with live payment input + sticky preview. Reuses the unified customizer controls and template store from features/customizer/."
+      "description": "Standalone QR designer page with a sticky preview. Edits the same draft as the generator (a sample payment while the draft is empty), with undo/redo. Reuses the unified customizer controls and template store from features/customizer/."
     },
     {
       "name": "Payment History",
@@ -115,7 +115,7 @@
       "category": "core",
       "i18nNamespace": "History",
       "clientSide": true,
-      "description": "Auto-saves generated payments locally (max 50) in IndexedDB through features/storage, without the QR image; a restored entry is rendered again with the current design. Supports naming, pinning, restoring, and deleting entries."
+      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Supports naming, pinning, restoring, and deleting entries."
     },
     {
       "name": "Share Payment Link",
