@@ -2,7 +2,7 @@ import type { Draft } from "@/features/payment/draft";
 import type { QrPlatbyDb } from "./db";
 import { canUseIndexedDb, getDb } from "./db";
 import type { DesignData } from "./design-storage";
-import { loadDesigns, saveDesigns } from "./design-storage";
+import { adoptDesigns, loadDesigns, saveDesigns } from "./design-storage";
 import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import type { PaymentData } from "./payment-storage";
@@ -123,7 +123,8 @@ interface SliceStorage<Loaded, Saved> {
   /** Called with what the store took from storage, at load and after another tab's change. */
   adopt?: (db: QrPlatbyDb, data: Loaded | null) => void;
   load: (db: QrPlatbyDb) => Promise<Loaded | null>;
-  save: (db: QrPlatbyDb, data: Saved) => Promise<void>;
+  /** Resolves `true` when storage still differs from `data` (another tab's change won), so the store should read it again. */
+  save: (db: QrPlatbyDb, data: Saved) => Promise<unknown>;
 }
 
 async function connect<Loaded, Saved>(
@@ -146,10 +147,23 @@ async function connect<Loaded, Saved>(
   }
   const { replace } = binding;
   let replacing = false;
+  let reloadQueued = false;
+  const reloadSoon = (): void => {
+    if (replace && !reloadQueued) {
+      reloadQueued = true;
+      write.after(async () => {
+        reloadQueued = false;
+        await reload();
+      });
+    }
+  };
   const write = createWriter(label, async (data: Saved) => {
-    await save(db, data);
+    const stale = await save(db, data);
     if (replace) {
       channel?.postMessage(label);
+    }
+    if (stale === true) {
+      reloadSoon();
     }
   });
   binding.subscribe((data) => {
@@ -160,27 +174,44 @@ async function connect<Loaded, Saved>(
   if (dirty) {
     write(binding.snapshot());
   }
-  if (!(replace && channel)) {
-    return;
-  }
   const reload = async (): Promise<void> => {
+    if (!replace) {
+      return;
+    }
     const loaded = await load(db);
     if (write.hasPending()) {
       // Changed here while reading: save that first, then read again.
-      write.after(reload);
+      reloadSoon();
       return;
     }
-    replacing = true;
-    try {
-      replace(loaded);
-    } finally {
-      replacing = false;
+    if (JSON.stringify(loaded) !== JSON.stringify(binding.snapshot())) {
+      replacing = true;
+      try {
+        replace(loaded);
+      } finally {
+        replacing = false;
+      }
     }
     adopt?.(db, loaded);
   };
-  channel.addEventListener("message", (event: MessageEvent<unknown>) => {
+  if (!replace) {
+    return;
+  }
+  channel?.addEventListener("message", (event: MessageEvent<unknown>) => {
     if (event.data === label) {
-      write.after(reload);
+      reloadSoon();
+    }
+  });
+  // A tab frozen in the background or kept in the back-forward cache misses
+  // messages: it reads again when it is shown.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      reloadSoon();
+    }
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      reloadSoon();
     }
   });
 }
@@ -198,7 +229,11 @@ export function persistPayments(
 export function persistDesigns(
   binding: StoreBinding<DesignData, DesignData>
 ): Promise<void> {
-  return connect("designs", binding, { load: loadDesigns, save: saveDesigns });
+  return connect("designs", binding, {
+    adopt: adoptDesigns,
+    load: loadDesigns,
+    save: saveDesigns,
+  });
 }
 
 export function persistDraft(

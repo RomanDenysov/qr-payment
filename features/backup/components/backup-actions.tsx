@@ -16,6 +16,7 @@ import { requestPersistentStorage } from "@/features/storage/persist";
 import type { BackupState } from "../backup";
 import {
   createBackup,
+  MAX_BACKUP_BYTES,
   mergeBackup,
   NotABackupError,
   parseBackup,
@@ -103,13 +104,23 @@ export function BackupActions() {
   const restore = async (file: File) => {
     setBusy(true);
     try {
+      if (file.size > MAX_BACKUP_BYTES) {
+        track("backup_restore_failed", { reason: "too_large" });
+        toast.error(t("tooLarge"));
+        return;
+      }
       const backup = parseBackup(await file.text());
       const { counts, state } = mergeBackup(currentState(), backup);
       applyState(state);
       track("backup_restored", { ...counts });
       const added = counts.payments + counts.invoices + counts.designs;
+      const notes = [
+        counts.overLimit > 0 && t("overLimit", { count: counts.overLimit }),
+        counts.skipped > 0 && t("skipped", { count: counts.skipped }),
+      ].filter(Boolean);
       toast.success(
-        added > 0 ? t("restored", { ...counts }) : t("restoredNothing")
+        added > 0 ? t("restored", { ...counts }) : t("restoredNothing"),
+        notes.length > 0 ? { description: notes.join(" ") } : undefined
       );
       requestPersistentStorage();
     } catch (error) {

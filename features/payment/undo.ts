@@ -2,7 +2,10 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { customizerStore } from "@/features/customizer/store";
+import {
+  customizerStore,
+  isReplacingFromStorage,
+} from "@/features/customizer/store";
 import type { CustomizerConfig } from "@/features/customizer/types";
 import type { Invoice } from "@/features/invoice/types";
 import type { Draft } from "./draft";
@@ -122,6 +125,17 @@ function start(): void {
   });
   customizerStore.subscribe((state, prev) => {
     if (state.config === prev.config) {
+      return;
+    }
+    if (isReplacingFromStorage()) {
+      // Another tab changed the design. Undo here must not bring the old one
+      // back, so every step keeps the new design and undoes only the payment.
+      const rebase = (step: Snapshot) => ({ ...step, config: state.config });
+      undoStore.setState(({ future, past }) => ({
+        future: future.map(rebase),
+        past: past.map(rebase),
+      }));
+      current = current && rebase(current);
       return;
     }
     record(

@@ -15,7 +15,7 @@ declare global {
 
 // Defined at build time by app/serwist/[path]/route.ts.
 declare const __SW_VERSION__: string;
-declare const __SW_PAGES__: string[];
+declare const __SW_PAGES__: Record<string, string[]>;
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -24,10 +24,25 @@ declare const self: ServiceWorkerGlobalScope;
  * route, so the locale redirect in proxy.ts and a new deploy would never
  * reach a visitor who is online. Instead the pages go to a cache of this
  * build, filled at install, that a navigation reads only when the network
- * fails. The cache is per build because a page links the chunks of its own
- * build, and only those are precached.
+ * fails or takes longer than 4 s. The cache is per build because a page
+ * links the chunks of its own build, and only those are precached.
  */
 const PAGES_CACHE = `pages-${__SW_VERSION__}`;
+
+/** The language the page that registered the worker was in; its pages are cached. */
+const LOCALE = new URL(self.location.href).searchParams.get("locale") ?? "";
+const PAGES = __SW_PAGES__[LOCALE] ?? __SW_PAGES__.sk ?? [];
+
+/**
+ * Only a page itself is cached. A redirect (the locale redirect on "/") is
+ * an opaque response a later visit must not replay under a query-less key.
+ */
+const onlyPages: SerwistPlugin = {
+  cacheWillUpdate: ({ response }) =>
+    Promise.resolve(
+      response.status === 200 && response.type === "basic" ? response : null
+    ),
+};
 
 /** One cache entry per page, whatever query a share link or campaign adds. */
 const withoutQuery: SerwistPlugin = {
@@ -62,12 +77,20 @@ const serwist = new Serwist({
   },
   navigationPreload: true,
   precacheEntries: self.__SW_MANIFEST,
+  precacheOptions: {
+    // Skew Protection adds ?dpl= to chunk URLs.
+    ignoreURLParametersMatching: [/^utm_/u, /^fbclid$/u, /^dpl$/u],
+  },
   runtimeCaching: [
     {
       handler: new NetworkFirst({
         cacheName: PAGES_CACHE,
         networkTimeoutSeconds: 4,
-        plugins: [withoutQuery, new ExpirationPlugin({ maxEntries: 60 })],
+        plugins: [
+          withoutQuery,
+          onlyPages,
+          new ExpirationPlugin({ maxEntries: 60 }),
+        ],
       }),
       matcher: ({ request, sameOrigin, url }) =>
         sameOrigin &&
@@ -82,14 +105,18 @@ const serwist = new Serwist({
 const cachePages = async () => {
   const cache = await caches.open(PAGES_CACHE);
   await Promise.all(
-    __SW_PAGES__.map(async (page) => {
+    PAGES.map(async (page) => {
       const response = await fetch(page, { cache: "reload" });
-      // A redirected response can't answer a navigation, and the server
-      // redirects by country only on "/", which the visitor's own first
-      // visit caches anyway.
-      if (response.ok && !response.redirected) {
-        await cache.put(page, response);
+      if (!response.ok) {
+        return;
       }
+      // A followed redirect can't answer a navigation. proxy.ts sends a
+      // Czech or English visitor from "/" to "/cs" or "/en", cached as pages
+      // of their own, so "/" is kept as that redirect.
+      await cache.put(
+        page,
+        response.redirected ? Response.redirect(response.url, 302) : response
+      );
     })
   );
 };

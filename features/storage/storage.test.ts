@@ -6,7 +6,7 @@ import { toPaymentData } from "@/features/payment/draft";
 import type { PaymentRecord } from "@/features/payment/schema";
 import { hydratePayments, paymentStore } from "@/features/payment/store";
 import { QrPlatbyDb } from "./db";
-import { loadDesigns, saveDesigns } from "./design-storage";
+import { adoptDesigns, loadDesigns, saveDesigns } from "./design-storage";
 import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import { adoptPayments, loadPayments, savePayments } from "./payment-storage";
@@ -395,5 +395,58 @@ describe("syncing tabs", () => {
     await savePayments(tabA, { history: [payment("1")] });
     const left = await loadPayments(tabB);
     expect(left?.history.map((entry) => entry.id).sort()).toEqual(["1", "2"]);
+  });
+
+  test("a tab that missed another tab's Clear history does not write the entries back", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    await savePayments(tabA, { history: [payment("1"), payment("2")] });
+    adoptPayments(tabB, await loadPayments(tabB));
+    await savePayments(tabA, { history: [] });
+    // Tab B still shows both and saves a new entry on top of them.
+    const stale = await savePayments(tabB, {
+      history: [payment("3"), payment("1"), payment("2")],
+    });
+    expect(stale).toBe(true);
+    const left = await loadPayments(tabA);
+    expect(left?.history.map((entry) => entry.id)).toEqual(["3"]);
+  });
+
+  test("a template another tab saved survives this tab's next save", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const config = structuredClone(DEFAULT_CUSTOMIZER_CONFIG);
+    const template = (id: string) => ({ config, id, name: id });
+    await saveDesigns(tabA, { config, templates: [template("a")] });
+    adoptDesigns(tabB, await loadDesigns(tabB));
+    await saveDesigns(tabA, {
+      config,
+      templates: [template("new"), template("a")],
+    });
+    await saveDesigns(tabB, {
+      config: { ...config, centerText: "B" },
+      templates: [template("a")],
+    });
+    const designs = await loadDesigns(tabA);
+    expect(designs?.templates.map((entry) => entry.id).sort()).toEqual([
+      "a",
+      "new",
+    ]);
+    expect(designs?.config.centerText).toBe("B");
+  });
+
+  test("the last issued invoice number only moves forward", async () => {
+    const db = freshDb();
+    const later = { issueDate: "2026-12-10", number: "2026-0007" };
+    const earlier = { issueDate: "2026-12-01", number: "2026-0003" };
+    expect(await saveProfile(db, { lastIssued: later, supplier: null })).toBe(
+      false
+    );
+    expect(await saveProfile(db, { lastIssued: earlier, supplier: null })).toBe(
+      true
+    );
+    expect((await loadProfile(db))?.lastIssued).toEqual(later);
   });
 });

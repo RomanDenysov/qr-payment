@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { isValidHex } from "@/features/customizer/contrast";
-import { MAX_TEMPLATES, migrateConfig } from "@/features/customizer/store";
+import {
+  canonicalConfig,
+  MAX_TEMPLATES,
+  migrateConfig,
+  sameConfig,
+} from "@/features/customizer/store";
 import type {
   CustomizerConfig,
   CustomizerTemplate,
@@ -11,7 +16,12 @@ import { normalizeSupplier } from "@/features/invoice/profile-store";
 import type { Invoice, IssuedNumber, Supplier } from "@/features/invoice/types";
 import type { PaymentFormData, PaymentRecord } from "@/features/payment/schema";
 import { PERIODICITIES } from "@/features/payment/standing-order";
-import { getPaymentFingerprint, trimHistory } from "@/features/payment/store";
+import {
+  getPaymentFingerprint,
+  isKept,
+  MAX_HISTORY_SIZE,
+  trimHistory,
+} from "@/features/payment/store";
 
 /**
  * A backup file: everything this browser keeps that the user would miss on
@@ -38,8 +48,9 @@ export class NotABackupError extends Error {
   override name = "NotABackupError";
 }
 
-const text = (max = 500) => z.string().max(max);
-const optionalText = (max = 500) => text(max).optional();
+// Generous: a longer value than any input takes only skips its entry.
+const text = (max = 10_000) => z.string().max(max);
+const optionalText = (max = 10_000) => text(max).optional();
 const color = z.string().refine(isValidHex);
 
 const paymentFields = {
@@ -174,22 +185,35 @@ const configSchema = z.object({
   logoSizePct: z.number().finite().min(0).max(100),
 }) satisfies z.ZodType<CustomizerConfig>;
 
-const backupSchema = z.object({
+/**
+ * The file's frame. Entries are checked one by one below, so one entry the
+ * schema refuses (a field longer than any input allows, a row an older
+ * release saved incompletely) skips that entry instead of the whole file.
+ */
+const frameSchema = z.object({
   app: z.literal(BACKUP_APP),
   designs: z.object({
-    config: configSchema,
-    templates: z
-      .array(z.object({ config: configSchema, id: text(100), name: text() }))
-      .max(MAX_TEMPLATES),
+    config: z.unknown(),
+    templates: z.array(z.unknown()).max(1000),
   }),
-  exportedAt: z.iso.datetime(),
-  history: z.array(recordSchema).max(10_000),
+  history: z.array(z.unknown()).max(10_000),
   invoiceProfile: z.object({
-    lastIssued: z.object({ issueDate: text(), number: text() }).nullable(),
-    supplier: supplierSchema.nullable(),
+    lastIssued: z.unknown(),
+    supplier: z.unknown(),
   }),
   version: z.literal(BACKUP_VERSION),
 });
+
+const templateSchema = z.object({
+  config: configSchema,
+  id: text(100),
+  name: text(),
+});
+
+const issuedSchema = z.object({ issueDate: text(), number: text() });
+
+/** Larger than any real backup: thousands of invoices and 30 designs with logos. */
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
 export function createBackup(
   data: Pick<Backup, "designs" | "history" | "invoiceProfile">,
@@ -205,21 +229,61 @@ export function createBackup(
   };
 }
 
+/** A backup as read: entries that failed their check are left out and counted. */
+export interface ParsedBackup {
+  designs: {
+    /** Null when the file's design failed its check: the one here stays. */
+    config: CustomizerConfig | null;
+    templates: CustomizerTemplate[];
+  };
+  history: PaymentRecord[];
+  invoiceProfile: Backup["invoiceProfile"];
+  /** Entries and templates left out because they failed their check. */
+  skipped: number;
+}
+
+function valid<T>(schema: z.ZodType<T>, value: unknown): T | null {
+  const result = schema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
 /** Reads a backup file's text. Throws NotABackupError for anything else. */
-export function parseBackup(source: string): Backup {
+export function parseBackup(source: string): ParsedBackup {
   let json: unknown;
   try {
     json = JSON.parse(source);
   } catch (error) {
     throw new NotABackupError("Not JSON", { cause: error });
   }
-  const result = backupSchema.safeParse(json);
-  if (!result.success) {
+  const frame = frameSchema.safeParse(json);
+  if (!frame.success) {
     throw new NotABackupError("Not a QR Platby backup", {
-      cause: result.error,
+      cause: frame.error,
     });
   }
-  return result.data as Backup;
+  const { designs, history, invoiceProfile } = frame.data;
+  const records = history.map((entry) => valid(recordSchema, entry));
+  const templates = designs.templates.map((entry) =>
+    valid(templateSchema, entry)
+  );
+  const kept = <T>(entries: (T | null)[]) =>
+    entries.filter((entry): entry is T => entry !== null);
+  return {
+    designs: {
+      config: valid(configSchema, designs.config),
+      templates: kept(templates),
+    },
+    history: kept(records),
+    invoiceProfile: {
+      lastIssued: valid(issuedSchema, invoiceProfile.lastIssued),
+      supplier: valid(supplierSchema, invoiceProfile.supplier),
+    },
+    skipped:
+      records.length -
+      kept(records).length +
+      templates.length -
+      kept(templates).length,
+  };
 }
 
 export interface BackupState {
@@ -231,19 +295,36 @@ export interface BackupState {
 export interface RestoreCounts {
   designs: number;
   invoices: number;
+  /** Plain payments older than the history limit allows next to the ones here. */
+  overLimit: number;
   payments: number;
+  skipped: number;
 }
 
-const sameCustomer = (a: Invoice, b: Invoice) =>
-  a.customer.name.trim() === b.customer.name.trim() &&
-  a.customer.ico.trim() === b.customer.ico.trim();
+/** An issued invoice is the same one when its number and customer match. */
+const invoiceKey = ({ customer, number }: Invoice) =>
+  [number.trim(), customer.name.trim(), customer.ico.trim()].join("\u0000");
+
+const entryKey = (entry: PaymentRecord) =>
+  entry.invoice ? invoiceKey(entry.invoice) : getPaymentFingerprint(entry);
+
+/** The same entry here and in the file: a pin from either stays, and an invoice keeps its later copy. */
+function combine(kept: PaymentRecord, entry: PaymentRecord): PaymentRecord {
+  const name = kept.name ?? entry.name;
+  const base =
+    entry.invoice && entry.createdAt > kept.createdAt
+      ? { ...entry, id: kept.id }
+      : kept;
+  return name ? { ...base, name } : base;
+}
 
 /**
- * Adds a backup's history to the one here. A payment already here stays as
- * it is (a pin from the backup carries over). An invoice already here under
- * its number is the same invoice when the customer matches, and the later of
- * the two is kept; for another customer both are kept, because both were
- * issued and the user has to see the clash.
+ * Adds a backup's history to the one here; nothing here is removed. A
+ * payment already here stays as it is (a pin from the backup carries over).
+ * An invoice already here under its number and customer keeps the later
+ * copy; under the same number for another customer both stay, because both
+ * were issued and the user has to see the clash. New plain payments fill
+ * only the room the history limit leaves, newest first.
  */
 function mergeHistory(
   current: PaymentRecord[],
@@ -252,74 +333,85 @@ function mergeHistory(
 ): PaymentRecord[] {
   const merged = [...current];
   const ids = new Set(merged.map((entry) => entry.id));
+  const byKey = new Map(merged.map((entry, index) => [entryKey(entry), index]));
+  // Equal dates keep the order of history here, then of the file.
+  const rank = new Map(merged.map((entry, index) => [entry.id, index]));
+  const fileOrder = new Map(incoming.map((entry, index) => [entry, index]));
+  const order = (entry: PaymentRecord) =>
+    rank.get(entry.id) ?? current.length + (fileOrder.get(entry) ?? 0);
+  // createdAt is an ISO string, so it sorts as text.
+  const newestFirst = (a: PaymentRecord, b: PaymentRecord) =>
+    b.createdAt.localeCompare(a.createdAt) || order(a) - order(b);
   const add = (entry: PaymentRecord) => {
     const id = ids.has(entry.id) ? crypto.randomUUID() : entry.id;
     ids.add(id);
+    rank.set(id, order(entry));
     merged.push({ ...entry, id });
+    byKey.set(entryKey(entry), merged.length - 1);
   };
+
+  const candidates: PaymentRecord[] = [];
   for (const entry of incoming) {
-    const { invoice } = entry;
-    const index = invoice
-      ? merged.findIndex(
-          (kept) =>
-            kept.invoice?.number.trim() === invoice.number.trim() &&
-            sameCustomer(kept.invoice, invoice)
-        )
-      : merged.findIndex(
-          (kept) =>
-            !kept.invoice &&
-            getPaymentFingerprint(kept) === getPaymentFingerprint(entry)
-        );
-    const here = merged[index];
-    if (!here) {
+    const index = byKey.get(entryKey(entry));
+    const kept = index === undefined ? undefined : merged[index];
+    if (index !== undefined && kept) {
+      merged[index] = combine(kept, entry);
+    } else if (entry.invoice) {
       add(entry);
-      if (invoice) {
-        counts.invoices += 1;
-      } else {
-        counts.payments += 1;
-      }
+      counts.invoices += 1;
+    } else if (
+      !candidates.some((other) => entryKey(other) === entryKey(entry))
+    ) {
+      candidates.push(entry);
+    }
+  }
+
+  let room = Math.max(
+    0,
+    MAX_HISTORY_SIZE - current.filter((entry) => !isKept(entry)).length
+  );
+  for (const entry of candidates.sort(newestFirst)) {
+    const pinned = isKept(entry);
+    if (!(pinned || room > 0)) {
+      counts.overLimit += 1;
       continue;
     }
-    const name = here.name ?? entry.name;
-    merged[index] =
-      invoice && entry.createdAt > here.createdAt
-        ? { ...entry, id: here.id, ...(name && { name }) }
-        : { ...here, ...(name && { name }) };
+    room -= pinned ? 0 : 1;
+    add(entry);
+    counts.payments += 1;
   }
-  // createdAt is an ISO string, so it sorts as text.
-  merged.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return trimHistory(merged);
+  return trimHistory(merged.sort(newestFirst));
 }
 
-/** JSON with keys sorted: a design read back from IndexedDB has its keys in another order. */
-const canonical = (value: unknown) =>
-  JSON.stringify(value, (_key, inner: unknown) =>
-    inner && typeof inner === "object" && !Array.isArray(inner)
-      ? Object.fromEntries(
-          Object.entries(inner).sort(([a], [b]) => a.localeCompare(b))
-        )
-      : inner
-  );
-
-const isDefaultDesign = (config: CustomizerConfig) =>
-  canonical(config) === canonical(DEFAULT_CUSTOMIZER_CONFIG);
-
-/** The backup's design replaces only the default one; its templates join those here. */
+/**
+ * The backup's design replaces only the default one. Its templates join
+ * those here with new ids (an id from a file must never meet a row here,
+ * "current" included); one with the same name and look as a template here
+ * is the same template.
+ */
 function mergeDesigns(
   current: Backup["designs"],
-  incoming: Backup["designs"],
+  incoming: ParsedBackup["designs"],
   counts: RestoreCounts
 ): Backup["designs"] {
-  const ids = new Set(current.templates.map((template) => template.id));
-  const added = incoming.templates
-    .filter((template) => !ids.has(template.id))
-    .map((template) => structuredClone(template));
-  for (const template of added) {
-    migrateConfig(template.config);
+  const keyOf = (template: CustomizerTemplate) =>
+    `${template.name}\u0000${canonicalConfig(template.config)}`;
+  const seen = new Set(current.templates.map(keyOf));
+  const added: CustomizerTemplate[] = [];
+  for (const template of incoming.templates) {
+    const config = structuredClone(template.config);
+    migrateConfig(config);
+    const copy = { config, id: crypto.randomUUID(), name: template.name };
+    if (!seen.has(keyOf(copy))) {
+      seen.add(keyOf(copy));
+      added.push(copy);
+    }
   }
   const templates = [...current.templates, ...added].slice(0, MAX_TEMPLATES);
   counts.designs = templates.length - current.templates.length;
-  if (!isDefaultDesign(current.config)) {
+  if (
+    !(incoming.config && sameConfig(current.config, DEFAULT_CUSTOMIZER_CONFIG))
+  ) {
     return { config: current.config, templates };
   }
   const config = structuredClone(incoming.config);
@@ -330,9 +422,15 @@ function mergeDesigns(
 /** Merges a backup into what this browser holds; nothing here is deleted or overwritten by older data. */
 export function mergeBackup(
   current: BackupState,
-  backup: Backup
+  backup: ParsedBackup
 ): { counts: RestoreCounts; state: BackupState } {
-  const counts: RestoreCounts = { designs: 0, invoices: 0, payments: 0 };
+  const counts: RestoreCounts = {
+    designs: 0,
+    invoices: 0,
+    overLimit: 0,
+    payments: 0,
+    skipped: backup.skipped,
+  };
   const history = mergeHistory(current.history, backup.history, counts);
   const designs = mergeDesigns(current.designs, backup.designs, counts);
   const issued = [

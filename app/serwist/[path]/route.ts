@@ -1,5 +1,6 @@
 import { createSerwistRoute } from "@serwist/turbopack";
 import { getPathname } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
 
 /**
@@ -16,21 +17,36 @@ const OFFLINE_PAGES = [
   "/p",
 ] as const;
 
-const localized = (href: (typeof OFFLINE_PAGES)[number] | "/~offline") =>
-  routing.locales.map((locale) => getPathname({ href, locale }));
+// "/" for every language: proxy.ts sends a Czech or English visitor from
+// there to /cs or /en, and the worker keeps that redirect for offline starts.
+const pagesOf = (locale: Locale) => [
+  ...new Set([
+    "/",
+    ...OFFLINE_PAGES.map((href) => getPathname({ href, locale })),
+  ]),
+];
 
-// Each deploy caches its pages anew: they link the chunks of their own build.
-const version = process.env.VERCEL_GIT_COMMIT_SHA ?? crypto.randomUUID();
+// A new value for every build: its pages link the chunks of that build. Not
+// the commit SHA, which a redeploy of the same commit would reuse.
+const version = crypto.randomUUID();
 
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   createSerwistRoute({
     additionalPrecacheEntries: [
-      ...localized("/~offline"),
+      ...routing.locales.map((locale) =>
+        getPathname({ href: "/~offline", locale })
+      ),
       "/manifest.webmanifest",
     ].map((url) => ({ revision: version, url })),
     esbuildOptions: {
       define: {
-        __SW_PAGES__: JSON.stringify(OFFLINE_PAGES.flatMap(localized)),
+        // Per locale: the worker caches the pages of the language it was
+        // registered from (?locale=), not all three.
+        __SW_PAGES__: JSON.stringify(
+          Object.fromEntries(
+            routing.locales.map((locale) => [locale, pagesOf(locale)])
+          )
+        ),
         __SW_VERSION__: JSON.stringify(version),
       },
       // A classic worker, so registering it needs no { type: "module" }.

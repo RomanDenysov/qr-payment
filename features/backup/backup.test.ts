@@ -84,26 +84,47 @@ describe("backup file", () => {
     expect(backup.history[0]).not.toHaveProperty("qrDataUrl");
     expect(backup.history[1]?.invoice?.number).toBe("2026-0001");
     expect(backup.designs).toEqual(state.designs);
+    expect(backup.skipped).toBe(0);
     expect(backup.invoiceProfile).toEqual(state.invoiceProfile);
   });
 
-  test("refuses other JSON, a broken file, and values that could escape into an SVG", () => {
+  test("refuses other JSON and a broken file", () => {
     expect(() => parseBackup("{}")).toThrow(NotABackupError);
     expect(() => parseBackup("not json")).toThrow(NotABackupError);
-    const file = createBackup(empty, NOW);
-    const badColor = structuredClone(file);
-    badColor.designs.config.fgFill = {
-      color: '#000"/><script>',
-      kind: "solid",
+    expect(() => parseBackup('{"app":"qr-platby.com","version":2}')).toThrow(
+      NotABackupError
+    );
+  });
+
+  test("leaves out entries that fail their check, including values that could escape into an SVG", () => {
+    const file = createBackup(
+      {
+        ...empty,
+        designs: {
+          config: design("#112233"),
+          templates: [{ config: design("#445566"), id: "t1", name: "Modrý" }],
+        },
+        history: [payment("1"), payment("2")],
+      },
+      NOW
+    );
+    const broken = structuredClone(file) as unknown as {
+      designs: { config: { logo: string }; templates: { config: object }[] };
+      history: object[];
     };
-    expect(() => parseBackup(JSON.stringify(badColor))).toThrow(
-      NotABackupError
-    );
-    const remoteLogo = structuredClone(file);
-    remoteLogo.designs.config.logo = "https://example.com/pixel.png";
-    expect(() => parseBackup(JSON.stringify(remoteLogo))).toThrow(
-      NotABackupError
-    );
+    broken.designs.config.logo = "https://example.com/pixel.png";
+    broken.designs.templates[0] = {
+      config: {
+        ...design("#000000"),
+        fgFill: { color: '#000"/><script>', kind: "solid" },
+      },
+    };
+    broken.history[1] = { ...file.history[1], amount: "lots" };
+    const parsed = parseBackup(JSON.stringify(broken));
+    expect(parsed.history.map((entry) => entry.id)).toEqual(["1"]);
+    expect(parsed.designs.config).toBeNull();
+    expect(parsed.designs.templates).toEqual([]);
+    expect(parsed.skipped).toBe(2);
   });
 });
 
@@ -124,7 +145,13 @@ describe("mergeBackup", () => {
       },
     });
     const { counts, state } = mergeBackup(empty, backup);
-    expect(counts).toEqual({ designs: 1, invoices: 1, payments: 1 });
+    expect(counts).toEqual({
+      designs: 1,
+      invoices: 1,
+      overLimit: 0,
+      payments: 1,
+      skipped: 0,
+    });
     expect(state.history.map((entry) => entry.id)).toEqual(["1", "2"]);
     expect(state.designs.config.fgFill).toEqual({
       color: "#112233",
@@ -155,7 +182,11 @@ describe("mergeBackup", () => {
     });
     const once = mergeBackup(empty, backup).state;
     const twice = mergeBackup(once, backup);
-    expect(twice.counts).toEqual({ designs: 0, invoices: 0, payments: 0 });
+    expect(twice.counts).toMatchObject({
+      designs: 0,
+      invoices: 0,
+      payments: 0,
+    });
     expect(twice.state.history).toEqual(once.history);
   });
 
@@ -216,10 +247,11 @@ describe("mergeBackup", () => {
       color: "#aa0000",
       kind: "solid",
     });
-    expect(state.designs.templates.map((template) => template.id)).toEqual([
-      "t1",
-      "t2",
+    expect(state.designs.templates.map((template) => template.name)).toEqual([
+      "Červený",
+      "Modrý",
     ]);
+    expect(state.designs.templates[0]?.id).toBe("t1");
     expect(counts.designs).toBe(1);
   });
 
@@ -257,5 +289,50 @@ describe("mergeBackup", () => {
     const { invoiceProfile } = mergeBackup(here, backup).state;
     expect(invoiceProfile.supplier?.name).toBe("Nový názov");
     expect(invoiceProfile.lastIssued?.number).toBe("2026-0007");
+  });
+
+  test("a template id from the file never meets a row here", () => {
+    const backup = backupOf({
+      ...empty,
+      designs: {
+        config: design("#00aa00"),
+        templates: [{ config: design("#0000aa"), id: "current", name: "X" }],
+      },
+    });
+    const [template] = mergeBackup(empty, backup).state.designs.templates;
+    expect(template?.id).not.toBe("current");
+    expect(template?.name).toBe("X");
+  });
+
+  test("new plain payments fill only the room the limit leaves, and nothing here is evicted", () => {
+    const here = {
+      ...empty,
+      history: Array.from({ length: 48 }, (_, index) =>
+        payment(String(index), {
+          createdAt: `2026-01-${String((index % 28) + 1).padStart(2, "0")}T10:00:00.000Z`,
+          iban: `SK31120000001987426${String(index).padStart(5, "0")}`,
+        })
+      ),
+    };
+    const incoming = Array.from({ length: 5 }, (_, index) =>
+      payment(`n${index}`, {
+        createdAt: `2026-12-0${index + 1}T10:00:00.000Z`,
+        iban: `CZ65080000001920001${String(index).padStart(5, "0")}`,
+      })
+    );
+    const { counts, state } = mergeBackup(
+      here,
+      backupOf({ ...empty, history: incoming })
+    );
+    expect(counts.payments).toBe(2);
+    expect(counts.overLimit).toBe(3);
+    expect(state.history).toHaveLength(50);
+    expect(state.history.slice(0, 2).map((entry) => entry.id)).toEqual([
+      "n4",
+      "n3",
+    ]);
+    for (const entry of here.history) {
+      expect(state.history.some((kept) => kept.id === entry.id)).toBe(true);
+    }
   });
 });

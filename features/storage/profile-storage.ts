@@ -1,3 +1,4 @@
+import { latestIssued } from "@/features/invoice/invoice";
 import type { IssuedNumber, Supplier } from "@/features/invoice/types";
 import type { QrPlatbyDb } from "./db";
 
@@ -23,24 +24,37 @@ function parseIssued(value: string | undefined): IssuedNumber | null {
   }
 }
 
-export async function saveProfile(
+/**
+ * Saves the supplier as given. The last issued number only moves forward:
+ * when another tab stored a later one, that stays, and the result is true so
+ * the page reads the profile again.
+ */
+export function saveProfile(
   db: QrPlatbyDb,
   { lastIssued, supplier }: ProfileData
-): Promise<void> {
-  await db.transaction("rw", db.profiles, db.meta, async () => {
+): Promise<boolean> {
+  return db.transaction("rw", db.profiles, db.meta, async () => {
     if (supplier) {
       await db.profiles.put({ ...supplier, id: "supplier" });
     } else {
       await db.profiles.delete("supplier");
     }
-    if (lastIssued) {
+    const [storedRow] = await db.meta.bulkGet([LAST_ISSUED_KEY]);
+    const stored = parseIssued(storedRow?.value);
+    const latest = latestIssued(
+      [lastIssued, stored].filter((entry): entry is IssuedNumber =>
+        Boolean(entry)
+      )
+    );
+    if (latest) {
       await db.meta.put({
         key: LAST_ISSUED_KEY,
-        value: JSON.stringify(lastIssued),
+        value: JSON.stringify(latest),
       });
-    } else {
-      await db.meta.delete(LAST_ISSUED_KEY);
     }
+    // latestIssued keeps the first of equals, so this is true only when the
+    // stored number is later.
+    return latest !== undefined && latest !== lastIssued;
   });
 }
 

@@ -255,13 +255,15 @@
       "properties": {
         "payments": "plain payments added",
         "invoices": "invoices added",
-        "designs": "design templates added"
+        "designs": "design templates added",
+        "overLimit": "older plain payments left out by the history limit",
+        "skipped": "entries that failed validation"
       },
       "source": "features/backup/components/backup-actions.tsx"
     },
     "backup_restore_failed": {
       "description": "A chosen file could not be restored",
-      "properties": { "reason": "not_a_backup | error" },
+      "properties": { "reason": "not_a_backup | too_large | error" },
       "source": "features/backup/components/backup-actions.tsx"
     }
   },

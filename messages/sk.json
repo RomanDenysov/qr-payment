@@ -1122,6 +1122,9 @@
     "restoredNothing": "Záloha načítaná. Všetko z nej tu už bolo.",
     "notABackup": "Tento súbor nie je záloha z QR Platby.",
     "restoreFailed": "Zálohu sa nepodarilo načítať",
-    "fileName": "zaloha"
+    "fileName": "zaloha",
+    "tooLarge": "Súbor je príliš veľký na zálohu z QR Platby.",
+    "overLimit": "{count, plural, one {# staršia platba sa nezmestila} few {# staršie platby sa nezmestili} other {# starších platieb sa nezmestilo}} do histórie (najviac 50).",
+    "skipped": "{count, plural, one {# poškodený záznam sa nenačítal} few {# poškodené záznamy sa nenačítali} other {# poškodených záznamov sa nenačítalo}}."
   }
 }

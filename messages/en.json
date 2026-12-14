@@ -1122,6 +1122,9 @@
     "restoredNothing": "Backup restored. Everything in it was already here.",
     "notABackup": "This file is not a QR Platby backup.",
     "restoreFailed": "Could not restore the backup",
-    "fileName": "backup"
+    "fileName": "backup",
+    "tooLarge": "This file is too large to be a QR Platby backup.",
+    "overLimit": "{count, plural, one {# older payment did not fit} other {# older payments did not fit}} in history (50 at most).",
+    "skipped": "{count, plural, one {# damaged entry was left out} other {# damaged entries were left out}}."
   }
 }

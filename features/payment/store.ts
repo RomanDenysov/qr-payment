@@ -47,7 +47,7 @@ interface PaymentHistoryActions {
 const PREFS_STORAGE_KEY = "qrPayments.prefs.v1";
 /** Before IndexedDB this key held everything. It is only read now. */
 const LEGACY_STORAGE_KEY = "qrPayments.v1";
-const MAX_HISTORY_SIZE = 50;
+export const MAX_HISTORY_SIZE = 50;
 const CURRENCIES: readonly Currency[] = ["EUR", "CZK"];
 
 type PaymentHistoryStore = PaymentHistoryState & {
@@ -178,7 +178,7 @@ function findDuplicatePayment(
 }
 
 /** Pinned entries and issued invoices are never trimmed away. */
-function isKept(entry: PaymentRecord): boolean {
+export function isKept(entry: PaymentRecord): boolean {
   return Boolean(entry.name || entry.invoice);
 }
 

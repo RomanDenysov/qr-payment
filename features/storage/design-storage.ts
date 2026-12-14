@@ -68,23 +68,57 @@ export async function toDesignRows({
   };
 }
 
-/** Call inside a transaction over `designs` and `assets`. Logos no design uses any more are dropped. */
+/**
+ * Template ids this page has read or written. A save deletes only templates
+ * this page knew and no longer holds, so one another tab saved meanwhile
+ * survives, as payment-storage does for history.
+ */
+const known = new WeakMap<QrPlatbyDb, Set<string>>();
+
+/** The store took these templates from storage, so a later save may delete them. */
+export function adoptDesigns(db: QrPlatbyDb, data: DesignData | null): void {
+  known.set(db, new Set(data?.templates.map((template) => template.id)));
+}
+
+/**
+ * Call inside a transaction over `designs` and `assets`. Logos no design
+ * uses any more are dropped. Returns true when another tab deleted a
+ * template this page still shows: it is not written back, and the page
+ * should read designs again.
+ */
 export async function writeDesignRows(
   db: QrPlatbyDb,
   rows: DesignRows
-): Promise<void> {
-  await db.designs.clear();
-  await db.designs.bulkPut(rows.designs);
-  await db.assets.clear();
+): Promise<boolean> {
+  const seen = known.get(db) ?? new Set<string>();
+  const present = new Set(
+    await db.designs.where("kind").equals("template").primaryKeys()
+  );
+  const kept = rows.designs.filter(
+    (row) =>
+      row.kind === "current" || !(seen.has(row.id) && !present.has(row.id))
+  );
+  const templates = new Set(
+    kept.filter((row) => row.kind === "template").map((row) => row.id)
+  );
+  await db.designs.bulkDelete([...seen].filter((id) => !templates.has(id)));
+  await db.designs.bulkPut(kept);
   await db.assets.bulkPut(rows.assets);
+  const used = new Set(
+    (await db.designs.toArray()).map((row) => row.config.logoAssetId)
+  );
+  const assetIds = await db.assets.toCollection().primaryKeys();
+  await db.assets.bulkDelete(assetIds.filter((id) => !used.has(id)));
+  known.set(db, templates);
+  return kept.length < rows.designs.length;
 }
 
 export async function saveDesigns(
   db: QrPlatbyDb,
   data: DesignData
-): Promise<void> {
+): Promise<boolean> {
   const rows = await toDesignRows(data);
-  await db.transaction("rw", db.designs, db.assets, () =>
+  return db.transaction("rw", db.designs, db.assets, () =>
     writeDesignRows(db, rows)
   );
 }
