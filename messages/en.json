@@ -947,7 +947,7 @@
       "questions": {
         "contractors": {
           "question": "Need an invoice with a QR code?",
-          "answer": "okfaktura issues PDF invoices with PAY by square. Free for up to 5 of your own clients."
+          "answer": "okfaktura issues PDF invoices with PAY by square."
         },
         "agencies": {
           "question": "Do contractors invoice you every month?",

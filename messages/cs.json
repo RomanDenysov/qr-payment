@@ -947,7 +947,7 @@
       "questions": {
         "contractors": {
           "question": "Potřebujete fakturu s QR kódem?",
-          "answer": "okfaktura vystaví PDF fakturu s PAY by square. Vlastním odběratelům fakturujete zdarma až pro 5 odběratelů."
+          "answer": "okfaktura vystaví PDF fakturu s PAY by square."
         },
         "agencies": {
           "question": "Fakturují vám dodavatelé každý měsíc?",
