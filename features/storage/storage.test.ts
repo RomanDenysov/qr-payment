@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { IDBKeyRange, indexedDB } from "fake-indexeddb";
 import { DEFAULT_CUSTOMIZER_CONFIG } from "@/features/customizer/types";
+import { toPaymentData } from "@/features/payment/draft";
 import type { PaymentRecord } from "@/features/payment/schema";
 import { hydratePayments, paymentStore } from "@/features/payment/store";
 import { QrPlatbyDb } from "./db";
 import { loadDesigns, saveDesigns } from "./design-storage";
+import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import { loadPayments, savePayments } from "./payment-storage";
 import { createWriter } from "./persistence";
@@ -57,7 +59,7 @@ function payment(
 }
 
 describe("importFromLocalStorage", () => {
-  test("moves history, the current payment and designs, without images", async () => {
+  test("moves history, the payment on screen and designs, without images", async () => {
     const db = freshDb();
     const history = [payment("2", { name: "Nájom" }), payment("1")];
     await importFromLocalStorage(
@@ -92,9 +94,14 @@ describe("importFromLocalStorage", () => {
     expect(payments?.history.map((p) => p.id)).toEqual(["2", "1"]);
     expect(payments?.history[0]?.name).toBe("Nájom");
     expect(payments?.history.some((p) => "qrDataUrl" in p)).toBe(false);
-    expect(payments?.current?.id).toBe("2");
-    expect(payments?.current?.qrDataUrl).toBeUndefined();
-    expect(payments?.needsQr).toBe(true);
+
+    // The payment on screen becomes the draft, not linked to its history
+    // entry, so editing it later leaves "Nájom" as it was.
+    const draft = await loadDraft(db);
+    expect(draft?.data.iban).toBe(history[0]?.iban);
+    expect(draft?.data).not.toHaveProperty("qrDataUrl");
+    expect(draft?.data).not.toHaveProperty("name");
+    expect(draft?.historyId).toBeUndefined();
 
     const designs = await loadDesigns(db);
     expect(designs?.config.logo).toBe(LOGO);
@@ -116,7 +123,7 @@ describe("importFromLocalStorage", () => {
         "qrPayments.v1": { state: { history: [payment("1")] } },
       })
     );
-    await savePayments(db, { current: null, history: [] });
+    await savePayments(db, { history: [] });
     await importFromLocalStorage(
       db,
       localStorageOf({
@@ -253,36 +260,41 @@ describe("saving", () => {
 });
 
 describe("hydratePayments", () => {
-  test("keeps what happened before IndexedDB answered on top", () => {
-    const opened = payment("9", { amount: 99 });
-    paymentStore.setState({
-      current: opened,
-      history: [payment("1")],
-      needsQr: false,
-    });
-    const dirty = hydratePayments({
-      current: payment("5"),
-      history: [payment("1"), payment("5")],
-      needsQr: true,
-    });
+  test("keeps what was saved before IndexedDB answered on top", () => {
+    paymentStore.setState({ history: [payment("1")] });
+    const dirty = hydratePayments({ history: [payment("1"), payment("5")] });
     expect(dirty).toBe(true);
-    const state = paymentStore.getState();
-    expect(state.current?.id).toBe("9");
-    expect(state.needsQr).toBe(false);
-    expect(state.history.map((p) => p.id)).toEqual(["1", "5"]);
+    expect(paymentStore.getState().history.map((p) => p.id)).toEqual([
+      "1",
+      "5",
+    ]);
   });
 
   test("an untouched store takes storage as it is and needs no save", () => {
-    paymentStore.setState({ current: null, history: [], needsQr: false });
-    expect(
-      hydratePayments({
-        current: payment("5"),
-        history: [payment("5")],
-        needsQr: true,
-      })
-    ).toBe(false);
-    expect(paymentStore.getState().needsQr).toBe(true);
-    paymentStore.setState({ current: null, history: [], needsQr: false });
+    paymentStore.setState({ history: [] });
+    expect(hydratePayments({ history: [payment("5")] })).toBe(false);
+    expect(paymentStore.getState().history.map((p) => p.id)).toEqual(["5"]);
+    paymentStore.setState({ history: [] });
     expect(hydratePayments(null)).toBe(false);
+  });
+});
+
+describe("draft storage", () => {
+  test("round-trips the draft with its history link", async () => {
+    const db = freshDb();
+    const data = toPaymentData(payment("3"));
+    await saveDraft(db, { data, historyId: "h1", id: "d1" });
+    expect(await loadDraft(db)).toEqual({ data, historyId: "h1", id: "d1" });
+  });
+
+  test("reads a row from before the draft store as an unlinked draft", async () => {
+    const db = freshDb();
+    const { qrDataUrl: _qr, ...record } = payment("3", { name: "Nájom" });
+    await db.drafts.put({ id: "current", payment: record });
+    const draft = await loadDraft(db);
+    expect(draft?.data.iban).toBe(record.iban);
+    expect(draft?.data).not.toHaveProperty("id");
+    expect(draft?.historyId).toBeUndefined();
+    expect(draft?.id).toBeString();
   });
 });

@@ -17,10 +17,10 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useDraftActions } from "@/features/payment/draft-store";
 import { FORMAT_LABELS } from "@/features/payment/format";
 import type { PaymentFormData } from "@/features/payment/schema";
 import { isWeekdayPeriodicity } from "@/features/payment/standing-order";
-import { usePaymentActions } from "@/features/payment/store";
 import { useRouter } from "@/i18n/navigation";
 import { formatAmount } from "@/lib/utils";
 import type { DecodeWarning } from "../decode-payload";
@@ -154,7 +154,7 @@ function ReaderResult({ state }: { state: ReaderState }) {
   const t = useTranslations("Reader");
   const tForm = useTranslations("PaymentForm");
   const router = useRouter();
-  const { openInForm } = usePaymentActions();
+  const { load } = useDraftActions();
 
   if (state.status !== "done") {
     return (
@@ -208,7 +208,7 @@ function ReaderResult({ state }: { state: ReaderState }) {
   ];
 
   const handleOpen = () => {
-    openInForm(payment);
+    load(payment);
     track("qr_decoded_opened", { format: payment.format });
     router.push("/");
   };

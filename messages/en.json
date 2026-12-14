@@ -139,14 +139,20 @@
       "title": "Add fields"
     },
     "clear": "Clear",
-    "generate": "Generate QR",
     "noHistoryResults": "No results from history",
     "bankDetected": "Detected bank: {name}",
     "formatDescription": {
       "bysquare": "Slovak banking standard",
       "epc": "European SEPA standard",
       "spayd": "Czech banking standard (SPAYD)"
-    }
+    },
+    "draftHint": "Your draft is saved as you type. Ctrl+Z undoes a change."
+  },
+  "Undo": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoTitle": "Undo (Ctrl+Z)",
+    "redoTitle": "Redo (Ctrl+Shift+Z)"
   },
   "Validation": {
     "ibanRequired": "IBAN is required",
@@ -173,7 +179,6 @@
   },
   "QRPreview": {
     "title": "QR Code",
-    "placeholder": "Enter details and click Generate",
     "download": "Download",
     "share": "Share",
     "copy": "Copy",
@@ -183,9 +188,7 @@
     "downloadFailed": "Failed to download QR code",
     "shared": "QR code shared",
     "shareFailed": "Failed to share QR code",
-    "generated": "QR code generated",
     "generateFailed": "Failed to generate QR code",
-    "regenerateFailed": "Failed to regenerate QR code. Try changing the settings.",
     "shareTitle": "QR Payment",
     "downloadSize": {
       "label": "Size",
@@ -203,7 +206,17 @@
       "pdfHint": "A4 page with payment details",
       "done": "QR code exported",
       "failed": "Failed to export QR code"
-    }
+    },
+    "imageAlt": "Payment QR code",
+    "waitingIbanAndName": "The QR code appears once you fill in the IBAN and the payee.",
+    "waitingIban": "The QR code appears once you fill in the IBAN.",
+    "waitingName": "The QR code appears once you fill in the payee.",
+    "waitingIncomplete": "The QR code appears once the details are complete.",
+    "waitingOptional": "The amount and symbols are optional.",
+    "hiddenInvalid": "We hid the QR code so it cannot be scanned with wrong details.",
+    "liveHint": "The QR code updates as you type.",
+    "payloadTooLarge": "The details do not fit in a QR code. Shorten the message for the payee.",
+    "designAtRisk": "This design may be hard to scan. Edit"
   },
   "History": {
     "title": "History",
@@ -344,7 +357,8 @@
       "tooltipOk": "Decoded text matches the source payload",
       "tooltipMismatch": "Decoded text doesn't match. Reduce logo size, raise contrast, or simplify gradients.",
       "tooltipDecodeFailed": "Couldn't decode the QR. Reduce logo size or raise contrast."
-    }
+    },
+    "samplePayment": "Sample"
   },
   "Bulk": {
     "title": "Bulk QR Code Generation",
@@ -511,7 +525,7 @@
     },
     "analytics": {
       "heading": "Analytics",
-      "body": "We use <link>Vercel Web Analytics</link>, which collects anonymous traffic data (page views, country) and feature usage, such as the chosen format or the number of filled fields. Payment data is not part of it. It does not use cookies and does not identify individual users. After a QR code is generated, the server only receives a signal for an anonymous counter; the IP address is used briefly there to prevent abuse. On the first visit the page language is chosen by country."
+      "body": "We use <link>Vercel Web Analytics</link>, which collects anonymous traffic data (page views, country) and feature usage, such as the chosen format or the number of filled fields. Payment data is not part of it. It does not use cookies and does not identify individual users. When you download, copy or share a QR code, the server only receives a signal for an anonymous counter; the IP address is used briefly there to prevent abuse. On the first visit the page language is chosen by country."
     },
     "cookies": {
       "heading": "Cookies and tracking",
@@ -585,7 +599,7 @@
     "section2Steps": [
       "Enter IBAN, recipient name, and amount",
       "Optionally customize colors and logo",
-      "Generate the QR code",
+      "The QR code appears as you type",
       "Scan with your banking app"
     ],
     "section3Title": "Supported Banks",
@@ -619,7 +633,7 @@
   },
   "Sepa": {
     "h1": "SEPA QR Code Generator (EPC QR) - Free, No Signup",
-    "intro1": "Create an EPC QR code (also called a SEPA QR code) for euro bank transfers in seconds: enter the IBAN, recipient name and amount, click Generate, and share or print the code. The payer scans it with their banking app and the transfer is pre-filled.",
+    "intro1": "Create an EPC QR code (also called a SEPA QR code) for euro bank transfers in seconds: enter the IBAN, recipient name and amount, and the code appears right away, ready to share or print. The payer scans it with their banking app and the transfer is pre-filled.",
     "intro2": "The generator is free, requires no signup, and your payment data never leaves your browser.",
     "heroButton": "Generate an EPC QR code",
     "whatTitle": "What is an EPC QR code?",
@@ -702,7 +716,7 @@
   },
   "Guide": {
     "h1": "How to Create a Payment QR Code",
-    "intro1": "You can create a payment QR code for free in a few seconds: enter the IBAN, recipient name and amount in the generator, click Generate, then download the QR code or let it be scanned straight off the screen. No signup, no installation - just your browser.",
+    "intro1": "You can create a payment QR code for free in a few seconds: enter the IBAN, recipient name and amount in the generator, then download the QR code or let it be scanned straight off the screen. No signup, no installation - just your browser.",
     "intro2": "The banking app reads all payment details from the code - IBAN, amount, payment reference and note - and pre-fills the transfer. The payer just confirms it. No more retyping account numbers and no typos.",
     "stepsTitle": "Creating a QR code step by step",
     "steps": [
@@ -719,8 +733,8 @@
         "text": "Use EPC QR (SEPA) for euro transfers across the EU. Use PAY by square for Slovak banks and SPAYD for Czech banks."
       },
       {
-        "name": "Generate the QR code",
-        "text": "Click Generate. The QR code is created directly in your browser - your payment details are never sent to a server."
+        "name": "The QR code appears as you type",
+        "text": "As soon as the details are complete, the QR code shows next to the form and redraws with every change. It is created directly in your browser - your payment details are never sent to a server."
       },
       {
         "name": "Download or share",
@@ -794,7 +808,7 @@
     "intro": "How-tos and explainers for payment QR codes: how to create one, which format to pick and what banks support."
   },
   "Stats": {
-    "totalLabel": "QR codes generated",
+    "totalLabel": "QR codes downloaded",
     "last30Label": "in the last 30 days",
     "apiLabel": "API requests",
     "caption": "Anonymous statistics - we never see your payment data."
@@ -808,8 +822,8 @@
       "step1Text": "Enter your IBAN, recipient name, amount, and other payment information.",
       "step2Name": "Customize the QR code",
       "step2Text": "Optionally change colors, dot style, or add your logo.",
-      "step3Name": "Generate the QR code",
-      "step3Text": "Click the Generate button to create your QR code.",
+      "step3Name": "The QR code appears as you type",
+      "step3Text": "The QR code is created as soon as the details are complete. There is no button to click.",
       "step4Name": "Scan with your banking app",
       "step4Text": "Open your banking app and scan the QR code to confirm the payment."
     }

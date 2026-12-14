@@ -20,13 +20,23 @@ import { renderCustomizerQR } from "@/features/customizer/renderer";
 import { validateScannability } from "@/features/customizer/scannability";
 import type { CustomizerConfig } from "@/features/customizer/types";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
+import type { DeliveryAction } from "@/features/payment/qr-delivery";
+import { qrKey, recordDelivery } from "@/features/payment/qr-delivery";
 import { buildQrPayload } from "@/features/payment/qr-payload";
 import { resizePngDataUrl } from "@/features/payment/resize-qr";
 import type { PaymentFormData } from "@/features/payment/schema";
 
 interface Props {
   config: CustomizerConfig;
+  /** The draft the payment comes from, or null for the sample payment. */
+  draftId: string | null;
   payment: PaymentFormData | null;
+}
+
+interface Drawing {
+  config: CustomizerConfig;
+  payment: PaymentFormData;
+  url: string;
 }
 
 type ScanState =
@@ -62,18 +72,19 @@ async function runRenderAndScan(
   return { url, scan };
 }
 
-export function StudioPreview({ config, payment }: Props) {
+export function StudioPreview({ config, draftId, payment }: Props) {
   const deferredConfig = useDeferredValue(config);
   const deferredPayment = useDeferredValue(payment);
   const t = useTranslations("Studio");
   const tQr = useTranslations("QRPreview");
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<Drawing | null>(null);
+  const dataUrl = drawing?.url ?? null;
   const [error, setError] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState>({ status: "idle" });
 
   useEffect(() => {
     if (!deferredPayment) {
-      setDataUrl(null);
+      setDrawing(null);
       setError(null);
       setScan({ status: "idle" });
       return;
@@ -87,7 +98,7 @@ export function StudioPreview({ config, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDataUrl(url);
+        setDrawing({ config: deferredConfig, payment: deferredPayment, url });
         setError(null);
         setScan(nextScan);
       })
@@ -95,7 +106,7 @@ export function StudioPreview({ config, payment }: Props) {
         if (cancelled) {
           return;
         }
-        setDataUrl(null);
+        setDrawing(null);
         setError(err instanceof Error ? err.message : "render error");
         setScan({ status: "idle" });
       });
@@ -104,6 +115,20 @@ export function StudioPreview({ config, payment }: Props) {
       cancelled = true;
     };
   }, [deferredConfig, deferredPayment]);
+
+  /** Counts the QR and saves the payment to history, unless it is the sample. */
+  const delivered = (action: DeliveryAction) => {
+    if (!drawing) {
+      return;
+    }
+    recordDelivery(action, {
+      config: drawing.config,
+      dataUrl: drawing.url,
+      draftId,
+      key: qrKey(drawing.payment, drawing.config),
+      payment: drawing.payment,
+    });
+  };
 
   const handleDownload = async () => {
     if (!dataUrl) {
@@ -119,6 +144,9 @@ export function StudioPreview({ config, payment }: Props) {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      if (draftId) {
+        delivered("download");
+      }
       track("qr_downloaded", { size, source: "studio" });
       toast.success(t("downloaded"));
     } catch (err) {
@@ -148,6 +176,7 @@ export function StudioPreview({ config, payment }: Props) {
           config={config}
           disabled={!dataUrl}
           filePrefix="qr-studio"
+          onExported={draftId ? () => delivered("export") : undefined}
           payment={payment}
           source="studio"
         />

@@ -1,15 +1,24 @@
 {
   "qr_generation": {
     "qr_generated": {
-      "description": "User generated a QR code from the payment form",
+      "description": "A QR code left the page for the first time: downloaded, exported (SVG/PDF), copied, shared or sent as a link, from the home preview or /studio. Once per payment and design; the public counter is pinged at the same moment. Before December 2026 it fired on every press of the removed Generate button",
       "properties": {
+        "action": "download | export | copy | share | link",
         "format": "bysquare | epc | spayd",
         "currency": "EUR | CZK",
-        "has_branding": "true if colors or center text differ from defaults",
+        "has_branding": "true if colors, gradients, center text or frame differ from defaults",
         "has_logo": "true if a logo is set",
-        "fields_filled": "count of optional fields filled (0-11)"
+        "fields_filled": "count of optional fields filled (0-12)"
       },
-      "source": "features/payment/use-payment-generator.ts"
+      "source": "features/payment/qr-delivery.ts"
+    },
+    "qr_valid": {
+      "description": "The QR of a draft stayed valid for 2 s: how many people reach a working code. Once per draft (a new draft starts after Clear or when a payment is loaded)",
+      "properties": {
+        "format": "bysquare | epc | spayd",
+        "currency": "EUR | CZK"
+      },
+      "source": "features/payment/qr-delivery.ts"
     },
     "format_selected": {
       "description": "User switched the QR format (BySquare / EPC / SPAYD)",
@@ -17,7 +26,7 @@
       "source": "features/payment/components/payment-form-card.tsx"
     },
     "qr_validation_failed": {
-      "description": "User pressed Generate but the payment form failed validation. Values are never sent",
+      "description": "A filled field of the payment form shows a validation error (after the user left it, or in a loaded payment). Once per set of fields per page. Empty required fields are not reported. Values are never sent",
       "properties": {
         "format": "bysquare | epc | spayd",
         "fields": "comma-separated sorted names of the invalid fields, e.g. iban,recipientName"
@@ -132,9 +141,9 @@
       "source": "features/customizer/components/logo-uploader.tsx"
     },
     "qr_customizer_applied": {
-      "description": "User applied customizer changes from the home sheet",
+      "description": "User closed the home customizer sheet with a changed design (the design applies live; Done only closes)",
       "properties": null,
-      "source": "features/payment/components/qr-preview-card.tsx"
+      "source": "features/customizer/components/customizer-sheet.tsx"
     },
     "customizer_reset": {
       "description": "User reset customizer settings to defaults",

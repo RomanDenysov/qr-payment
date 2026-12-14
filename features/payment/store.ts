@@ -6,37 +6,34 @@ import { FORMAT_LABELS } from "./format";
 import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
 
 interface PaymentHistoryState {
-  current: PaymentRecord | null;
   history: PaymentRecord[];
-  /** `current` is a saved payment whose QR has not been rendered in this session yet. */
-  needsQr: boolean;
   preferredCurrency: Currency;
   preferredFormat: PaymentFormat;
 }
 
 interface PaymentHistoryActions {
-  clearCurrent: () => void;
   clearHistory: () => void;
-  loadFromStorage: (id: string) => void;
   nameEntry: (id: string, name: string) => void;
-  /** Fills the form with a payment from outside (the QR reader), without a QR or a history entry. */
-  openInForm: (payment: PaymentFormData) => void;
   removeFromStorage: (id: string) => void;
-  saveToStorage: () => void;
-  setCurrent: (payment: PaymentRecord) => void;
-  /** Attaches a rendered QR to the payment on screen, without touching history. */
-  setCurrentQr: (id: string, qrDataUrl: string) => void;
+  /**
+   * Puts a payment on top of history. `ownedId` is the entry the same draft
+   * saved before: it is updated in place unless the user named it meanwhile.
+   * A payment equal to another entry moves that entry up instead. Returns the
+   * id of the entry the draft now owns, or undefined when it matched one.
+   */
+  saveToHistory: (
+    payment: PaymentFormData,
+    ownedId?: string
+  ) => string | undefined;
   setPreferredCurrency: (currency: Currency) => void;
   setPreferredFormat: (format: PaymentFormat) => void;
-  /** Gives up rendering the saved payment's QR (it failed), so it is not retried in a loop. */
-  skipQrRestore: (id: string) => void;
   unnameEntry: (id: string) => void;
 }
 
 /**
- * History and the current payment live in IndexedDB (features/storage). Only
- * the format and currency choice stays in localStorage, read synchronously on
- * first paint.
+ * History lives in IndexedDB (features/storage), the payment being edited in
+ * the draft store. Only the format and currency choice stays in localStorage,
+ * read synchronously on first paint.
  */
 const PREFS_STORAGE_KEY = "qrPayments.prefs.v1";
 /** Before IndexedDB this key held everything. It is only read now. */
@@ -48,11 +45,13 @@ type PaymentHistoryStore = PaymentHistoryState & {
   actions: PaymentHistoryActions;
 };
 
-function fingerprintIban(payment: PaymentRecord): string {
+type Fingerprinted = PaymentFormData | PaymentRecord;
+
+function fingerprintIban(payment: Fingerprinted): string {
   return electronicFormatIBAN(payment.iban) || payment.iban;
 }
 
-function fingerprintAmount(payment: PaymentRecord): string {
+function fingerprintAmount(payment: Fingerprinted): string {
   return (payment.amount || 0).toFixed(2);
 }
 
@@ -60,7 +59,7 @@ function fingerprintOptional(value: string | undefined): string {
   return value || "";
 }
 
-function fingerprintSymbols(payment: PaymentRecord): string[] {
+function fingerprintSymbols(payment: Fingerprinted): string[] {
   return [
     fingerprintOptional(payment.variableSymbol),
     fingerprintOptional(payment.specificSymbol),
@@ -71,7 +70,7 @@ function fingerprintSymbols(payment: PaymentRecord): string[] {
 }
 
 /** Opt-in fields (see optional-fields.ts); unset ones collapse to "". */
-function fingerprintExtras(payment: PaymentRecord): string[] {
+function fingerprintExtras(payment: Fingerprinted): string[] {
   return [
     fingerprintOptional(payment.paymentDueDate),
     fingerprintOptional(payment.invoiceId),
@@ -85,7 +84,7 @@ function fingerprintExtras(payment: PaymentRecord): string[] {
 }
 
 function buildEpcFingerprint(
-  payment: PaymentRecord,
+  payment: Fingerprinted,
   iban: string,
   amount: string
 ): string {
@@ -101,7 +100,7 @@ function buildEpcFingerprint(
 }
 
 function buildSpaydFingerprint(
-  payment: PaymentRecord,
+  payment: Fingerprinted,
   iban: string,
   amount: string
 ): string {
@@ -117,7 +116,7 @@ function buildSpaydFingerprint(
 }
 
 function buildBysquareFingerprint(
-  payment: PaymentRecord,
+  payment: Fingerprinted,
   iban: string,
   amount: string
 ): string {
@@ -136,7 +135,7 @@ function buildBysquareFingerprint(
  * Creates a fingerprint for deduplication based on payment-identifying fields.
  * Two payments with same fingerprint are considered duplicates.
  */
-function getPaymentFingerprint(payment: PaymentRecord): string {
+export function getPaymentFingerprint(payment: Fingerprinted): string {
   const format = payment.format ?? "bysquare";
   const iban = fingerprintIban(payment);
   const amount = fingerprintAmount(payment);
@@ -156,7 +155,7 @@ function getPaymentFingerprint(payment: PaymentRecord): string {
  */
 function findDuplicatePayment(
   history: PaymentRecord[],
-  payment: PaymentRecord
+  payment: Fingerprinted
 ): PaymentRecord | undefined {
   const fingerprint = getPaymentFingerprint(payment);
   return history.find((p) => getPaymentFingerprint(p) === fingerprint);
@@ -220,96 +219,49 @@ export function hasStoredPreferences(): boolean {
 export const paymentStore = create<PaymentHistoryStore>()(
   persist(
     (set, get) => ({
-      current: null,
       history: [],
-      needsQr: false,
       preferredFormat: "bysquare",
       preferredCurrency: "EUR",
       ...readLegacyPreferences(),
       actions: {
-        setCurrent: (payment: PaymentRecord) => {
-          set({ current: payment, needsQr: false });
-
+        saveToHistory: (payment, ownedId) => {
           const { history } = get();
-          const duplicate = findDuplicatePayment(history, payment);
-
+          const fingerprint = getPaymentFingerprint(payment);
+          const owned = history.find(
+            (entry) => entry.id === ownedId && !entry.name
+          );
+          const duplicate = history.find(
+            (entry) =>
+              entry !== owned && getPaymentFingerprint(entry) === fingerprint
+          );
+          const createdAt = new Date().toISOString();
           if (duplicate) {
-            const updatedPayment = {
-              ...payment,
-              id: duplicate.id,
-              name: duplicate.name,
-            };
-            const filteredHistory = history.filter(
-              (p) => p.id !== duplicate.id
+            // The owned entry was a step on the way to a payment that already
+            // exists, so it goes.
+            const rest = history.filter(
+              (entry) => entry !== duplicate && entry !== owned
             );
-            set({
-              history: trimHistory([updatedPayment, ...filteredHistory]),
-              current: updatedPayment,
-            });
-          } else {
-            set({
-              history: trimHistory([payment, ...history]),
-            });
+            set({ history: [{ ...duplicate, createdAt }, ...rest] });
+            return;
           }
+          const id = owned?.id ?? crypto.randomUUID();
+          const rest = history.filter((entry) => entry !== owned);
+          set({
+            history: trimHistory([{ ...payment, createdAt, id }, ...rest]),
+          });
+          return id;
         },
-        setCurrentQr: (id, qrDataUrl) =>
-          set((state) =>
-            state.current?.id === id
-              ? { current: { ...state.current, qrDataUrl }, needsQr: false }
-              : {}
-          ),
-        skipQrRestore: (id) =>
-          set((state) => (state.current?.id === id ? { needsQr: false } : {})),
         setPreferredFormat: (format: PaymentFormat) => {
           set({ preferredFormat: format });
         },
         setPreferredCurrency: (currency: Currency) => {
           set({ preferredCurrency: currency });
         },
-        saveToStorage: () => {
-          const { current, history } = get();
-          if (!current) {
-            return;
-          }
-          const duplicate = findDuplicatePayment(history, current);
-          if (!duplicate) {
-            set({
-              history: trimHistory([current, ...history]),
-            });
-          }
-        },
-        loadFromStorage: (id) => {
-          const { history } = get();
-          const payment = history.find((p) => p.id === id);
-          if (payment) {
-            set({
-              current: payment,
-              // Entries loaded from IndexedDB carry no image.
-              needsQr: !payment.qrDataUrl,
-              preferredFormat: payment.format ?? "bysquare",
-              preferredCurrency: payment.currency ?? "EUR",
-            });
-          }
-        },
-        openInForm: (payment) =>
-          set({
-            current: {
-              ...payment,
-              id: crypto.randomUUID(),
-              createdAt: new Date().toISOString(),
-            },
-            needsQr: false,
-            preferredFormat: payment.format,
-            preferredCurrency: payment.currency ?? "EUR",
-          }),
         removeFromStorage: (id) =>
           set((state) => ({
             history: state.history.filter((p) => p.id !== id),
-            current: state.current?.id === id ? null : state.current,
-            needsQr: state.current?.id === id ? false : state.needsQr,
           })),
         clearHistory: () => set({ history: [] }),
-        clearCurrent: () => set({ current: null, needsQr: false }),
         nameEntry: (id, name) =>
           set((state) => ({
             history: state.history.map((p) =>
@@ -343,19 +295,14 @@ export const paymentStore = create<PaymentHistoryStore>()(
 );
 
 /**
- * Takes what IndexedDB holds. Anything generated or opened before it answered
- * (a QR made in the first milliseconds, a payment the reader opened before
- * navigating here) stays on top of it. Returns whether such a change exists.
+ * Takes what IndexedDB holds. A payment saved before it answered stays on
+ * top of it. Returns whether such a change exists.
  */
 export function hydratePayments(
-  loaded: {
-    current: PaymentRecord | null;
-    history: PaymentRecord[];
-    needsQr: boolean;
-  } | null
+  loaded: { history: PaymentRecord[] } | null
 ): boolean {
   const state = paymentStore.getState();
-  const dirty = state.current !== null || state.history.length > 0;
+  const dirty = state.history.length > 0;
   if (!loaded) {
     return dirty;
   }
@@ -363,9 +310,7 @@ export function hydratePayments(
     (entry) => !findDuplicatePayment(state.history, entry)
   );
   paymentStore.setState({
-    current: state.current ?? loaded.current,
     history: trimHistory([...state.history, ...stored]),
-    needsQr: state.current ? state.needsQr : loaded.needsQr,
   });
   return dirty;
 }
@@ -375,17 +320,11 @@ if (typeof window !== "undefined") {
     .then(({ persistPayments }) =>
       persistPayments({
         hydrate: hydratePayments,
-        snapshot: () => {
-          const { current, history } = paymentStore.getState();
-          return { current, history };
-        },
+        snapshot: () => ({ history: paymentStore.getState().history }),
         subscribe: (save) =>
           paymentStore.subscribe((state, prev) => {
-            if (
-              state.history !== prev.history ||
-              state.current !== prev.current
-            ) {
-              save({ current: state.current, history: state.history });
+            if (state.history !== prev.history) {
+              save({ history: state.history });
             }
           }),
       })
@@ -395,9 +334,7 @@ if (typeof window !== "undefined") {
     });
 }
 
-export const useCurrentPayment = () => paymentStore((state) => state.current);
 export const usePaymentHistory = () => paymentStore((state) => state.history);
-export const useNeedsQr = () => paymentStore((state) => state.needsQr);
 export const usePreferredFormat = () =>
   paymentStore((state) => state.preferredFormat);
 export const usePreferredCurrency = () =>

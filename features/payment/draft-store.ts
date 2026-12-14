@@ -1,0 +1,168 @@
+import { create } from "zustand";
+import type { Draft, DraftField } from "./draft";
+import {
+  currencyForFormat,
+  emptyDraft,
+  filledFields,
+  toPaymentData,
+} from "./draft";
+import type { PaymentFormat } from "./format";
+import type { PaymentFormData, PaymentRecord } from "./schema";
+import { paymentStore } from "./store";
+
+type Touched = Partial<Record<DraftField, true>>;
+
+interface DraftState {
+  actions: {
+    /** Empties the form for a new payment; format and currency stay. */
+    clear: () => void;
+    /** Starts a new draft from a whole payment. Its filled fields show their errors at once. */
+    load: (payment: PaymentFormData | PaymentRecord) => void;
+    /** Puts a draft back as it was (undo). */
+    restore: (draft: Draft) => void;
+    setField: <K extends DraftField>(
+      field: K,
+      value: PaymentFormData[K]
+    ) => void;
+    setFields: (fields: Partial<PaymentFormData>) => void;
+    /** Switches the format and the currency it forces. */
+    setFormat: (format: PaymentFormat) => void;
+    setHistoryId: (draftId: string, historyId: string | undefined) => void;
+    /** Marks a field as visited, so its error shows. */
+    touch: (field: DraftField) => void;
+  };
+  draft: Draft;
+  /** IndexedDB has answered (or is unavailable), so the draft on screen is the saved one. */
+  ready: boolean;
+  /** Fields the user has left or that came filled; only their errors are shown. Not persisted. */
+  touched: Touched;
+}
+
+function touchedFor(data: PaymentFormData): Touched {
+  return Object.fromEntries(
+    filledFields(data).map((field) => [field, true])
+  ) as Touched;
+}
+
+function newDraft(): Draft {
+  const { preferredFormat, preferredCurrency } = paymentStore.getState();
+  return emptyDraft(preferredFormat, preferredCurrency);
+}
+
+export const draftStore = create<DraftState>()((set, get) => ({
+  draft: newDraft(),
+  ready: false,
+  touched: {},
+  actions: {
+    clear: () => {
+      const { format, currency } = get().draft.data;
+      set({ draft: emptyDraft(format, currency ?? "EUR"), touched: {} });
+    },
+    load: (payment) => {
+      const data = toPaymentData(payment);
+      set({
+        draft: { data, id: crypto.randomUUID() },
+        touched: touchedFor(data),
+      });
+    },
+    restore: (draft) => set({ draft, touched: touchedFor(draft.data) }),
+    setField: (field, value) =>
+      set((state) => ({
+        draft: {
+          ...state.draft,
+          data: { ...state.draft.data, [field]: value },
+        },
+      })),
+    setFields: (fields) =>
+      set((state) => ({
+        draft: { ...state.draft, data: { ...state.draft.data, ...fields } },
+        touched: { ...state.touched, ...touchedFor(toPaymentData(fields)) },
+      })),
+    setFormat: (format) =>
+      set((state) => ({
+        draft: {
+          ...state.draft,
+          data: {
+            ...state.draft.data,
+            format,
+            currency: currencyForFormat(
+              format,
+              state.draft.data.currency ?? "EUR"
+            ),
+          },
+        },
+      })),
+    setHistoryId: (draftId, historyId) =>
+      set((state) =>
+        state.draft.id === draftId
+          ? { draft: { ...state.draft, historyId } }
+          : {}
+      ),
+    touch: (field) =>
+      set((state) =>
+        state.touched[field]
+          ? {}
+          : { touched: { ...state.touched, [field]: true } }
+      ),
+  },
+}));
+
+const initialDraft = draftStore.getState().draft;
+
+/**
+ * Takes the draft IndexedDB holds. A draft edited before it answered (typed
+ * in the first milliseconds, opened from the reader on another page) wins.
+ * Returns whether such a change exists.
+ */
+export function hydrateDraft(loaded: Draft | null): boolean {
+  const state = draftStore.getState();
+  const dirty = state.draft !== initialDraft;
+  if (loaded && !dirty) {
+    draftStore.setState({ draft: loaded, touched: touchedFor(loaded.data) });
+  }
+  return dirty;
+}
+
+if (typeof window !== "undefined") {
+  // The chosen format and currency seed the next empty draft and the next visit.
+  draftStore.subscribe((state, prev) => {
+    const { format, currency } = state.draft.data;
+    if (
+      format === prev.draft.data.format &&
+      currency === prev.draft.data.currency
+    ) {
+      return;
+    }
+    const prefs = paymentStore.getState();
+    if (prefs.preferredFormat !== format) {
+      prefs.actions.setPreferredFormat(format);
+    }
+    if (currency && prefs.preferredCurrency !== currency) {
+      prefs.actions.setPreferredCurrency(currency);
+    }
+  });
+
+  import("@/features/storage/persistence")
+    .then(({ persistDraft }) =>
+      persistDraft({
+        hydrate: hydrateDraft,
+        snapshot: () => draftStore.getState().draft,
+        subscribe: (save) =>
+          draftStore.subscribe((state, prev) => {
+            if (state.draft !== prev.draft) {
+              save(state.draft);
+            }
+          }),
+      })
+    )
+    .catch((error: unknown) => {
+      console.error("[DraftStore] Persistence did not start:", error);
+    })
+    .finally(() => draftStore.setState({ ready: true }));
+}
+
+export const useDraft = () => draftStore((state) => state.draft);
+export const useDraftData = () => draftStore((state) => state.draft.data);
+export const useDraftTouched = () => draftStore((state) => state.touched);
+export const useDraftReady = () => draftStore((state) => state.ready);
+export const useDraftActions = () => draftStore((state) => state.actions);

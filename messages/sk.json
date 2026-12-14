@@ -139,14 +139,20 @@
       "title": "Pridať polia"
     },
     "clear": "Vymazať",
-    "generate": "Vygenerovať QR",
     "noHistoryResults": "Žiadne výsledky z histórie",
     "bankDetected": "Rozpoznaná banka: {name}",
     "formatDescription": {
       "bysquare": "Štandard slovenských bánk",
       "epc": "Európsky SEPA štandard",
       "spayd": "Štandard českých bánk (SPAYD)"
-    }
+    },
+    "draftHint": "Koncept sa ukladá priebežne. Ctrl+Z vráti zmenu."
+  },
+  "Undo": {
+    "undo": "Späť",
+    "redo": "Znova",
+    "undoTitle": "Späť (Ctrl+Z)",
+    "redoTitle": "Znova (Ctrl+Shift+Z)"
   },
   "Validation": {
     "ibanRequired": "IBAN je povinný",
@@ -173,7 +179,6 @@
   },
   "QRPreview": {
     "title": "QR kód",
-    "placeholder": "Zadajte údaje a kliknite Vygenerovať",
     "download": "Stiahnuť",
     "share": "Zdieľať",
     "copy": "Kopírovať",
@@ -183,9 +188,7 @@
     "downloadFailed": "Nepodarilo sa stiahnuť QR kód",
     "shared": "QR kód zdieľaný",
     "shareFailed": "Nepodarilo sa zdieľať QR kód",
-    "generated": "QR kód vygenerovaný",
     "generateFailed": "Nepodarilo sa vygenerovať QR kód",
-    "regenerateFailed": "Nepodarilo sa pregenerovať QR kód. Skúste zmeniť nastavenia.",
     "shareTitle": "QR platba",
     "downloadSize": {
       "label": "Veľkosť",
@@ -203,7 +206,17 @@
       "pdfHint": "Strana A4 s údajmi platby",
       "done": "QR kód exportovaný",
       "failed": "Export QR kódu zlyhal"
-    }
+    },
+    "imageAlt": "Platobný QR kód",
+    "waitingIbanAndName": "QR kód sa zobrazí, keď doplníte IBAN a príjemcu.",
+    "waitingIban": "QR kód sa zobrazí, keď doplníte IBAN.",
+    "waitingName": "QR kód sa zobrazí, keď doplníte príjemcu.",
+    "waitingIncomplete": "QR kód sa zobrazí, keď budú údaje úplné.",
+    "waitingOptional": "Suma a symboly sú nepovinné.",
+    "hiddenInvalid": "QR kód sme skryli, aby sa nedal naskenovať so zlými údajmi.",
+    "liveHint": "QR kód sa aktualizuje pri písaní.",
+    "payloadTooLarge": "Údaje sa nezmestia do QR kódu. Skráťte správu pre príjemcu.",
+    "designAtRisk": "Dizajn môže sťažiť skenovanie. Upraviť"
   },
   "History": {
     "title": "História",
@@ -344,7 +357,8 @@
       "tooltipOk": "Dekódovaný obsah sa zhoduje so zdrojovou platbou",
       "tooltipMismatch": "Dekódovaný obsah sa nezhoduje. Zmenšite logo, zvýšte kontrast alebo zjednodušte gradient.",
       "tooltipDecodeFailed": "QR sa nepodarilo dekódovať. Zmenšite logo alebo zvýšte kontrast."
-    }
+    },
+    "samplePayment": "Ukážka"
   },
   "Bulk": {
     "title": "Hromadné generovanie QR kódov",
@@ -511,7 +525,7 @@
     },
     "analytics": {
       "heading": "Analytika",
-      "body": "Používame <link>Vercel Web Analytics</link>, ktoré zbierajú anonymné údaje o návštevnosti (počet zobrazení, krajina) a o používaní funkcií, napríklad zvolený formát alebo počet vyplnených polí. Platobné údaje medzi nimi nie sú. Analytika nepoužíva cookies a neidentifikuje jednotlivých používateľov. Po vygenerovaní QR kódu sa na server odošle len signál pre anonymné počítadlo; IP adresa sa pri ňom krátko použije na ochranu pred zneužitím. Jazyk stránky sa pri prvej návšteve vyberie podľa krajiny."
+      "body": "Používame <link>Vercel Web Analytics</link>, ktoré zbierajú anonymné údaje o návštevnosti (počet zobrazení, krajina) a o používaní funkcií, napríklad zvolený formát alebo počet vyplnených polí. Platobné údaje medzi nimi nie sú. Analytika nepoužíva cookies a neidentifikuje jednotlivých používateľov. Keď QR kód stiahnete, skopírujete alebo zdieľate, na server sa odošle len signál pre anonymné počítadlo; IP adresa sa pri ňom krátko použije na ochranu pred zneužitím. Jazyk stránky sa pri prvej návšteve vyberie podľa krajiny."
     },
     "cookies": {
       "heading": "Cookies a sledovanie",
@@ -585,7 +599,7 @@
     "section2Steps": [
       "Zadajte IBAN, meno príjemcu a sumu",
       "Voliteľne prispôsobte farby a logo",
-      "Vygenerujte QR kód",
+      "QR kód sa vytvorí sám",
       "Naskenujte bankovou aplikáciou"
     ],
     "section3Title": "Podporované banky",
@@ -619,7 +633,7 @@
   },
   "Sepa": {
     "h1": "SEPA QR kód generátor (EPC QR) - zadarmo, bez registrácie",
-    "intro1": "Vytvorte EPC QR kód (nazývaný aj SEPA QR kód) pre eurové bankové prevody za pár sekúnd: zadajte IBAN, meno príjemcu a sumu, kliknite na Vygenerovať a kód zdieľajte alebo vytlačte. Platiteľ ho naskenuje bankovou aplikáciou a prevod má predvyplnený.",
+    "intro1": "Vytvorte EPC QR kód (nazývaný aj SEPA QR kód) pre eurové bankové prevody za pár sekúnd: zadajte IBAN, meno príjemcu a sumu a QR kód sa hneď zobrazí, pripravený na zdieľanie alebo tlač. Platiteľ ho naskenuje bankovou aplikáciou a prevod má predvyplnený.",
     "intro2": "Generátor je zadarmo, bez registrácie a platobné údaje nikdy neopustia váš prehliadač.",
     "heroButton": "Vygenerovať EPC QR kód",
     "whatTitle": "Čo je EPC QR kód?",
@@ -702,7 +716,7 @@
   },
   "Guide": {
     "h1": "Ako vytvoriť QR kód na platbu",
-    "intro1": "QR kód na platbu vytvoríte zadarmo za pár sekúnd: zadajte IBAN, meno príjemcu a sumu do generátora, kliknite na Vygenerovať a hotový QR kód si stiahnite alebo ho nechajte naskenovať priamo z obrazovky. Nepotrebujete registráciu ani inštaláciu - stačí prehliadač.",
+    "intro1": "QR kód na platbu vytvoríte zadarmo za pár sekúnd: zadajte IBAN, meno príjemcu a sumu do generátora a hotový QR kód si stiahnite alebo ho nechajte naskenovať priamo z obrazovky. Nepotrebujete registráciu ani inštaláciu - stačí prehliadač.",
     "intro2": "Banková aplikácia z kódu prečíta všetky platobné údaje - IBAN, sumu, variabilný symbol aj poznámku - a predvyplní prevod. Platiteľ už len potvrdí platbu. Odpadá ručné prepisovanie čísel účtov aj preklepy.",
     "stepsTitle": "Vytvorenie QR kódu krok za krokom",
     "steps": [
@@ -719,8 +733,8 @@
         "text": "Pre slovenské banky nechajte PAY by square. Pre české banky zvoľte SPAYD a pre ostatné európske banky EPC QR (SEPA)."
       },
       {
-        "name": "Vygenerujte QR kód",
-        "text": "Kliknite na Vygenerovať. QR kód sa vytvorí priamo vo vašom prehliadači - platobné údaje sa nikam neodosielajú."
+        "name": "QR kód sa vytvorí sám",
+        "text": "Hneď ako sú údaje úplné, QR kód sa zobrazí vedľa formulára a pri každej zmene sa prekreslí. Vytvára sa priamo vo vašom prehliadači - platobné údaje sa nikam neodosielajú."
       },
       {
         "name": "Stiahnite alebo zdieľajte",
@@ -794,7 +808,7 @@
     "intro": "Postupy a vysvetlenia k platobným QR kódom: ako ich vytvoriť, ktorý formát zvoliť a čo podporujú banky."
   },
   "Stats": {
-    "totalLabel": "vygenerovaných QR kódov",
+    "totalLabel": "stiahnutých QR kódov",
     "last30Label": "za posledných 30 dní",
     "apiLabel": "API requestov",
     "caption": "Anonymné štatistiky - vaše platobné údaje nikdy nevidíme."
@@ -808,8 +822,8 @@
       "step1Text": "Zadajte IBAN, meno príjemcu, sumu a ďalšie platobné údaje.",
       "step2Name": "Prispôsobte QR kód",
       "step2Text": "Voliteľne zmeňte farby, štýl bodov alebo pridajte logo.",
-      "step3Name": "Vygenerujte QR kód",
-      "step3Text": "Kliknite na tlačidlo Vygenerovať a získajte hotový QR kód.",
+      "step3Name": "QR kód sa vytvorí sám",
+      "step3Text": "QR kód sa vytvorí hneď, ako sú údaje úplné. Na nič nemusíte klikať.",
       "step4Name": "Naskenujte bankovou aplikáciou",
       "step4Text": "Otvorte vašu bankovú aplikáciu a naskenujte QR kód na potvrdenie platby."
     }

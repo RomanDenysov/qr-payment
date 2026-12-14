@@ -1,0 +1,173 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { renderCustomizerQR } from "@/features/customizer/renderer";
+import {
+  useCustomizerConfig,
+  useCustomizerReady,
+} from "@/features/customizer/store";
+import type { DraftField } from "./draft";
+import { useDraft } from "./draft-store";
+import { EpcPayloadTooLargeError } from "./epc-encoder";
+import type { RenderedQr } from "./qr-delivery";
+import { qrKey, recordValid, saveDraftToHistory } from "./qr-delivery";
+import { InvalidIBANError } from "./qr-generator";
+import { SpaydPayloadTooLargeError } from "./spayd-encoder";
+import { useDraftStatus } from "./use-draft-status";
+
+/** Typing pause before the QR is drawn again. */
+const RENDER_DELAY_MS = 150;
+/** How long a QR stays valid before it counts as reached and goes to history. */
+const SETTLE_MS = 2000;
+
+export type LiveQr =
+  /** The draft lacks a required field and shows no error yet. */
+  | { missing: ("iban" | "recipientName")[]; status: "waiting" }
+  /** A field error, or the encoder refused the payment. The QR is hidden. */
+  | { field?: DraftField; message: string; status: "invalid" }
+  /**
+   * The draft is valid. `qr` is the latest drawing: briefly the previous
+   * payment while the new one renders, null before the first one lands.
+   */
+  | { qr: RenderedQr | null; status: "valid" };
+
+export interface LiveQrResult {
+  /** The QR of the draft as it is now, drawn at once if the last drawing is behind. */
+  ensure: () => Promise<RenderedQr | null>;
+  state: LiveQr;
+}
+
+/**
+ * The QR is not stored anywhere: it is drawn from the draft and the design
+ * whenever either changes, after a short pause in typing. An invalid draft
+ * hides it at once, so a code with wrong data can never be scanned.
+ */
+export function useLiveQr(): LiveQrResult {
+  const draft = useDraft();
+  const config = useCustomizerConfig();
+  const designReady = useCustomizerReady();
+  const { payment, missing, visibleErrors } = useDraftStatus();
+  const t = useTranslations("QRPreview");
+  const tv = useTranslations("Validation");
+  const [rendered, setRendered] = useState<RenderedQr | null>(null);
+  const [failure, setFailure] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
+
+  const key = payment && designReady ? qrKey(payment, config) : null;
+  const latest = useRef({ config, draftId: draft.id, key, payment });
+  latest.current = { config, draftId: draft.id, key, payment };
+
+  const errorMessage = useCallback(
+    (error: unknown) => {
+      if (error instanceof InvalidIBANError) {
+        return tv("ibanInvalid");
+      }
+      if (
+        error instanceof EpcPayloadTooLargeError ||
+        error instanceof SpaydPayloadTooLargeError
+      ) {
+        return t("payloadTooLarge");
+      }
+      return t("generateFailed");
+    },
+    [t, tv]
+  );
+
+  const draw = useCallback(
+    async (target: typeof latest.current): Promise<RenderedQr | null> => {
+      if (!(target.payment && target.key)) {
+        return null;
+      }
+      try {
+        const dataUrl = await renderCustomizerQR(target.payment, target.config);
+        const qr: RenderedQr = {
+          config: target.config,
+          dataUrl,
+          draftId: target.draftId,
+          key: target.key,
+          payment: target.payment,
+        };
+        if (latest.current.key === target.key) {
+          setRendered(qr);
+          setFailure(null);
+        }
+        return qr;
+      } catch (error) {
+        console.error("[LiveQr] Failed to render the QR:", error);
+        if (latest.current.key === target.key) {
+          setFailure({ key: target.key, message: errorMessage(error) });
+        }
+        return null;
+      }
+    },
+    [errorMessage]
+  );
+
+  // A drawing of an earlier payment may stay up while the next one renders,
+  // but only within the same draft and while it stayed valid.
+  const shown = rendered?.draftId === draft.id ? rendered : null;
+  const hasDrawing = shown !== null;
+  useEffect(() => {
+    if (!key) {
+      setRendered(null);
+      return;
+    }
+    const target = latest.current;
+    const timer = window.setTimeout(
+      () => {
+        draw(target);
+      },
+      hasDrawing ? RENDER_DELAY_MS : 0
+    );
+    return () => window.clearTimeout(timer);
+  }, [key, draw, hasDrawing]);
+
+  const current = rendered && rendered.key === key ? rendered : null;
+
+  // Once the drawing matches the draft and stays so for a moment, the user
+  // has reached a working code: count it and keep the payment in history.
+  useEffect(() => {
+    if (!current?.draftId) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      recordValid(current);
+      saveDraftToHistory(current.draftId as string, current.payment);
+    }, SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [current]);
+
+  const ensure = useCallback(async () => {
+    const target = latest.current;
+    if (!target.key) {
+      return null;
+    }
+    if (rendered?.key === target.key) {
+      return rendered;
+    }
+    return await draw(target);
+  }, [draw, rendered]);
+
+  const state = ((): LiveQr => {
+    const shownField = Object.keys(visibleErrors)[0] as DraftField | undefined;
+    if (shownField) {
+      return {
+        field: shownField,
+        message: visibleErrors[shownField] as string,
+        status: "invalid",
+      };
+    }
+    if (!payment) {
+      return { missing, status: "waiting" };
+    }
+    if (failure && failure.key === key) {
+      return { message: failure.message, status: "invalid" };
+    }
+    return { qr: shown, status: "valid" };
+  })();
+
+  return { ensure, state };
+}

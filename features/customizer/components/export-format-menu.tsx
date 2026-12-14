@@ -26,6 +26,8 @@ interface ExportFormatMenuProps {
   config: CustomizerConfig;
   disabled?: boolean;
   filePrefix: string;
+  /** After a file was saved. */
+  onExported?: () => void;
   payment: PaymentFormData | null;
   source: "home" | "studio";
 }
@@ -35,6 +37,7 @@ export function ExportFormatMenu({
   config,
   disabled,
   filePrefix,
+  onExported,
   payment,
   source,
 }: ExportFormatMenuProps) {
@@ -52,6 +55,7 @@ export function ExportFormatMenu({
         );
         const run = format === "svg" ? downloadQrSvg : downloadQrPdf;
         await run(payment, config, filePrefix);
+        onExported?.();
         track("qr_exported", { format, source });
         toast.success(t("done"));
       } catch (error) {

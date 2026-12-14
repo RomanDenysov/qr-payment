@@ -40,6 +40,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentRecord } from "@/features/payment/schema";
 import { usePaymentActions, usePaymentHistory } from "@/features/payment/store";
 import { cn, formatAmount, maskIban } from "@/lib/utils";
@@ -49,13 +50,9 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
   const [namingId, setNamingId] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
   const history = usePaymentHistory();
-  const {
-    clearHistory,
-    loadFromStorage,
-    removeFromStorage,
-    nameEntry,
-    unnameEntry,
-  } = usePaymentActions();
+  const { clearHistory, removeFromStorage, nameEntry, unnameEntry } =
+    usePaymentActions();
+  const { load } = useDraftActions();
   const t = useTranslations("History");
   const locale = useLocale();
 
@@ -263,7 +260,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
                               aria-label={t("fillForm")}
                               className="size-9 p-0"
                               onClick={() => {
-                                loadFromStorage(entry.id);
+                                load(entry);
                                 track("history_item_selected");
                                 setOpen(false);
                               }}

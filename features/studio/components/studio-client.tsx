@@ -1,9 +1,12 @@
 "use client";
 
-import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
-import { electronicFormatIBAN, isValidIBAN } from "ibantools";
+import {
+  IconAlertTriangle,
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconRefresh,
+} from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -19,18 +22,22 @@ import {
   useCustomizerActions,
   useCustomizerConfig,
 } from "@/features/customizer/store";
+import { useDraft, useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentFormData } from "@/features/payment/schema";
+import { useUndo, useUndoShortcuts } from "@/features/payment/undo";
+import { useDraftStatus } from "@/features/payment/use-draft-status";
 import { cn } from "@/lib/utils";
 import type { StudioPaymentState } from "./studio-payment-input";
 import { StudioPaymentInput } from "./studio-payment-input";
 import { StudioPreview } from "./studio-preview";
 
-const DEFAULT_PAYMENT: StudioPaymentState = {
-  iban: "SK3112000000198742637541",
+/** Shown while the generator holds no payment yet, so the design has something to draw. */
+const SAMPLE_PAYMENT: PaymentFormData = {
   amount: 25,
   currency: "EUR",
   format: "bysquare",
-  // Sample payee so the preview renders: PAY by square requires a name.
+  iban: "SK3112000000198742637541",
+  // PAY by square requires a payee name.
   recipientName: "Ján Novák",
 };
 
@@ -39,34 +46,45 @@ const AMOUNT_FMT = new Intl.NumberFormat("sk-SK", {
   maximumFractionDigits: 2,
 });
 
-function toPaymentData(p: StudioPaymentState): PaymentFormData | null {
-  const cleanIban = electronicFormatIBAN(p.iban);
-  if (!(cleanIban && isValidIBAN(cleanIban))) {
-    return null;
-  }
-  if (p.amount < 0 || p.amount > 999_999_999.99) {
-    return null;
-  }
-  // Same rule as the home form: only SPAYD may omit the payee name.
-  if (p.format !== "spayd" && !p.recipientName.trim()) {
-    return null;
-  }
-  return {
-    format: p.format,
-    currency: p.currency,
-    iban: p.iban,
-    amount: p.amount,
-    recipientName: p.recipientName || undefined,
-  } as PaymentFormData;
-}
-
+/**
+ * The studio designs the QR of the same payment the generator edits: it reads
+ * and writes the draft. With an empty draft it draws a sample payment, which
+ * is never counted or saved.
+ */
 export function StudioClient() {
   const config = useCustomizerConfig();
   const { reset } = useCustomizerActions();
-  const [payment, setPayment] = useState<StudioPaymentState>(DEFAULT_PAYMENT);
+  const draft = useDraft();
+  const { setFields, setFormat } = useDraftActions();
+  const { payment: draftPayment } = useDraftStatus();
+  const { canRedo, canUndo, redo, undo } = useUndo();
   const t = useTranslations("Studio");
+  const tUndo = useTranslations("Undo");
+  useUndoShortcuts();
 
-  const paymentData = useMemo(() => toPaymentData(payment), [payment]);
+  const { data } = draft;
+  const isSample = !(data.iban.trim() || data.recipientName?.trim());
+  const paymentData = isSample ? SAMPLE_PAYMENT : draftPayment;
+  const shown = isSample ? SAMPLE_PAYMENT : data;
+  const payment: StudioPaymentState = {
+    amount: data.amount,
+    currency: data.currency ?? "EUR",
+    format: data.format,
+    iban: data.iban,
+    recipientName: data.recipientName ?? "",
+  };
+  const handlePaymentChange = (next: StudioPaymentState) => {
+    if (next.format !== payment.format) {
+      setFormat(next.format);
+      return;
+    }
+    setFields({
+      amount: next.amount,
+      currency: next.currency,
+      iban: next.iban,
+      recipientName: next.recipientName,
+    });
+  };
   const offCenter =
     config.logoPosition !== "center" || config.centerTextPosition !== "center";
 
@@ -96,21 +114,48 @@ export function StudioClient() {
                     !paymentData && "text-destructive"
                   )}
                 >
-                  {payment.format.toUpperCase()} · ...
-                  {payment.iban.replace(/\s/gu, "").slice(-4)} ·{" "}
-                  {AMOUNT_FMT.format(payment.amount)} {payment.currency}
+                  {isSample ? `${t("samplePayment")} · ` : null}
+                  {shown.format.toUpperCase()} · ...
+                  {shown.iban.replace(/\s/gu, "").slice(-4)} ·{" "}
+                  {AMOUNT_FMT.format(shown.amount)} {shown.currency}
                 </span>
               </span>
             </AccordionTrigger>
             <AccordionContent className="text-foreground flex flex-col gap-3 px-4">
-              <StudioPaymentInput onChange={setPayment} value={payment} />
+              <StudioPaymentInput
+                onChange={handlePaymentChange}
+                showErrors={!isSample}
+                value={payment}
+              />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
 
         <CustomizerControls />
 
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-1">
+          <Button
+            aria-label={tUndo("undo")}
+            disabled={!canUndo}
+            onClick={undo}
+            size="sm"
+            title={tUndo("undoTitle")}
+            variant="ghost"
+          >
+            <IconArrowBackUp />
+            {tUndo("undo")}
+          </Button>
+          <Button
+            aria-label={tUndo("redo")}
+            disabled={!canRedo}
+            onClick={redo}
+            size="sm"
+            title={tUndo("redoTitle")}
+            variant="ghost"
+          >
+            <IconArrowForwardUp />
+            {tUndo("redo")}
+          </Button>
           <Button onClick={reset} size="sm" variant="ghost">
             <IconRefresh />
             {t("reset")}
@@ -125,7 +170,11 @@ export function StudioClient() {
             <AlertDescription>{t("offCenterWarning")}</AlertDescription>
           </Alert>
         ) : null}
-        <StudioPreview config={config} payment={paymentData} />
+        <StudioPreview
+          config={config}
+          draftId={isSample ? null : draft.id}
+          payment={paymentData}
+        />
         <div className="border-border bg-card border p-4">
           <TemplateSelector />
         </div>

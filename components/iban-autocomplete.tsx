@@ -34,6 +34,7 @@ interface IBANAutocompleteProps {
   hasError?: boolean;
   id?: string;
   isValid?: boolean;
+  onBlur?: () => void;
   onChange: (value: string) => void;
   onSelectPayment?: (payment: PaymentRecord) => void;
   placeholder?: string;
@@ -50,6 +51,7 @@ export function IBANAutocomplete({
   className,
   hasError = false,
   isValid = false,
+  onBlur,
   ref,
 }: IBANAutocompleteProps) {
   const t = useTranslations("PaymentForm");
@@ -136,6 +138,7 @@ export function IBANAutocomplete({
           className
         )}
         id={id}
+        onBlur={onBlur}
         placeholder={placeholder}
         ref={ref}
       />

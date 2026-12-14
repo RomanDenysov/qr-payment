@@ -1,8 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { Control, FieldErrors } from "react-hook-form";
-import { Controller, useController, useFormState } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
@@ -13,6 +11,7 @@ import {
 import { Input, inputVariants } from "@/components/ui/input";
 import type { OptionalFieldKey } from "@/features/payment/optional-fields";
 import { OPTIONAL_FIELDS } from "@/features/payment/optional-fields";
+import type { DraftField } from "../draft";
 import type { PaymentFormData } from "../schema";
 import type { Periodicity } from "../standing-order";
 import {
@@ -20,35 +19,43 @@ import {
   isWeekdayPeriodicity,
   PERIODICITIES,
 } from "../standing-order";
+import type { FieldErrors } from "../use-draft-status";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+function errorList(message: string | undefined) {
+  return message ? [{ message }] : undefined;
+}
+
+interface FieldBinding {
+  errors: FieldErrors;
+  onBlur: (field: DraftField) => void;
+  onChange: <K extends DraftField>(field: K, value: PaymentFormData[K]) => void;
+  values: PaymentFormData;
+}
 
 /** Periodicity, payment day and end date of a PAY by square standing order.
  * The first payment date is the due date field, relabelled by the form. */
 function StandingOrderFields({
-  control,
   errors,
-}: {
-  control: Control<PaymentFormData>;
-  errors: FieldErrors<PaymentFormData>;
+  onBlur,
+  onChange,
+  onChangeMany,
+  values,
+}: FieldBinding & {
+  onChangeMany: (fields: Partial<PaymentFormData>) => void;
 }) {
   const t = useTranslations("PaymentForm");
-  const { field: periodicityField } = useController({
-    control,
-    name: "periodicity",
-  });
-  const { field: dayField } = useController({
-    control,
-    name: "standingOrderDay",
-  });
-  const periodicity = periodicityField.value || "monthly";
+  const periodicity = values.periodicity || "monthly";
+  const day = values.standingOrderDay ?? "";
 
   // A day of month means nothing as a weekday and the other way round.
   const handlePeriodicityChange = (next: Periodicity) => {
-    if (isWeekdayPeriodicity(next) !== isWeekdayPeriodicity(periodicity)) {
-      dayField.onChange("");
+    if (isWeekdayPeriodicity(next) === isWeekdayPeriodicity(periodicity)) {
+      onChange("periodicity", next);
+    } else {
+      onChangeMany({ periodicity: next, standingOrderDay: "" });
     }
-    periodicityField.onChange(next);
   };
 
   return (
@@ -59,12 +66,10 @@ function StandingOrderFields({
           <select
             className={inputVariants()}
             id="opt-periodicity"
-            name={periodicityField.name}
-            onBlur={periodicityField.onBlur}
+            name="periodicity"
             onChange={(event) =>
               handlePeriodicityChange(event.target.value as Periodicity)
             }
-            ref={periodicityField.ref}
             value={periodicity}
           >
             {PERIODICITIES.map((p) => (
@@ -88,11 +93,11 @@ function StandingOrderFields({
               <select
                 className={inputVariants()}
                 id="opt-standingOrderDay"
-                name={dayField.name}
-                onBlur={dayField.onBlur}
-                onChange={(event) => dayField.onChange(event.target.value)}
-                ref={dayField.ref}
-                value={dayField.value ?? ""}
+                name="standingOrderDay"
+                onChange={(event) =>
+                  onChange("standingOrderDay", event.target.value)
+                }
+                value={day}
               >
                 <option value="">{t("standingOrderDayAny")}</option>
                 {WEEKDAYS.map((d) => (
@@ -103,22 +108,20 @@ function StandingOrderFields({
               </select>
             ) : (
               <Input
+                aria-invalid={Boolean(errors.standingOrderDay) || undefined}
                 id="opt-standingOrderDay"
                 inputMode="numeric"
                 maxLength={2}
-                name={dayField.name}
-                onBlur={dayField.onBlur}
-                onChange={(event) => dayField.onChange(event.target.value)}
+                name="standingOrderDay"
+                onBlur={() => onBlur("standingOrderDay")}
+                onChange={(event) =>
+                  onChange("standingOrderDay", event.target.value)
+                }
                 placeholder={t("standingOrderDayPlaceholder")}
-                ref={dayField.ref}
-                value={dayField.value ?? ""}
+                value={day}
               />
             )}
-            <FieldError
-              errors={
-                errors.standingOrderDay ? [errors.standingOrderDay] : undefined
-              }
-            />
+            <FieldError errors={errorList(errors.standingOrderDay)} />
           </FieldContent>
         </Field>
       ) : null}
@@ -129,38 +132,41 @@ function StandingOrderFields({
         </FieldLabel>
         <FieldContent>
           <Input
-            {...control.register("standingOrderLastDate")}
+            aria-invalid={Boolean(errors.standingOrderLastDate) || undefined}
             id="opt-standingOrderLastDate"
-            type="date"
-          />
-          <FieldError
-            errors={
-              errors.standingOrderLastDate
-                ? [errors.standingOrderLastDate]
-                : undefined
+            name="standingOrderLastDate"
+            onBlur={() => onBlur("standingOrderLastDate")}
+            onChange={(event) =>
+              onChange("standingOrderLastDate", event.target.value)
             }
+            type="date"
+            value={values.standingOrderLastDate ?? ""}
           />
+          <FieldError errors={errorList(errors.standingOrderLastDate)} />
         </FieldContent>
       </Field>
     </>
   );
 }
 
-interface OptionalFieldsProps {
-  control: Control<PaymentFormData>;
+interface OptionalFieldsProps extends FieldBinding {
   /** The due date doubles as the first payment date of a standing order. */
   isStandingOrder?: boolean;
   keys: OptionalFieldKey[];
+  onChangeMany: (fields: Partial<PaymentFormData>) => void;
 }
 
 /** Renders the opted-in optional fields of the current format. */
 export function OptionalFields({
-  control,
+  errors,
   keys,
   isStandingOrder = false,
+  onBlur,
+  onChange,
+  onChangeMany,
+  values,
 }: OptionalFieldsProps) {
   const t = useTranslations("PaymentForm");
-  const { errors } = useFormState({ control });
 
   if (keys.length === 0) {
     return null;
@@ -174,23 +180,24 @@ export function OptionalFields({
 
         if (config.inputType === "standingOrder") {
           return (
-            <StandingOrderFields control={control} errors={errors} key={key} />
+            <StandingOrderFields
+              errors={errors}
+              key={key}
+              onBlur={onBlur}
+              onChange={onChange}
+              onChangeMany={onChangeMany}
+              values={values}
+            />
           );
         }
 
         if (config.inputType === "checkbox") {
           return (
             <Field className="sm:col-span-2" key={key} orientation="horizontal">
-              <Controller
-                control={control}
-                name={key}
-                render={({ field }) => (
-                  <Checkbox
-                    checked={field.value === true}
-                    id={id}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
+              <Checkbox
+                checked={values[key] === true}
+                id={id}
+                onCheckedChange={(checked) => onChange(key, checked === true)}
               />
               <FieldLabel htmlFor={id}>{t(config.labelKey)}</FieldLabel>
             </Field>
@@ -207,16 +214,20 @@ export function OptionalFields({
             <FieldLabel htmlFor={id}>{t(labelKey)}</FieldLabel>
             <FieldContent>
               <Input
-                {...control.register(key)}
+                aria-invalid={Boolean(error) || undefined}
                 id={id}
                 inputMode={config.inputMode}
                 maxLength={config.maxLength}
+                name={key}
+                onBlur={() => onBlur(key)}
+                onChange={(event) => onChange(key, event.target.value)}
                 placeholder={
                   config.placeholderKey ? t(config.placeholderKey) : undefined
                 }
                 type={config.inputType}
+                value={String(values[key] ?? "")}
               />
-              <FieldError errors={error ? [error] : undefined} />
+              <FieldError errors={errorList(error)} />
             </FieldContent>
           </Field>
         );
