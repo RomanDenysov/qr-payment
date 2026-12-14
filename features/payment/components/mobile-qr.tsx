@@ -10,6 +10,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
+import type { DraftField } from "../draft";
+import { useDraftActions } from "../draft-store";
 import type { PaymentFormData } from "../schema";
 import { useDraftStatus } from "../use-draft-status";
 import type { LiveQr } from "../use-live-qr";
@@ -35,11 +37,23 @@ export function useInView(element: Element | null, threshold = 0.25): boolean {
   return inView;
 }
 
-function focusField(...selectors: string[]) {
+/** Input ids of the form fields; optional fields are `opt-<field>`. */
+const FIELD_IDS: Partial<Record<DraftField, string>> = {
+  amount: "amount",
+  bic: "bic",
+  iban: "iban",
+  paymentNote: "note",
+  recipientName: "recipient",
+  variableSymbol: "vs",
+};
+
+function focusField(...selectors: (string | null)[]) {
   // The first selector that matches wins, unlike a selector list, which
   // returns whichever match comes first in the page.
   const field = selectors
-    .map((selector) => document.querySelector<HTMLElement>(selector))
+    .map((selector) =>
+      selector ? document.querySelector<HTMLElement>(selector) : null
+    )
     .find(Boolean);
   field?.scrollIntoView({ behavior: "smooth", block: "center" });
   field?.focus({ preventScroll: true });
@@ -156,7 +170,8 @@ function Bar({
   state: LiveQr;
 }) {
   const t = useTranslations("QRPreview");
-  const { visibleErrors } = useDraftStatus();
+  const { errors, visibleErrors } = useDraftStatus();
+  const { touch } = useDraftActions();
 
   if (state.status === "waiting") {
     const name = state.missing[0] === "recipientName";
@@ -184,9 +199,21 @@ function Bar({
         </p>
         <Button
           className="h-11 px-4"
-          onClick={() =>
-            focusField('#generator [aria-invalid="true"]', "#iban")
-          }
+          onClick={() => {
+            // An error the user has not seen yet (a restored draft) shows once
+            // its field counts as touched.
+            const first = Object.keys(errors)[0] as DraftField | undefined;
+            if (first) {
+              touch(first);
+            }
+            focusField(
+              '#generator [aria-invalid="true"]',
+              first
+                ? `#generator #${FIELD_IDS[first] ?? `opt-${first}`}`
+                : null,
+              "#generator #iban"
+            );
+          }}
           variant="outline"
         >
           {t("mobile.showError")}

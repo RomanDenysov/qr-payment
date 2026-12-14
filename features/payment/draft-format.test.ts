@@ -29,13 +29,19 @@ describe("the format follows the IBAN", () => {
     expect(draft().data.format).toBe("epc");
   });
 
-  test("a format the user picked stays, also after Clear form", () => {
+  test("a picked format stays for the payment, Clear form starts over", () => {
     actions().chooseFormat("epc");
     actions().setIban(SK);
     expect(draft().data.format).toBe("epc");
     actions().clear();
     actions().setIban(SK);
-    expect(draft().data.format).toBe("epc");
+    expect(draft().data.format).toBe("bysquare");
+  });
+
+  test("a currency set for PAY by square survives an IBAN from SK", () => {
+    actions().setFields({ currency: "CZK" });
+    actions().setIban(SK);
+    expect(draft().data.currency).toBe("CZK");
   });
 
   test("a loaded payment keeps its format only when the IBAN suggests another", () => {
@@ -45,5 +51,12 @@ describe("the format follows the IBAN", () => {
     expect(draft().formatChosen).toBe(true);
     actions().setIban(SK.replace("7541", "7541 "));
     expect(draft().data.format).toBe("epc");
+  });
+
+  test("a loaded payment without a valid IBAN follows the IBAN typed next", () => {
+    actions().load({ ...EMPTY_PAYMENT, format: "bysquare", iban: "SK00" });
+    expect(draft().formatChosen).toBe(false);
+    actions().setIban(CZ);
+    expect(draft().data.format).toBe("spayd");
   });
 });

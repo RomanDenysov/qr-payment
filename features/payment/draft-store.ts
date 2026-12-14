@@ -111,31 +111,32 @@ export const draftStore = create<DraftState>()((set, get) => ({
       }
     },
     clear: () => {
-      const { data, formatChosen } = get().draft;
-      set({
-        // A format the user picked stays picked for the next payment.
-        draft: {
-          ...emptyDraft(data.format, data.currency ?? "EUR"),
-          formatChosen,
-        },
-        touched: {},
-      });
+      const { format, currency } = get().draft.data;
+      // A fresh start: the next IBAN picks the format again.
+      set({ draft: emptyDraft(format, currency ?? "EUR"), touched: {} });
     },
     load: (payment, options) => {
       const data = toPaymentData(payment);
-      set({
-        draft: {
-          data,
-          // A payment whose format differs from what its IBAN suggests keeps
-          // that format when the IBAN is edited; any other follows the IBAN.
-          formatChosen: formatForIban(data.iban) !== data.format,
-          id: crypto.randomUUID(),
-          savedFingerprint: options?.fromHistory
-            ? getPaymentFingerprint(data)
-            : undefined,
-        },
-        touched: touchedFor(data),
-      });
+      const suggested = formatForIban(data.iban);
+      // Opening a payment is no preference for the next one.
+      rememberFormat = false;
+      try {
+        set({
+          draft: {
+            data,
+            // A payment whose format differs from what its IBAN suggests
+            // keeps that format when the IBAN is edited; any other follows it.
+            formatChosen: suggested !== null && suggested !== data.format,
+            id: crypto.randomUUID(),
+            savedFingerprint: options?.fromHistory
+              ? getPaymentFingerprint(data)
+              : undefined,
+          },
+          touched: touchedFor(data),
+        });
+      } finally {
+        rememberFormat = true;
+      }
     },
     markReachedValid: (draftId) =>
       set((state) =>
@@ -173,8 +174,9 @@ export const draftStore = create<DraftState>()((set, get) => ({
             { ...state.draft, data: { ...state.draft.data, iban } },
             format
           );
-          // A Slovak account is in euro, whatever the previous format forced.
-          return format === "bysquare"
+          // SPAYD forced CZK; a Slovak account is in euro. A currency the
+          // user set for PAY by square is never touched here.
+          return format === "bysquare" && state.draft.data.format === "spayd"
             ? { draft: { ...draft, data: { ...draft.data, currency: "EUR" } } }
             : { draft };
         });

@@ -118,6 +118,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
           </SheetTitle>
         </SheetHeader>
 
+        {ready ? null : <div aria-hidden className="flex-1" />}
         {ready && history.length === 0 ? (
           <p className="text-muted-foreground p-4 text-sm">
             {t("page.emptyText")}
