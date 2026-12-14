@@ -32,6 +32,7 @@ import { InvalidIBANError } from "../qr-generator";
 import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
 import type { PaymentRecord } from "../schema";
 import { useCurrentPayment, usePaymentActions } from "../store";
+import { useRestoreQr } from "../use-restore-qr";
 
 const ShareLinkDialog = dynamic(
   () => import("./share-link-dialog").then((m) => m.ShareLinkDialog),
@@ -106,6 +107,7 @@ export function QRPreviewCard() {
   const [sharePending, startShare] = useTransition();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [nudgeDismissed, setNudgeDismissed] = useState(true);
+  useRestoreQr();
 
   useEffect(() => {
     if (current?.qrDataUrl && current.qrDataUrl !== prevQrRef.current) {

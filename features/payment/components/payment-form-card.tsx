@@ -49,6 +49,7 @@ import {
 import type { PaymentFormData, PaymentRecord } from "../schema";
 import { createPaymentFormSchema } from "../schema";
 import {
+  hasStoredPreferences,
   useCurrentPayment,
   usePaymentActions,
   usePreferredCurrency,
@@ -232,6 +233,19 @@ const HISTORY_TEXT_FIELDS = [
   "standingOrderLastDate",
 ] as const satisfies (keyof PaymentFormData)[];
 
+/** `next` is `previous` with only a freshly rendered QR added. */
+function isQrAttachedTo(previous: PaymentRecord, next: PaymentRecord): boolean {
+  if (previous.qrDataUrl || !next.qrDataUrl || previous.id !== next.id) {
+    return false;
+  }
+  const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
+  keys.delete("qrDataUrl");
+  return [...keys].every(
+    (key) =>
+      previous[key as keyof PaymentRecord] === next[key as keyof PaymentRecord]
+  );
+}
+
 export function PaymentFormCard() {
   const { generate, isPending } = usePaymentGenerator();
   const currentPayment = useCurrentPayment();
@@ -361,8 +375,16 @@ export function PaymentFormCard() {
     }
   }, [setValue]);
 
+  // The last payment the form was filled from, so a QR attached to it later
+  // (useRestoreQr) does not reset the form and wipe what was typed meanwhile.
+  const filledFrom = useRef<PaymentRecord | null>(null);
   useEffect(() => {
     if (!currentPayment) {
+      return;
+    }
+    const previous = filledFrom.current;
+    filledFrom.current = currentPayment;
+    if (previous && isQrAttachedTo(previous, currentPayment)) {
       return;
     }
     // Record metadata is dropped; fields an older record lacks keep defaults.
@@ -386,12 +408,8 @@ export function PaymentFormCard() {
     if (locale !== "cs") {
       return;
     }
-    try {
-      if (localStorage.getItem("qrPayments.v1")) {
-        return;
-      }
-    } catch {
-      // localStorage access fails in private/incognito mode — proceed with defaults
+    if (hasStoredPreferences()) {
+      return;
     }
     setValue("format", "spayd");
     setValue("currency", "CZK");
