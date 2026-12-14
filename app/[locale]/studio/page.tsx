@@ -33,8 +33,8 @@ export default async function StudioPage({ params }: Props) {
   const tNav = await getTranslations({ locale, namespace: "Nav" });
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-12">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <div className="flex-1 pt-10">
+      <div className="space-y-6">
         <header className="space-y-2">
           <h1 className="text-foreground text-[28px] leading-9 font-semibold">
             {t("title")}
@@ -46,7 +46,7 @@ export default async function StudioPage({ params }: Props) {
 
         <StudioClient />
 
-        <div className="pt-4 text-center">
+        <div className="pt-4">
           <Link className={linkVariants({ size: "sm" })} href="/">
             ← {tMeta("backToHome")}
           </Link>

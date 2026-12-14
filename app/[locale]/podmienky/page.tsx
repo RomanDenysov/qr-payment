@@ -37,8 +37,8 @@ export default async function TermsPage({ params }: Props) {
   const t_nav = await getTranslations({ locale, namespace: "Nav" });
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
-      <article className="prose-sm text-muted-foreground mx-auto max-w-2xl space-y-6 text-sm leading-relaxed">
+    <div className="flex-1 pt-10">
+      <article className="prose-sm text-muted-foreground max-w-2xl space-y-6 text-sm leading-relaxed">
         <h1 className="text-foreground text-[28px] leading-9 font-semibold">
           {t("title")}
         </h1>
@@ -111,7 +111,7 @@ export default async function TermsPage({ params }: Props) {
           </p>
         </section>
 
-        <div className="pt-4 text-center">
+        <div className="pt-4">
           <Link className={linkVariants({ size: "sm" })} href="/">
             ← {tMeta("backToHome")}
           </Link>

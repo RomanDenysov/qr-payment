@@ -46,6 +46,7 @@ export function SharedPayment({ children }: { children: ReactNode }) {
   if (!data) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-16">
+        <h1 className="text-xl font-semibold">{t("title")}</h1>
         <p className="text-muted-foreground">{t("invalidLink")}</p>
         <Link href="/">
           <Button>{t("backHome")}</Button>
@@ -60,7 +61,9 @@ export function SharedPayment({ children }: { children: ReactNode }) {
     <div className="mx-auto flex max-w-md flex-1 flex-col items-center pt-5 sm:pt-8 md:pt-16">
       <Card className="w-full py-0">
         <CardHeader className="h-10 gap-0 border-b px-0">
-          <CardTitle className="h-full grow px-4 py-2">{t("title")}</CardTitle>
+          <CardTitle className="h-full grow px-4 py-2">
+            <h1>{t("title")}</h1>
+          </CardTitle>
         </CardHeader>
         <ShareQRSection branding={branding} payment={payment}>
           <PaymentDetails

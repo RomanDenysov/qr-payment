@@ -48,8 +48,8 @@ export default async function Page({
   const t_nav = await getTranslations({ locale, namespace: "Nav" });
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
-      <div className="mx-auto max-w-2xl space-y-6">
+    <div className="flex-1 pt-10">
+      <div className="max-w-2xl space-y-6">
         <h1 className="text-foreground text-[28px] leading-9 font-semibold print:hidden">
           {t("title")}
         </h1>
@@ -61,7 +61,7 @@ export default async function Page({
             <BulkContent />
           </CardContent>
         </Card>
-        <div className="pt-4 text-center print:hidden">
+        <div className="pt-4 print:hidden">
           <Link className={linkVariants({ size: "sm" })} href="/">
             ← {tMeta("backToHome")}
           </Link>

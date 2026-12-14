@@ -65,8 +65,8 @@ export default async function DocsPage({ params }: Props) {
   };
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
-      <div className="mx-auto max-w-5xl">
+    <div className="flex-1 pt-10">
+      <div className="max-w-5xl">
         {/* Title */}
         <div className="space-y-2">
           <h1 className="text-foreground text-[28px] leading-9 font-semibold">
@@ -319,7 +319,7 @@ Retry-After: 45  (only on 429)`}
         </div>
 
         {/* Back link */}
-        <div className="pt-8 pb-4 text-center">
+        <div className="pt-8 pb-4">
           <Link className={linkVariants({ size: "sm" })} href="/">
             ← {t("backToHome")}
           </Link>

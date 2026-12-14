@@ -51,7 +51,7 @@ export default async function ReaderPage({ params }: Props) {
   const faqItems = t.raw("faq") as FaqItem[];
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
+    <div className="flex-1 pt-10">
       <JsonLdScript data={faqPageJsonLd(faqItems)} />
       <JsonLdScript
         data={breadcrumbJsonLd(locale, tNav("home"), {
@@ -59,8 +59,10 @@ export default async function ReaderPage({ params }: Props) {
           path: READER_PATH,
         })}
       />
-      <div className="mx-auto max-w-4xl">
-        <h1 className={SECTION_HEADING_CLASS}>{t("h1")}</h1>
+      <div className="max-w-4xl">
+        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
+          {t("h1")}
+        </h1>
         <p className="text-muted-foreground mt-6 mb-8">{t("intro")}</p>
 
         <QrReader />

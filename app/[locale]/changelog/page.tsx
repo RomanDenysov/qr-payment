@@ -96,8 +96,8 @@ export default async function ChangelogPage({ params }: Props) {
   };
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
-      <div className="mx-auto max-w-2xl space-y-6 px-4 pb-12 sm:px-0">
+    <div className="flex-1 pt-10">
+      <div className="max-w-2xl space-y-6 pb-12">
         <header className="space-y-2">
           <h1 className="text-foreground text-[28px] leading-9 font-semibold">
             {tMeta("changelogTitle")}
@@ -117,7 +117,7 @@ export default async function ChangelogPage({ params }: Props) {
           ))}
         </ol>
 
-        <div className="pt-4 text-center">
+        <div className="pt-4">
           <Link className={linkVariants({ size: "sm" })} href="/">
             ← {tMeta("backToHome")}
           </Link>
