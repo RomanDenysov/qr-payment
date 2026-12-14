@@ -25,7 +25,8 @@ interface Decoded {
 const COMPACT_DATE_RE = /^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})$/u;
 const EPC_AMOUNT_RE = /^(?<currency>[A-Z]{3})(?<amount>\d+(?:\.\d{1,2})?)$/u;
 const LINE_BREAK_RE = /\r?\n/u;
-const SPAYD_PREFIX_RE = /^SPD\*/iu;
+// Not /iu: Unicode case folding would also let the long s stand in for S.
+const SPAYD_PREFIX_RE = /^[Ss][Pp][Dd]\*/u;
 const FORM_CURRENCIES: readonly string[] = ["EUR", "CZK"] satisfies Currency[];
 
 function isFormCurrency(code: string): code is Currency {
@@ -35,7 +36,8 @@ function isFormCurrency(code: string): code is Currency {
 /** `YYYYMMDD` (bysquare, SPAYD) to the form's `YYYY-MM-DD`. */
 function toIsoDate(compact: string | undefined): string | undefined {
   const match = compact?.match(COMPACT_DATE_RE);
-  return match ? `${match[1]}-${match[2]}-${match[3]}` : undefined;
+  const { year, month, day } = match?.groups ?? {};
+  return year && month && day ? `${year}-${month}-${day}` : undefined;
 }
 
 function decodeBysquare(text: string): Decoded | null {
@@ -147,7 +149,7 @@ function decodeEpc(text: string): Decoded | null {
     return null;
   }
   return {
-    currency: amountMatch?.[1] ?? "EUR",
+    currency: amountMatch?.groups?.currency ?? "EUR",
     // The form has one free-text reference field and the encoder writes it
     // unstructured, so a creditor reference (RF...) loses its type.
     warnings: reference ? ["structuredReference"] : [],
@@ -155,7 +157,9 @@ function decodeEpc(text: string): Decoded | null {
       format: "epc",
       iban,
       bic: bic || undefined,
-      amount: amountMatch ? Number(amountMatch[2]) : 0,
+      amount: amountMatch?.groups?.amount
+        ? Number(amountMatch.groups.amount)
+        : 0,
       recipientName: name || undefined,
       paymentNote: remittance || reference || undefined,
       purposeCode: purpose || undefined,

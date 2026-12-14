@@ -154,7 +154,10 @@ export function domesticAccountToIban(input: string): string | null {
   if (!match) {
     return null;
   }
-  const [, prefix = "", number, bankCode] = match;
+  const { prefix = "", number, bankCode } = match.groups ?? {};
+  if (!(number && bankCode)) {
+    return null;
+  }
   const country = countryOfBankCode(bankCode);
   const paddedPrefix = prefix.padStart(6, "0");
   const paddedNumber = number.padStart(10, "0");
