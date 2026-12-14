@@ -35,8 +35,12 @@ export function useInView(element: Element | null, threshold = 0.25): boolean {
   return inView;
 }
 
-function focusField(selector: string) {
-  const field = document.querySelector<HTMLElement>(selector);
+function focusField(...selectors: string[]) {
+  // The first selector that matches wins, unlike a selector list, which
+  // returns whichever match comes first in the page.
+  const field = selectors
+    .map((selector) => document.querySelector<HTMLElement>(selector))
+    .find(Boolean);
   field?.scrollIntoView({ behavior: "smooth", block: "center" });
   field?.focus({ preventScroll: true });
 }
@@ -181,7 +185,7 @@ function Bar({
         <Button
           className="h-11 px-4"
           onClick={() =>
-            focusField('#generator [aria-invalid="true"], #generator #iban')
+            focusField('#generator [aria-invalid="true"]', "#iban")
           }
           variant="outline"
         >

@@ -12,7 +12,7 @@ export function Header() {
   const t = useTranslations("Nav");
 
   return (
-    <header className="bg-card z-40 border-b lg:sticky lg:top-0">
+    <header className="bg-card relative z-40 border-b lg:sticky lg:top-0">
       <div className="flex h-14 items-center justify-between gap-4 px-4 md:px-8">
         <div className="flex h-full items-center gap-8">
           <Link className="transition-opacity hover:opacity-80" href="/">

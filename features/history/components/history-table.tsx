@@ -483,8 +483,16 @@ export function HistoryTable() {
                         {FORMAT_LABELS[entryFormat]}
                         {entry.periodicity ? ` · ${t("standingOrder")}` : ""}
                       </td>
-                      <td className="max-w-56 truncate py-2 pr-4 font-medium">
-                        {entry.recipientName || "-"}
+                      <td className="max-w-56 py-2 pr-4">
+                        <span className="block truncate font-medium">
+                          {entry.recipientName || "-"}
+                        </span>
+                        {entry.name &&
+                        entry.name !== (entry.recipientName || entry.iban) ? (
+                          <span className="text-muted-foreground block truncate text-xs">
+                            {entry.name}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="py-2 pr-4">
                         <IbanBadge iban={entry.iban} />

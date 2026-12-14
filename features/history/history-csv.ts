@@ -1,6 +1,9 @@
 import type { PaymentRecord } from "@/features/payment/schema";
 
-/** The saved payments as CSV, with the column names of the bulk CSV import. */
+/**
+ * The saved payments as CSV for a spreadsheet. Cells that start like a
+ * formula are escaped: a recipient name can come from a scanned QR code.
+ */
 export async function toHistoryCsv(entries: PaymentRecord[]): Promise<string> {
   const Papa = await import("papaparse");
   return Papa.unparse(
@@ -15,6 +18,7 @@ export async function toHistoryCsv(entries: PaymentRecord[]): Promise<string> {
       specificSymbol: entry.specificSymbol ?? "",
       constantSymbol: entry.constantSymbol ?? "",
       paymentNote: entry.paymentNote ?? "",
-    }))
+    })),
+    { escapeFormulae: true }
   );
 }

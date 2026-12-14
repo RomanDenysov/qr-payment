@@ -30,7 +30,11 @@ import {
 } from "@/components/ui/sheet";
 import { useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentRecord } from "@/features/payment/schema";
-import { usePaymentActions, usePaymentHistory } from "@/features/payment/store";
+import {
+  useHistoryReady,
+  usePaymentActions,
+  usePaymentHistory,
+} from "@/features/payment/store";
 import { Link } from "@/i18n/navigation";
 import { cn, maskIban } from "@/lib/utils";
 
@@ -52,6 +56,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const history = usePaymentHistory();
+  const ready = useHistoryReady();
   const { removeFromStorage, nameEntry, unnameEntry } = usePaymentActions();
   const { forgetHistory, load } = useDraftActions();
   const t = useTranslations("History");
@@ -113,11 +118,12 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
           </SheetTitle>
         </SheetHeader>
 
-        {history.length === 0 ? (
+        {ready && history.length === 0 ? (
           <p className="text-muted-foreground p-4 text-sm">
             {t("page.emptyText")}
           </p>
-        ) : (
+        ) : null}
+        {history.length > 0 ? (
           <ul className="flex-1 overflow-auto">
             {ordered(history).map((entry) => {
               const amount = formatAmount(entry);
@@ -144,6 +150,12 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
                         <span className="truncate">
                           {entry.recipientName || maskIban(entry.iban)}
                         </span>
+                        {entry.name &&
+                        entry.name !== (entry.recipientName || entry.iban) ? (
+                          <span className="text-muted-foreground truncate font-normal">
+                            · {entry.name}
+                          </span>
+                        ) : null}
                       </span>
                       {amount ? (
                         <span className="shrink-0 font-mono text-sm tabular-nums">
@@ -183,7 +195,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
               );
             })}
           </ul>
-        )}
+        ) : null}
 
         <div className="border-t p-4">
           <Link

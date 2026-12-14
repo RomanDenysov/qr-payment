@@ -93,7 +93,7 @@ features/storage/         # IndexedDB persistence (Dexie)
   design-storage.ts       # Current design and templates, logos moved to assets
 features/history/         # Full history page (/historia, cs /historie, en /history), not indexed
   components/history-table.tsx # Search, format filter, selection, CSV export, bulk delete, pin toggle
-  history-csv.ts          # Selected entries as CSV with the bulk import's column names
+  history-csv.ts          # Selected entries as CSV for a spreadsheet (formulae escaped)
 features/stats/           # Usage counters (client island reading /api/v1/stats)
 features/feedback/        # Feature request / feedback module
 features/faq/             # FAQ data (translated)

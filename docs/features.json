@@ -358,7 +358,7 @@
       "category": "ui",
       "i18nNamespace": "HomeContent",
       "clientSide": true,
-      "description": "Format tiles in the homepage explainer select that format in the payment form and scroll to it (features/seo/format-tile-action.tsx, via the qr:select-format window event). The how-to steps fade in once with a stagger when scrolled into view (components/reveal-list.tsx)."
+      "description": "Format tiles in the homepage explainer select that format in the payment form and scroll to it (features/seo/format-tile-action.tsx, via the qr:select-format window event)."
     },
     {
       "name": "Guides Index",
