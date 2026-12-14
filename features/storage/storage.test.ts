@@ -28,7 +28,16 @@ function localStorageOf(entries: Record<string, unknown>) {
       typeof value === "string" ? value : JSON.stringify(value),
     ])
   );
-  return { getItem: (key: string) => raw.get(key) ?? null };
+  return {
+    getItem: (key: string) => raw.get(key) ?? null,
+    raw,
+    removeItem: (key: string) => {
+      raw.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      raw.set(key, value);
+    },
+  };
 }
 
 function payment(
@@ -147,6 +156,50 @@ describe("importFromLocalStorage", () => {
     expect(designs?.templates[0]?.config.logo).toBe(LOGO);
   });
 
+  test("leaves no payment data in localStorage, only the format and currency", async () => {
+    const db = freshDb();
+    const storage = localStorageOf({
+      "qrPayments.v1": {
+        state: {
+          current: payment("1"),
+          history: [payment("1")],
+          preferredCurrency: "CZK",
+          preferredFormat: "spayd",
+        },
+        version: 0,
+      },
+    });
+    await importFromLocalStorage(db, storage);
+    expect(JSON.parse(storage.raw.get("qrPayments.v1") ?? "")).toEqual({
+      state: { preferredCurrency: "CZK", preferredFormat: "spayd" },
+      version: 0,
+    });
+    // A tab still on the old release writes history back: the next start removes it again.
+    storage.setItem(
+      "qrPayments.v1",
+      JSON.stringify({ state: { history: [payment("2")] }, version: 0 })
+    );
+    await importFromLocalStorage(db, storage);
+    expect(storage.raw.get("qrPayments.v1")).not.toContain("SK31");
+    expect((await loadPayments(db))?.history.map((p) => p.id)).toEqual(["1"]);
+  });
+
+  test("an unreadable qrCustomizer.v1 does not bring back the older studio design", async () => {
+    const db = freshDb();
+    await importFromLocalStorage(
+      db,
+      localStorageOf({
+        "qrCustomizer.v1": "{broken",
+        "qrStudio.v1": {
+          state: {
+            config: { ...DEFAULT_CUSTOMIZER_CONFIG, centerText: "Old" },
+          },
+        },
+      })
+    );
+    expect(await loadDesigns(db)).toBeNull();
+  });
+
   test("skips unreadable entries instead of failing", async () => {
     const db = freshDb();
     await importFromLocalStorage(
@@ -207,14 +260,29 @@ describe("hydratePayments", () => {
       history: [payment("1")],
       needsQr: false,
     });
-    hydratePayments({
+    const dirty = hydratePayments({
       current: payment("5"),
       history: [payment("1"), payment("5")],
       needsQr: true,
     });
+    expect(dirty).toBe(true);
     const state = paymentStore.getState();
     expect(state.current?.id).toBe("9");
     expect(state.needsQr).toBe(false);
     expect(state.history.map((p) => p.id)).toEqual(["1", "5"]);
+  });
+
+  test("an untouched store takes storage as it is and needs no save", () => {
+    paymentStore.setState({ current: null, history: [], needsQr: false });
+    expect(
+      hydratePayments({
+        current: payment("5"),
+        history: [payment("5")],
+        needsQr: true,
+      })
+    ).toBe(false);
+    expect(paymentStore.getState().needsQr).toBe(true);
+    paymentStore.setState({ current: null, history: [], needsQr: false });
+    expect(hydratePayments(null)).toBe(false);
   });
 });

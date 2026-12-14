@@ -94,13 +94,20 @@ const initialConfig = customizerStore.getState().config;
 
 /**
  * Takes what IndexedDB holds and fills in fields older designs lack. A design
- * changed before it answered is kept; templates from both are merged.
+ * changed before it answered is kept; templates from both are merged. Returns
+ * whether such a change exists.
  */
-export function hydrateCustomizer(loaded: {
-  config: CustomizerConfig;
-  templates: CustomizerTemplate[];
-}): void {
+export function hydrateCustomizer(
+  loaded: {
+    config: CustomizerConfig;
+    templates: CustomizerTemplate[];
+  } | null
+): boolean {
   const state = customizerStore.getState();
+  const dirty = state.config !== initialConfig || state.templates.length > 0;
+  if (!loaded) {
+    return dirty;
+  }
   const config =
     state.config === initialConfig
       ? structuredClone(loaded.config)
@@ -117,6 +124,7 @@ export function hydrateCustomizer(loaded: {
     migrateConfig(template.config);
   }
   customizerStore.setState({ config, templates });
+  return dirty;
 }
 
 if (typeof window !== "undefined") {
@@ -124,6 +132,10 @@ if (typeof window !== "undefined") {
     .then(({ persistDesigns }) =>
       persistDesigns({
         hydrate: hydrateCustomizer,
+        snapshot: () => {
+          const { config, templates } = customizerStore.getState();
+          return { config, templates };
+        },
         subscribe: (save) =>
           customizerStore.subscribe((state, prev) => {
             if (
@@ -135,6 +147,9 @@ if (typeof window !== "undefined") {
           }),
       })
     )
+    .catch((error: unknown) => {
+      console.error("[CustomizerStore] Persistence did not start:", error);
+    })
     .finally(() => customizerStore.setState({ ready: true }));
 }
 

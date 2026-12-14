@@ -11,7 +11,14 @@ import { loadPayments, savePayments } from "./payment-storage";
  * lazily and pass themselves in, so it never imports a store back.
  */
 export interface StoreBinding<Loaded, Saved> {
-  hydrate: (data: Loaded) => void;
+  /**
+   * Takes what storage holds (null when empty). Returns true when the store
+   * also holds something storage lacks, made before it answered, so it is
+   * saved right away instead of at the next change.
+   */
+  hydrate: (data: Loaded | null) => boolean;
+  /** The persisted slice as the store holds it now. */
+  snapshot: () => Saved;
   /** Calls `save` with the persisted slice whenever it changes. */
   subscribe: (save: (data: Saved) => void) => void;
 }
@@ -77,16 +84,18 @@ async function connect<Loaded, Saved>(
   if (!db) {
     return;
   }
+  let dirty: boolean;
   try {
-    const loaded = await load(db);
-    if (loaded) {
-      binding.hydrate(loaded);
-    }
+    dirty = binding.hydrate(await load(db));
   } catch (error) {
     console.error(`[Storage] Failed to load ${label}:`, error);
     return;
   }
-  binding.subscribe(createWriter(label, (data: Saved) => save(db, data)));
+  const write = createWriter(label, (data: Saved) => save(db, data));
+  binding.subscribe(write);
+  if (dirty) {
+    write(binding.snapshot());
+  }
 }
 
 export function persistPayments(

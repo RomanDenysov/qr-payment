@@ -15,6 +15,7 @@ const LEGACY_BRANDING_KEY = "qrBranding.v1";
 const IMPORT_FLAG = "localStorageImport";
 const MAX_TEMPLATES = 30;
 
+type LegacyStorage = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 type ReadableStorage = Pick<Storage, "getItem">;
 
 interface LegacyBrandingTemplate {
@@ -113,11 +114,16 @@ function readDesigns(storage: ReadableStorage) {
     config?: CustomizerConfig;
     templates?: CustomizerTemplate[];
   }>(storage, LEGACY_CUSTOMIZER_KEY);
-  if (customizer) {
-    return {
-      config: customizer.config ?? structuredClone(DEFAULT_CUSTOMIZER_CONFIG),
-      templates: customizer.templates ?? [],
-    };
+  // A key that exists but does not parse still means the older stores were
+  // superseded; falling back to them would bring back years-old designs.
+  if (storage.getItem(LEGACY_CUSTOMIZER_KEY) !== null) {
+    return customizer
+      ? {
+          config:
+            customizer.config ?? structuredClone(DEFAULT_CUSTOMIZER_CONFIG),
+          templates: customizer.templates ?? [],
+        }
+      : null;
   }
   const studio = readPersisted<{
     config?: CustomizerConfig;
@@ -145,18 +151,61 @@ function readDesigns(storage: ReadableStorage) {
 }
 
 /**
+ * Leaves only the format and currency in qrPayments.v1. Its history (IBANs,
+ * names, QR images) is in IndexedDB now, and "Clear history" promises the
+ * data is gone, so no second copy may stay behind. Runs on every start, in
+ * case a tab still on the old release wrote it again.
+ */
+function stripLegacyPayments(storage: LegacyStorage): void {
+  const raw = storage.getItem(LEGACY_PAYMENTS_KEY);
+  if (!raw) {
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw) as {
+      state?: Record<string, unknown>;
+      version?: number;
+    };
+    const state = parsed.state ?? {};
+    if (!("history" in state || "current" in state)) {
+      return;
+    }
+    storage.setItem(
+      LEGACY_PAYMENTS_KEY,
+      JSON.stringify({
+        state: {
+          preferredCurrency: state.preferredCurrency,
+          preferredFormat: state.preferredFormat,
+        },
+        version: parsed.version ?? 0,
+      })
+    );
+  } catch {
+    storage.removeItem(LEGACY_PAYMENTS_KEY);
+  }
+}
+
+/**
  * Copies what earlier releases kept in localStorage into IndexedDB, once per
  * browser. The flag is checked and set inside the same transaction, so two
- * tabs opening at once cannot both import. The localStorage keys are left in
- * place: a rollback to the previous release still finds its data.
+ * tabs opening at once cannot both import. Payment data then leaves
+ * localStorage (see stripLegacyPayments); the design keys stay, so a
+ * rollback still finds its designs.
  */
 export async function importFromLocalStorage(
   db: QrPlatbyDb,
+  storage: LegacyStorage
+): Promise<void> {
+  if (!(await db.meta.get(IMPORT_FLAG))) {
+    await copyToIndexedDb(db, storage);
+  }
+  stripLegacyPayments(storage);
+}
+
+async function copyToIndexedDb(
+  db: QrPlatbyDb,
   storage: ReadableStorage
 ): Promise<void> {
-  if (await db.meta.get(IMPORT_FLAG)) {
-    return;
-  }
   const payments = readPayments(storage);
   const designs = readDesigns(storage);
   const paymentRows = payments ? toPaymentRows(payments) : null;

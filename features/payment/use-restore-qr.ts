@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import { renderCustomizerQR } from "@/features/customizer/renderer";
 import {
   useCustomizerConfig,
   useCustomizerReady,
 } from "@/features/customizer/store";
+import { InvalidIBANError } from "./qr-generator";
 import { useCurrentPayment, useNeedsQr, usePaymentActions } from "./store";
 
 /**
@@ -17,7 +20,8 @@ export function useRestoreQr(): void {
   const needsQr = useNeedsQr();
   const config = useCustomizerConfig();
   const designReady = useCustomizerReady();
-  const { setCurrentQr } = usePaymentActions();
+  const { setCurrentQr, skipQrRestore } = usePaymentActions();
+  const t = useTranslations("QRPreview");
 
   useEffect(() => {
     if (!(needsQr && current && designReady)) {
@@ -32,9 +36,17 @@ export function useRestoreQr(): void {
       })
       .catch((error: unknown) => {
         console.error("[Payment] Failed to render a saved QR:", error);
+        if (!cancelled) {
+          skipQrRestore(current.id);
+          toast.error(
+            error instanceof InvalidIBANError
+              ? error.message
+              : t("regenerateFailed")
+          );
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [needsQr, current, config, designReady, setCurrentQr]);
+  }, [needsQr, current, config, designReady, setCurrentQr, skipQrRestore, t]);
 }
