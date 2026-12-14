@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { RevealList } from "@/components/reveal-list";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { PaymentFormat } from "@/features/payment/format";
@@ -12,8 +11,7 @@ interface FormatTile {
   region: string;
 }
 
-const SECTION_HEADING_CLASS =
-  "font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl";
+const SECTION_HEADING_CLASS = "text-foreground text-xl font-semibold";
 
 interface BankColumnProps {
   banks: string[];
@@ -38,10 +36,10 @@ function BankColumn({ title, banks }: BankColumnProps) {
 }
 
 /**
- * Long-form SEO content (explainer, payment-format trio, how-to steps,
- * supported banks). Rendered directly below the generator so first-time
- * visitors get "what is this / how / which banks" before objections (FAQ)
- * and the developer API section. Supplies head-term + format/bank entity
+ * Long-form SEO content (how-to steps, payment-format trio, supported
+ * banks). Rendered below the generator, after the row of anchors, so
+ * first-time visitors get "how / what / which banks" before objections
+ * (FAQ) and the developer API section. Supplies head-term + format/bank entity
  * coverage for long-tail queries.
  */
 export async function HomeContentSections() {
@@ -53,9 +51,25 @@ export async function HomeContentSections() {
 
   return (
     <>
-      <section className="mt-24 space-y-6 sm:mt-32">
+      <section className="scroll-mt-20 space-y-6" id="how-it-works">
+        <h2 className={SECTION_HEADING_CLASS}>{t("section2Title")}</h2>
+        <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((step, index) => (
+            <li className="flex flex-col gap-2" key={step}>
+              <span className="text-link font-mono text-sm tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="text-sm/relaxed">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="mt-16 scroll-mt-20 space-y-6" id="formats">
         <h2 className={SECTION_HEADING_CLASS}>{t("section1Title")}</h2>
-        <p className="text-muted-foreground">{t("section1Para1")}</p>
+        <p className="text-muted-foreground max-w-prose">
+          {t("section1Para1")}
+        </p>
         <div className="grid gap-4 sm:grid-cols-3">
           {formats.map((format) => (
             <Card
@@ -67,7 +81,7 @@ export async function HomeContentSections() {
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="secondary">{format.name}</Badge>
-                  <span className="text-muted-foreground font-mono text-[0.7rem] tracking-wide uppercase">
+                  <span className="text-muted-foreground text-xs">
                     {format.region}
                   </span>
                 </div>
@@ -75,7 +89,7 @@ export async function HomeContentSections() {
               <CardContent className="text-muted-foreground flex-1 text-sm/relaxed">
                 {format.description}
               </CardContent>
-              <div className="border-foreground/10 flex justify-center border-t px-3 pt-3">
+              <div className="flex justify-center border-t px-3 pt-3">
                 <FormatTileAction
                   format={format.format}
                   label={t("formatUse")}
@@ -86,27 +100,7 @@ export async function HomeContentSections() {
         </div>
       </section>
 
-      <section className="mt-20 space-y-6 sm:mt-24">
-        <h2 className={SECTION_HEADING_CLASS}>{t("section2Title")}</h2>
-        <RevealList className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, index) => (
-            <li
-              className="bg-card ring-foreground/10 flex gap-3 p-4 ring-1"
-              key={step}
-              style={{ transitionDelay: `${index * 60}ms` }}
-            >
-              <span className="font-pixel text-muted-foreground/50 text-base font-bold tabular-nums">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="text-muted-foreground text-sm/relaxed">
-                {step}
-              </span>
-            </li>
-          ))}
-        </RevealList>
-      </section>
-
-      <section className="mt-20 space-y-6 sm:mt-24">
+      <section className="mt-16 space-y-6">
         <h2 className={SECTION_HEADING_CLASS}>{t("section3Title")}</h2>
         <div className="grid gap-8 sm:grid-cols-2">
           <BankColumn banks={banksSlovak} title={t("section3Col1")} />

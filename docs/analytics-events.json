@@ -282,7 +282,7 @@
       "description": "User clicked an okfaktura promo link (carries UTM parameters)",
       "properties": {
         "placement": "qr-preview | home-banner | home-banner-contractors | home-banner-agencies",
-        "locale": "sk (the promo shows on the sk locale only)"
+        "locale": "sk | cs (no promo on en)"
       },
       "source": "features/promo/components/"
     },

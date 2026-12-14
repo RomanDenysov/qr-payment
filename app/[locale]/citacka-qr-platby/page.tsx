@@ -18,8 +18,7 @@ import {
 
 const READER_PATH = "/citacka-qr-platby";
 
-const SECTION_HEADING_CLASS =
-  "font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl";
+const SECTION_HEADING_CLASS = "text-foreground text-xl font-semibold";
 
 interface Props {
   params: Promise<{ locale: string }>;

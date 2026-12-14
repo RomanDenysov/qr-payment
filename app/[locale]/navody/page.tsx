@@ -80,7 +80,7 @@ export default async function GuidesPage({ params }: Props) {
         })}
       />
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl">
+        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
           {t("h1")}
         </h1>
         <p className="text-muted-foreground mt-4">{t("intro")}</p>

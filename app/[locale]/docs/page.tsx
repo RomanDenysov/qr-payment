@@ -69,7 +69,7 @@ export default async function DocsPage({ params }: Props) {
       <div className="mx-auto max-w-5xl">
         {/* Title */}
         <div className="space-y-2">
-          <h1 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl">
+          <h1 className="text-foreground text-[28px] leading-9 font-semibold">
             {t("title")}
           </h1>
           <p className="text-muted-foreground text-sm/relaxed">

@@ -678,7 +678,15 @@
     "section4GuideLink": "Ako vytvoriť QR kód na platbu",
     "section4SepaLink": "SEPA QR kód generátor",
     "section4StudioLink": "Pokročilý QR editor",
-    "section4BulkLink": "Hromadné generovanie"
+    "section4BulkLink": "Hromadné generovanie",
+    "anchors": {
+      "label": "Na tejto stránke",
+      "how": "Ako to funguje",
+      "formats": "Formáty QR platieb",
+      "faq": "Časté otázky",
+      "guides": "Návody",
+      "api": "API pre vývojárov"
+    }
   },
   "Sepa": {
     "h1": "SEPA QR kód generátor (EPC QR) - zadarmo, bez registrácie",
@@ -878,10 +886,6 @@
     }
   },
   "Okfaktura": {
-    "hint": {
-      "title": "Potrebujete faktúru s týmto QR kódom?",
-      "text": "okfaktura vystaví PDF faktúru s PAY by square. Zadarmo do 5 odberateľov."
-    },
     "banner": {
       "eyebrow": "Od autora QR Platby",
       "title": "Faktúry s QR kódom robí okfaktura",
@@ -897,6 +901,14 @@
         }
       },
       "cta": "Prejsť na okfaktura.sk"
+    },
+    "panel": {
+      "eyebrow": "OKfaktura · fakturácia online",
+      "title": "Platiteľ DPH? Od 1. 1. 2027 fakturujete firmám e-faktúrou",
+      "text": "Vystaví faktúru s týmto QR kódom v PDF aj ako e-faktúru cez Peppol, odberateľa nájde podľa IČO a platby spáruje z výpisu.",
+      "cta": "Vyskúšať 30 dní zadarmo",
+      "note": "potom 4,99 € mesačne",
+      "dismiss": "Skryť ponuku"
     }
   }
 }

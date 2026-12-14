@@ -678,7 +678,15 @@
     "section4GuideLink": "Jak vytvořit QR kód pro platbu",
     "section4SepaLink": "SEPA QR kód generátor",
     "section4StudioLink": "Pokročilý editor QR",
-    "section4BulkLink": "Hromadné generování"
+    "section4BulkLink": "Hromadné generování",
+    "anchors": {
+      "label": "Na této stránce",
+      "how": "Jak to funguje",
+      "formats": "Formáty QR plateb",
+      "faq": "Časté otázky",
+      "guides": "Návody",
+      "api": "API pro vývojáře"
+    }
   },
   "Sepa": {
     "h1": "SEPA QR kód generátor (EPC QR) - zdarma, bez registrace",
@@ -878,10 +886,6 @@
     }
   },
   "Okfaktura": {
-    "hint": {
-      "title": "Potřebujete fakturu s tímto QR kódem?",
-      "text": "okfaktura připravuje fakturaci s QR Platbou pro české firmy. Zapište se a dáme vám vědět o spuštění."
-    },
     "banner": {
       "eyebrow": "Od autora QR Platby",
       "title": "Fakturace s QR Platbou pro české firmy",
@@ -897,6 +901,14 @@
         }
       },
       "cta": "Chci vědět o spuštění"
+    },
+    "panel": {
+      "eyebrow": "OKfaktura · fakturace online",
+      "title": "Potřebujete fakturu s touto QR Platbou?",
+      "text": "OKfaktura připravuje fakturaci pro české firmy: PDF faktura s QR Platbou, odběratel podle IČO z ARES. Zapište se a dáme vám vědět o spuštění.",
+      "cta": "Chci vědět o spuštění",
+      "note": "",
+      "dismiss": "Skrýt nabídku"
     }
   }
 }

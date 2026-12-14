@@ -678,7 +678,15 @@
     "section4GuideLink": "How to create a payment QR code",
     "section4SepaLink": "SEPA QR code generator",
     "section4StudioLink": "Advanced QR editor",
-    "section4BulkLink": "Bulk generation"
+    "section4BulkLink": "Bulk generation",
+    "anchors": {
+      "label": "On this page",
+      "how": "How it works",
+      "formats": "QR payment formats",
+      "faq": "FAQ",
+      "guides": "Guides",
+      "api": "API for developers"
+    }
   },
   "Sepa": {
     "h1": "SEPA QR Code Generator (EPC QR) - Free, No Signup",
@@ -878,10 +886,6 @@
     }
   },
   "Okfaktura": {
-    "hint": {
-      "title": "Need an invoice with this QR code?",
-      "text": "okfaktura issues PDF invoices with PAY by square. Free for up to 5 clients."
-    },
     "banner": {
       "eyebrow": "From the maker of QR Platby",
       "title": "okfaktura makes invoices with a QR code",
@@ -897,6 +901,14 @@
         }
       },
       "cta": "Visit okfaktura.sk (in Slovak)"
+    },
+    "panel": {
+      "eyebrow": "OKfaktura · online invoicing",
+      "title": "VAT payer in Slovakia? From 1 Jan 2027 you invoice businesses with e-invoices",
+      "text": "It issues an invoice with this QR code as a PDF and as an e-invoice over Peppol, finds the customer by company ID and matches payments from your bank statement.",
+      "cta": "Try 30 days free",
+      "note": "then €4.99 a month",
+      "dismiss": "Hide offer"
     }
   }
 }

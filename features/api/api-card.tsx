@@ -48,10 +48,7 @@ export function ApiCard() {
       {/* Card body */}
       <div className="space-y-4 px-4 py-4">
         <div className="space-y-1">
-          <h2
-            className="font-pixel text-xl font-bold tracking-wide sm:text-2xl"
-            itemProp="name"
-          >
+          <h2 className="text-xl font-semibold" itemProp="name">
             {t("title")}
           </h2>
           <p

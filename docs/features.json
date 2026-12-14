@@ -331,7 +331,7 @@
       "category": "ui",
       "i18nNamespace": "Okfaktura",
       "clientSide": false,
-      "description": "Promotes okfaktura, the author's invoicing app with PAY by square PDF invoices. A one-line link under a generated PAY by square QR code, and a homepage banner in the okfaktura brand color with grain, one question per audience (contractors, agencies). Both show on the sk locale only, since okfaktura and its site are Slovak only. Links carry UTM parameters."
+      "description": "Promotes okfaktura, the author's invoicing app. A dismissible card under a valid QR in the panel: on sk with PAY by square it leads with the e-invoice duty for VAT payers from 1. 1. 2027 and the 30-day trial; on cs with SPAYD it signs up for the Czech launch. A homepage banner below the tool asks one question per audience (contractors, agencies) on sk and links to the Czech sign-up on cs. Links carry UTM parameters."
     },
     {
       "name": "Community Banner",

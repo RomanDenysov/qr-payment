@@ -19,7 +19,7 @@ import { ExportFormatMenu } from "@/features/customizer/components/export-format
 import { PresetButtons } from "@/features/customizer/components/preset-buttons";
 import { useCustomizerConfig } from "@/features/customizer/store";
 import { useGuardrails } from "@/features/customizer/use-guardrails";
-import { OkfakturaQrHint } from "@/features/promo/components/okfaktura-qr-hint";
+import { OkfakturaPanelCard } from "@/features/promo/components/okfaktura-panel-card";
 import { Link } from "@/i18n/navigation";
 import { detectBank } from "@/lib/iban-bank";
 import type { RenderedQr } from "../qr-delivery";
@@ -322,10 +322,10 @@ export function QRPreviewCard() {
         </div>
       </section>
       {qr && locale === "sk" && qr.payment.format === "bysquare" ? (
-        <OkfakturaQrHint page="contractors" />
+        <OkfakturaPanelCard page="contractors" />
       ) : null}
       {qr && locale === "cs" && qr.payment.format === "spayd" ? (
-        <OkfakturaQrHint page="czech" />
+        <OkfakturaPanelCard page="czech" />
       ) : null}
     </aside>
   );
