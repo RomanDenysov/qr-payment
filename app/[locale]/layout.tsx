@@ -152,13 +152,15 @@ export default async function LocaleLayout({ children, params }: Props) {
             <WebMcpProvider />
           </ThemeProvider>
         </NextIntlClientProvider>
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline service worker registration
-          dangerouslySetInnerHTML={{
-            __html:
-              'if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js")',
-          }}
-        />
+        {process.env.NODE_ENV === "production" && (
+          <script
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline service worker registration
+            dangerouslySetInnerHTML={{
+              __html:
+                'if("serviceWorker"in navigator)navigator.serviceWorker.register("/serwist/sw.js",{scope:"/"})',
+            }}
+          />
+        )}
       </body>
     </html>
   );

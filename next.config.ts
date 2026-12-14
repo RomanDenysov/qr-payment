@@ -1,4 +1,5 @@
 import withBundleAnalyzer from "@next/bundle-analyzer";
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -58,7 +59,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/sw.js",
+        // The service worker, built by app/serwist/[path]/route.ts
+        source: "/serwist/:path*",
         headers: [
           {
             key: "Cache-Control",
@@ -76,4 +78,4 @@ const nextConfig: NextConfig = {
 
 export default withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
-})(withNextIntl(nextConfig));
+})(withNextIntl(withSerwist(nextConfig)));
