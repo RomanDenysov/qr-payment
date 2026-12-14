@@ -102,7 +102,7 @@ function FieldContent({ className, ...props }: ComponentProps<"div">) {
 
 function FieldLabel({ className, ...props }: ComponentProps<typeof Label>) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: callers pass htmlFor through props
+    // biome-ignore lint/a11y/noLabelWithoutControl: a label component; each call site links its control with htmlFor
     <Label
       className={cn(
         "group/field-label peer/field-label has-data-checked:border-primary has-data-checked:bg-primary/5 dark:has-data-checked:bg-primary/10 flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-none has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-2",

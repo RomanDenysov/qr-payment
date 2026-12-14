@@ -2,6 +2,7 @@
 
 import { IconBold } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ColorPicker } from "@/features/customizer/components/color-picker";
@@ -167,11 +168,13 @@ function FrameTextRow({
   onSizeChange,
   onBoldChange,
 }: FrameTextRowProps) {
+  const inputId = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <Field>
-        <FieldLabel>{label}</FieldLabel>
+        <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
         <Input
+          id={inputId}
           maxLength={maxChars}
           onChange={(e) => onTextChange(e.target.value)}
           value={text}
