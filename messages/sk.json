@@ -273,7 +273,7 @@
     "title": "História",
     "clearHistory": "Vymazať históriu",
     "clearHistoryConfirm": "Vymazať históriu?",
-    "clearHistoryDescription": "Táto akcia sa nedá vrátiť späť. Všetky uložené platby budú odstránené.",
+    "clearHistoryDescription": "Táto akcia sa nedá vrátiť späť. Všetky uložené platby a faktúry budú odstránené.",
     "cancel": "Zrušiť",
     "delete": "Vymazať",
     "empty": "Žiadna história",
@@ -292,9 +292,9 @@
     "page": {
       "title": "História",
       "count": "{count, plural, one {# záznam} few {# záznamy} other {# záznamov}}. Uložené len v tomto prehliadači.",
-      "notice": "História je uložená len v tomto prehliadači. Prehliadač ju môže zmazať, napríklad Safari po 7 dňoch bez návštevy stránky. Dôležité QR kódy si stiahnite.",
+      "notice": "História je uložená len v tomto prehliadači. Prehliadač ju môže zmazať, napríklad Safari po 7 dňoch bez návštevy stránky. Faktúry a dôležité QR kódy si stiahnite.",
       "noticeClose": "Skryť upozornenie",
-      "search": "Príjemca, IBAN, VS",
+      "search": "Príjemca, IBAN, VS, faktúra",
       "formatLabel": "Formát",
       "formatAll": "všetky",
       "selected": "{count, plural, one {# vybraný} few {# vybrané} other {# vybraných}}",
@@ -325,10 +325,19 @@
       "emptyTitle": "Zatiaľ žiadna história",
       "emptyText": "QR kód sa sem uloží sám, keď je 2 sekundy platný alebo keď ho stiahnete, skopírujete či zdieľate.",
       "emptyCta": "Vytvoriť QR kód",
-      "note": "História nie je účtovná evidencia: nevie stav úhrady ani číselné rady faktúr.",
+      "note": "História nie je účtovná evidencia: nevie stav úhrady. Vystavené faktúry si archivujte mimo prehliadača.",
       "clearAll": "Vymazať celú históriu",
-      "showAll": "Celá história"
-    }
+      "showAll": "Celá história",
+      "kindLabel": "Typ záznamu",
+      "kindAll": "Všetko",
+      "kindQr": "QR platby",
+      "kindInvoice": "Faktúry",
+      "invoiceType": "Faktúra {number}",
+      "downloadPdf": "Stiahnuť PDF",
+      "copyInvoice": "Nová podľa tejto",
+      "pdfFailed": "Faktúru sa nepodarilo vytvoriť"
+    },
+    "invoiceLabel": "Faktúra {number}"
   },
   "Branding": {
     "edit": "Upraviť",
@@ -954,6 +963,146 @@
       "cta": "Vyskúšať 30 dní zadarmo",
       "note": "potom 4,99 € mesačne",
       "dismiss": "Skryť ponuku"
+    }
+  },
+  "Invoice": {
+    "heading": "Faktúra s QR platbou",
+    "intro": "Faktúra pre neplatiteľa DPH s QR kódom na úhradu. Údaje zostávajú v tomto prehliadači.",
+    "modes": {
+      "label": "Čo vytvárate",
+      "qr": "Len QR kód",
+      "invoice": "QR kód + faktúra"
+    },
+    "newInvoice": "Nová faktúra",
+    "supplier": {
+      "title": "Dodávateľ",
+      "stored": "Profil je uložený len v tomto prehliadači",
+      "edit": "Upraviť",
+      "done": "Hotovo",
+      "country": "Sídlo",
+      "countrySK": "Slovensko",
+      "countryCZ": "Česko",
+      "name": "Obchodné meno",
+      "street": "Ulica a číslo",
+      "city": "PSČ a obec",
+      "ifAny": "ak máte",
+      "optional": "nepovinné",
+      "register": "Zápis v registri",
+      "registerHintSK": "Napr. Živnostenský register OÚ Košice, č. 820-12345, alebo OR Mestského súdu Košice, odd. Sro, vl. č. 12345/V.",
+      "registerHintCZ": "Napr. Zapsán v živnostenském rejstříku, nebo C 12345 vedená u Městského soudu v Praze.",
+      "account": "Účet",
+      "vatQuestion": "Ste platiteľ DPH?",
+      "vatNo": "Nie",
+      "vatYes": "Áno",
+      "vatHint": "Generátor vystavuje faktúry neplatiteľov DPH. Na faktúre bude veta, že nie ste platiteľ.",
+      "vatYesHint": "Faktúru s DPH tu zatiaľ nevystavíte. QR kód na úhradu si stiahnete aj tak."
+    },
+    "customer": {
+      "title": "Odberateľ",
+      "who": "Kto je odberateľ",
+      "kind": {
+        "SK": "Firma v SR",
+        "CZ": "Firma v ČR",
+        "person": "Súkromná osoba",
+        "EU": "Iná krajina EÚ"
+      },
+      "country": "Krajina",
+      "businessName": "Obchodné meno",
+      "personName": "Meno a priezvisko",
+      "street": "Ulica a číslo",
+      "city": "PSČ a obec",
+      "optional": "nepovinné",
+      "ifAny": "ak má",
+      "vatId": "IČ DPH",
+      "abroad": {
+        "title": "Služba firme v inej krajine EÚ",
+        "textSK": "Pred takou službou sa aj neplatiteľ registruje na DPH podľa § 7a. Na faktúre bude vaše IČ DPH, IČ DPH odberateľa a veta „Prenesenie daňovej povinnosti“. Službu potom uvediete v súhrnnom výkaze.",
+        "textCZ": "Pred takou službou sa český neplatiteľ registruje ako identifikovaná osoba. Na faktúre bude DIČ oboch strán a veta „Daň odvede zákazník“. Službu potom uvediete v súhrnnom hlásení.",
+        "link": "Registrácia na DPH na Finančnej správe"
+      }
+    },
+    "details": {
+      "title": "Faktúra",
+      "number": "Číslo faktúry",
+      "numberHint": "Nasleduje po vašej poslednej faktúre v tomto prehliadači.",
+      "issueDate": "Dátum vystavenia",
+      "deliveryDate": "Dátum dodania",
+      "optional": "nepovinné",
+      "deliveryHint": "Vyplňte, ak sa líši od dátumu vystavenia.",
+      "due": "Splatnosť",
+      "days": "{days} dní",
+      "dueOn": "Splatná {date}",
+      "bilingual": "Aj po anglicky (Faktúra / Invoice)"
+    },
+    "items": {
+      "title": "Položky",
+      "currency": "Mena",
+      "description": "Popis",
+      "descriptionOf": "Popis položky {index}",
+      "descriptionPlaceholder": "Napr. Tvorba webstránky",
+      "quantity": "Množstvo",
+      "unit": "MJ",
+      "unitPlaceholder": "ks",
+      "unitPrice": "Cena za MJ",
+      "total": "Spolu",
+      "add": "Pridať položku",
+      "remove": "Odstrániť položku {index}",
+      "totalDue": "Na úhradu"
+    },
+    "payment": {
+      "title": "Platba v QR kóde",
+      "hint": "Účet je z profilu dodávateľa, suma z položiek a variabilný symbol z čísla faktúry.",
+      "hintEpc": "Účet je z profilu dodávateľa a suma z položiek. EPC QR nemá variabilný symbol, číslo faktúry ide do správy pre príjemcu.",
+      "byPayer": "podľa krajiny odberateľa",
+      "vs": "Variabilný symbol",
+      "changeVs": "Zmeniť VS",
+      "vsFromNumber": "VS z čísla faktúry"
+    },
+    "preview": {
+      "title": "Náhľad A4",
+      "live": "Aktualizuje sa pri písaní",
+      "panelLabel": "Náhľad a stiahnutie faktúry"
+    },
+    "actions": {
+      "downloadPdf": "Stiahnuť faktúru PDF",
+      "qrOnly": "Len QR",
+      "downloaded": "Faktúra je stiahnutá",
+      "downloadFailed": "Faktúru sa nepodarilo vytvoriť",
+      "footer": "Faktúra pre neplatiteľa DPH. Číselné rady, evidenciu a upomienky nájdete v <link>OKfaktura</link>."
+    },
+    "missing": {
+      "title": "Na faktúru ešte doplňte",
+      "iban": "IBAN dodávateľa",
+      "supplierName": "obchodné meno dodávateľa",
+      "supplierAddress": "adresu dodávateľa",
+      "supplierIco": "IČO dodávateľa",
+      "supplierRegister": "zápis dodávateľa v registri",
+      "vatPayer": "či ste platiteľ DPH",
+      "customerName": "meno odberateľa",
+      "customerAddress": "adresu odberateľa",
+      "customerVatId": "IČ DPH odberateľa",
+      "supplierVatId": "vaše IČ DPH",
+      "number": "číslo faktúry",
+      "issueDate": "dátum vystavenia",
+      "items": "popis každej položky",
+      "total": "sumu položiek"
+    },
+    "vat": {
+      "einvoiceTitle": "Od 1. 1. 2027 fakturujete firmám v SR e-faktúrou",
+      "einvoiceText": "Platiteľ DPH posiela slovenskej firme faktúru len ako e-faktúru cez Peppol. PDF z tohto generátora by nebola platná faktúra.",
+      "payerTitle": "Faktúru s DPH tu nevystavíte",
+      "payerText": "Generátor nepočíta DPH, je pre neplatiteľov. QR kód na úhradu si stiahnete aj tak.",
+      "ctaSK": "Vyskúšať OKfaktura 30 dní zadarmo",
+      "noteSK": "potom 4,99 € mesačne",
+      "ctaCZ": "OKfaktura pre Česko: dať vedieť o spustení"
+    },
+    "mobile": {
+      "missing": "{count, plural, one {Faktúre chýba # údaj} few {Faktúre chýbajú # údaje} other {Faktúre chýba # údajov}}",
+      "fill": "Doplniť",
+      "blocked": "Faktúru s DPH tu nevystavíte",
+      "why": "Prečo",
+      "preview": "Náhľad",
+      "download": "Stiahnuť PDF"
     }
   }
 }

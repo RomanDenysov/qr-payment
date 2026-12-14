@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { DEFAULT_CUSTOMIZER_CONFIG } from "@/features/customizer/types";
 import { EMPTY_PAYMENT } from "./draft";
 import { draftStore } from "./draft-store";
 import type { RenderedQr } from "./qr-delivery";
@@ -10,7 +11,7 @@ const tracked: string[] = [];
 mock.module("@vercel/analytics", () => ({
   track: (name: string) => tracked.push(name),
 }));
-const { settleDraft } = await import("./qr-delivery");
+const { recordDelivery, settleDraft } = await import("./qr-delivery");
 
 const IBAN = "SK3112000000198742637541";
 
@@ -137,5 +138,72 @@ describe("the draft's automatic save", () => {
     settle();
     expect(history()).toEqual([]);
     expect(draftStore.getState().draft.data.amount).toBe(10);
+  });
+});
+
+describe("invoices in history", () => {
+  const actions = () => draftStore.getState().actions;
+  const rendered = (): RenderedQr => {
+    const { draft } = draftStore.getState();
+    return {
+      config: DEFAULT_CUSTOMIZER_CONFIG,
+      dataUrl: "",
+      draftId: draft.id,
+      key: `${draft.id}|${JSON.stringify(draft.data)}`,
+      payment: draft.data,
+    };
+  };
+  const fillInvoice = (number: string) =>
+    actions().updateInvoice((invoice) => ({
+      ...invoice,
+      customer: { ...invoice.customer, city: "Trenčín", name: "Kaviareň" },
+      issueDate: "2026-12-11",
+      items: [{ ...invoice.items[0], description: "Web", unitPrice: 120 }],
+      number,
+      supplier: { ...invoice.supplier, iban: IBAN, name: "Webstudio" },
+    }));
+
+  beforeEach(() => {
+    paymentStore.setState({ history: [] });
+    actions().load(data({ amount: 10 }));
+    actions().setMode("invoice");
+  });
+
+  test("a half-typed invoice is not saved and takes no number", () => {
+    fillInvoice("2026-0013");
+    settleDraft(rendered());
+    expect(history()).toEqual([]);
+  });
+
+  test("the PDF saves the invoice, and the next one continues its number", () => {
+    fillInvoice("2026-0013");
+    recordDelivery("invoice", rendered());
+    expect(history()).toHaveLength(1);
+    expect(history()[0]?.invoice?.number).toBe("2026-0013");
+    expect(history()[0]?.amount).toBe(120);
+    actions().clear();
+    expect(draftStore.getState().draft.invoice?.number).toEndWith("-0014");
+  });
+
+  test("going back to a plain QR does not rewrite the invoice entry", () => {
+    fillInvoice("2026-0013");
+    recordDelivery("invoice", rendered());
+    const [invoice] = history();
+    actions().setMode("qr");
+    actions().setField("amount", 5);
+    recordDelivery("download", rendered());
+    expect(history()).toHaveLength(2);
+    expect(history().find((p) => p.id === invoice?.id)).toBe(invoice);
+    expect(history()[0]?.invoice).toBeUndefined();
+  });
+
+  test("invoices are kept when old payments are trimmed", () => {
+    fillInvoice("2026-0013");
+    recordDelivery("invoice", rendered());
+    for (let index = 0; index < 60; index += 1) {
+      save(data({ amount: index + 1 }));
+    }
+    expect(history()).toHaveLength(50);
+    expect(history().some((p) => p.invoice?.number === "2026-0013")).toBe(true);
   });
 });

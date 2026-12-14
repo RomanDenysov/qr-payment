@@ -3,7 +3,7 @@
     "qr_generated": {
       "description": "A QR code left the page for the first time: downloaded, exported (SVG/PDF), copied, shared or sent as a link, from the home preview or /studio. Once per payment and design within a page visit (a reload counts the same QR again); the public counter is pinged at the same moment. Before December 2026 it fired on every press of the removed Generate button",
       "properties": {
-        "action": "download | export | copy | share | link",
+        "action": "download | export | copy | share | link | invoice (printed on a downloaded invoice PDF)",
         "format": "bysquare | epc | spayd",
         "currency": "EUR | CZK",
         "has_branding": "true if colors, gradients, center text or frame differ from defaults",
@@ -63,6 +63,36 @@
         "has_amount": "true if amount was provided"
       },
       "source": "app/api/v1/qr/route.ts"
+    }
+  },
+
+  "invoice": {
+    "generator_mode_changed": {
+      "description": "User switched the generator between plain QR and QR + invoice",
+      "properties": { "mode": "qr | invoice" },
+      "source": "features/invoice/components/generator.tsx"
+    },
+    "invoice_started": {
+      "description": "A new invoice was started: the New invoice button, or New from this one in history",
+      "properties": { "source": "new | copy" },
+      "source": "features/invoice/components/invoice-form.tsx, features/history/components/history-table.tsx"
+    },
+    "invoice_item_added": {
+      "description": "User added an invoice line",
+      "properties": { "count": "number of lines after adding" },
+      "source": "features/invoice/components/invoice-form.tsx"
+    },
+    "invoice_pdf_downloaded": {
+      "description": "An invoice PDF was built and downloaded, from the generator or again from history",
+      "properties": {
+        "source": "generator | history",
+        "format": "bysquare | epc | spayd (the QR printed on it)",
+        "language": "sk | cs (the invoice language, from the supplier's country)",
+        "bilingual": "true if English labels are added",
+        "customer": "business | person",
+        "items": "number of lines"
+      },
+      "source": "features/invoice/components/invoice-panel.tsx, features/history/components/history-table.tsx"
     }
   },
 
@@ -286,8 +316,8 @@
     "okfaktura_link_clicked": {
       "description": "User clicked an okfaktura promo link (carries UTM parameters)",
       "properties": {
-        "placement": "qr-preview | home-banner | home-banner-contractors | home-banner-agencies",
-        "locale": "sk | cs (no promo on en)"
+        "placement": "qr-preview | home-banner | home-banner-contractors | home-banner-agencies | invoice-vat (VAT payer blocked from the invoice PDF) | invoice-footer",
+        "locale": "sk | cs | en (en only on the invoice placements)"
       },
       "source": "features/promo/components/"
     },

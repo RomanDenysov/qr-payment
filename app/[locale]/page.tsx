@@ -2,9 +2,12 @@ import { getTranslations } from "next-intl/server";
 import { CommunityBanner } from "@/components/community-banner";
 import { DynamicApiCard } from "@/features/api/api-card-dynamic";
 import { FaqSection } from "@/features/faq/faq-section";
+import {
+  GeneratorForm,
+  GeneratorHeading,
+  GeneratorPanel,
+} from "@/features/invoice/components/generator";
 import { MOBILE_QR_SLOT_ID } from "@/features/payment/components/mobile-qr";
-import { PaymentFormCard } from "@/features/payment/components/payment-form-card";
-import { QRPreviewCard } from "@/features/payment/components/qr-preview-card";
 import { OkfakturaBanner } from "@/features/promo/components/okfaktura-banner";
 import { HomeContentSections } from "@/features/seo/home-content";
 import { UsageStats } from "@/features/stats/usage-stats";
@@ -23,7 +26,6 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function Page({ params }: Props) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "PaymentForm" });
   const tm = await getTranslations({ locale, namespace: "Metadata" });
   const ta = await getTranslations({
     locale,
@@ -44,15 +46,10 @@ export default async function Page({ params }: Props) {
         />
         <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,600px)_400px] lg:justify-between lg:gap-14">
           <div className="flex min-w-0 flex-col gap-6">
-            <div className="border-b pb-3">
-              <h1 className="text-[28px] leading-9 font-semibold">
-                {t("heading")}
-              </h1>
-            </div>
-            <p className="text-muted-foreground max-w-sm">{t("intro")}</p>
-            <PaymentFormCard />
+            <GeneratorHeading />
+            <GeneratorForm />
           </div>
-          <QRPreviewCard />
+          <GeneratorPanel />
         </div>
       </section>
       <nav

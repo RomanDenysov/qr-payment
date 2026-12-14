@@ -1,4 +1,5 @@
 import { electronicFormatIBAN, isValidIBAN } from "ibantools";
+import type { Invoice } from "@/features/invoice/types";
 import type { PaymentFormat } from "./format";
 import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
 
@@ -18,6 +19,13 @@ export interface Draft {
   historyId?: string;
   /** New for every payment: after Clear, and when one is loaded from history or the reader. */
   id: string;
+  /**
+   * The invoice the payment belongs to. Kept while the user looks at the
+   * plain QR form, so switching back does not lose it.
+   */
+  invoice?: Invoice;
+  /** "invoice": the form edits `invoice` and the payment follows from it. */
+  mode?: DraftMode;
   /** The draft reached a working QR once and was counted (qr_valid). */
   reachedValid?: boolean;
   /**
@@ -30,6 +38,8 @@ export interface Draft {
 }
 
 export type DraftField = keyof PaymentFormData;
+
+export type DraftMode = "qr" | "invoice";
 
 /** The format a payer in the IBAN's country most likely scans. Null while the IBAN is not valid. */
 export function formatForIban(iban: string): PaymentFormat | null {

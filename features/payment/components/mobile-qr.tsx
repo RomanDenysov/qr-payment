@@ -7,6 +7,7 @@ import {
   IconQuestionMark,
 } from "@tabler/icons-react";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,8 @@ const FIELD_IDS: Partial<Record<DraftField, string>> = {
   variableSymbol: "vs",
 };
 
-function focusField(...selectors: (string | null)[]) {
+/** Scrolls to and focuses the first field that one of the selectors finds. */
+export function focusField(...selectors: (string | null)[]) {
   // The first selector that matches wins, unlike a selector list, which
   // returns whichever match comes first in the page.
   const field = selectors
@@ -248,11 +250,15 @@ function Bar({
 
 interface Props {
   actions: QrActionsState;
+  /** The bar's own next step (the invoice's), in place of the payment's. */
+  bar?: ReactNode;
   /** True while the full QR panel is on screen: then neither copy is needed. */
   hidden: boolean;
   onDesign: () => void;
   onShowPanel: () => void;
   state: LiveQr;
+  /** Shows the top strip only with a working code, when its hints are not this page's. */
+  stripOnlyWhenValid?: boolean;
 }
 
 /**
@@ -262,10 +268,12 @@ interface Props {
  */
 export function MobileQr({
   actions,
+  bar,
   hidden,
   onDesign,
   onShowPanel,
   state,
+  stripOnlyWhenValid = false,
 }: Props) {
   const t = useTranslations("QRPreview.mobile");
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -284,7 +292,7 @@ export function MobileQr({
 
   return (
     <>
-      {slot
+      {slot && !(stripOnlyWhenValid && state.status !== "valid")
         ? createPortal(
             <div className="bg-card border-b px-4 py-3 md:px-8">
               <Strip onShowPanel={onShowPanel} state={state} />
@@ -296,7 +304,7 @@ export function MobileQr({
         aria-label={t("label")}
         className="bg-card fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <Bar actions={actions} onDesign={onDesign} state={state} />
+        {bar ?? <Bar actions={actions} onDesign={onDesign} state={state} />}
       </section>
     </>
   );

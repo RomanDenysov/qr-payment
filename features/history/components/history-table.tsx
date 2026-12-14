@@ -2,7 +2,9 @@
 
 import {
   IconChevronDown,
+  IconCopyPlus,
   IconDots,
+  IconDownload,
   IconInfoCircle,
   IconPin,
   IconPinnedOff,
@@ -43,6 +45,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useCustomizerConfig } from "@/features/customizer/store";
+import { ChoiceGroup } from "@/features/invoice/components/choice-group";
+import { downloadInvoicePdf } from "@/features/invoice/download-invoice";
+import { toPaymentData } from "@/features/payment/draft";
 import { useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentFormat } from "@/features/payment/format";
 import { FORMAT_LABELS } from "@/features/payment/format";
@@ -55,12 +61,14 @@ import {
 import { Link, useRouter } from "@/i18n/navigation";
 import { detectBank } from "@/lib/iban-bank";
 import { cn } from "@/lib/utils";
+import { pinNote } from "../entry-label";
 import { toHistoryCsv } from "../history-csv";
 
 const NOTICE_KEY = "qrPayments.historyNotice";
 const FORMATS: PaymentFormat[] = ["bysquare", "spayd", "epc"];
 
 type FormatFilter = PaymentFormat | "all";
+type KindFilter = "all" | "qr" | "invoice";
 
 /** Pinned entries first, then the newest. */
 function ordered(history: PaymentRecord[]): PaymentRecord[] {
@@ -83,6 +91,8 @@ function matches(entry: PaymentRecord, query: string): boolean {
     entry.iban,
     entry.variableSymbol,
     entry.paymentNote,
+    entry.invoice?.number,
+    entry.invoice?.customer.name,
   ].some((value) => value?.toLowerCase().replace(/\s+/gu, "").includes(needle));
 }
 
@@ -156,6 +166,47 @@ function IbanBadge({ iban }: { iban: string }) {
   );
 }
 
+/** The format, or the invoice and its number. */
+function TypeCell({ entry }: { entry: PaymentRecord }) {
+  const t = useTranslations("History.page");
+  return (
+    <td className="text-muted-foreground hidden py-2 pr-4 whitespace-nowrap md:table-cell">
+      {entry.invoice ? (
+        <span className="text-foreground">
+          {t("invoiceType", { number: entry.invoice.number })}
+        </span>
+      ) : (
+        FORMAT_LABELS[entry.format ?? "bysquare"]
+      )}
+      {entry.periodicity ? ` · ${t("standingOrder")}` : ""}
+    </td>
+  );
+}
+
+/** Who the entry is for: the payee of a QR, the customer of an invoice. */
+function RecipientCell({ entry }: { entry: PaymentRecord }) {
+  const t = useTranslations("History.page");
+  const note = pinNote(entry);
+  return (
+    <td className="max-w-56 py-2 pr-4">
+      <span className="block truncate font-medium">
+        {(entry.invoice ? entry.invoice.customer.name : entry.recipientName) ||
+          "-"}
+      </span>
+      {entry.invoice ? (
+        <span className="text-muted-foreground block truncate text-xs md:hidden">
+          {t("invoiceType", { number: entry.invoice.number })}
+        </span>
+      ) : null}
+      {note ? (
+        <span className="text-muted-foreground block truncate text-xs">
+          {note}
+        </span>
+      ) : null}
+    </td>
+  );
+}
+
 /** Asks before a delete that cannot be undone. */
 function ConfirmDelete({
   description,
@@ -203,12 +254,14 @@ export function HistoryTable() {
   const ready = useHistoryReady();
   const { clearHistory, nameEntry, removeFromStorage, unnameEntry } =
     usePaymentActions();
-  const { forgetHistory, load } = useDraftActions();
+  const { copyInvoice, forgetHistory, load } = useDraftActions();
+  const customizer = useCustomizerConfig();
   const router = useRouter();
   const shortDate = useShortDate();
   const amount = useAmount();
   const [query, setQuery] = useState("");
   const [format, setFormat] = useState<FormatFilter>("all");
+  const [kind, setKind] = useState<KindFilter>("all");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [noticeVisible, setNoticeVisible] = useState(false);
@@ -217,9 +270,11 @@ export function HistoryTable() {
     setNoticeVisible(window.localStorage.getItem(NOTICE_KEY) !== "dismissed");
   }, []);
 
+  const hasInvoices = history.some((entry) => entry.invoice);
   const rows = ordered(history).filter(
     (entry) =>
       (format === "all" || (entry.format ?? "bysquare") === format) &&
+      (kind === "all" || (kind === "invoice") === Boolean(entry.invoice)) &&
       matches(entry, query.trim())
   );
   const visibleSelected = rows.filter((entry) => selected.has(entry.id));
@@ -247,6 +302,33 @@ export function HistoryTable() {
     load(entry, { fromHistory: true });
     track("history_item_selected", { source: "page" });
     router.push("/");
+  };
+
+  const copy = (entry: PaymentRecord) => {
+    copyInvoice(entry);
+    track("invoice_started", { source: "copy" });
+    router.push("/");
+  };
+
+  const downloadPdf = async (entry: PaymentRecord) => {
+    if (!entry.invoice) {
+      return;
+    }
+    try {
+      const payment = toPaymentData(entry);
+      const doc = await downloadInvoicePdf(entry.invoice, payment, customizer);
+      track("invoice_pdf_downloaded", {
+        bilingual: entry.invoice.bilingual,
+        customer: entry.invoice.customer.kind,
+        format: payment.format,
+        items: entry.invoice.items.length,
+        language: doc.language,
+        source: "history",
+      });
+    } catch (error) {
+      console.error("[HistoryTable] Failed to build the invoice PDF:", error);
+      toast.error(t("pdfFailed"));
+    }
   };
 
   const togglePin = (entry: PaymentRecord) => {
@@ -354,6 +436,19 @@ export function HistoryTable() {
               value={query}
             />
           </div>
+          {hasInvoices ? (
+            <ChoiceGroup
+              label={t("kindLabel")}
+              name="history-kind"
+              onChange={setKind}
+              options={[
+                { label: t("kindAll"), value: "all" },
+                { label: t("kindQr"), value: "qr" },
+                { label: t("kindInvoice"), value: "invoice" },
+              ]}
+              value={kind}
+            />
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={<Button className="h-10" variant="outline" />}
@@ -450,7 +545,6 @@ export function HistoryTable() {
               <tbody>
                 {rows.map((entry) => {
                   const isSelected = selected.has(entry.id);
-                  const entryFormat = entry.format ?? "bysquare";
                   return (
                     <tr
                       className={cn(
@@ -479,21 +573,8 @@ export function HistoryTable() {
                       <td className="text-muted-foreground py-2 pr-4 whitespace-nowrap tabular-nums">
                         {shortDate(entry.createdAt)}
                       </td>
-                      <td className="text-muted-foreground hidden py-2 pr-4 whitespace-nowrap md:table-cell">
-                        {FORMAT_LABELS[entryFormat]}
-                        {entry.periodicity ? ` · ${t("standingOrder")}` : ""}
-                      </td>
-                      <td className="max-w-56 py-2 pr-4">
-                        <span className="block truncate font-medium">
-                          {entry.recipientName || "-"}
-                        </span>
-                        {entry.name &&
-                        entry.name !== (entry.recipientName || entry.iban) ? (
-                          <span className="text-muted-foreground block truncate text-xs">
-                            {entry.name}
-                          </span>
-                        ) : null}
-                      </td>
+                      <TypeCell entry={entry} />
+                      <RecipientCell entry={entry} />
                       <td className="py-2 pr-4">
                         <IbanBadge iban={entry.iban} />
                       </td>
@@ -525,6 +606,20 @@ export function HistoryTable() {
                               <IconDots />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                              {entry.invoice ? (
+                                <>
+                                  <DropdownMenuItem
+                                    onClick={() => downloadPdf(entry)}
+                                  >
+                                    <IconDownload />
+                                    {t("downloadPdf")}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => copy(entry)}>
+                                    <IconCopyPlus />
+                                    {t("copyInvoice")}
+                                  </DropdownMenuItem>
+                                </>
+                              ) : null}
                               <DropdownMenuItem
                                 onClick={() => togglePin(entry)}
                               >

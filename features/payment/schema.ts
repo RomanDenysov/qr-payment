@@ -1,5 +1,6 @@
 import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import z from "zod";
+import type { Invoice } from "@/features/invoice/types";
 import type { Periodicity } from "./standing-order";
 import { hasPaymentDay, maxPaymentDay, PERIODICITIES } from "./standing-order";
 
@@ -177,7 +178,10 @@ export type PaymentFormData = z.infer<
 
 export type Currency = NonNullable<PaymentFormData["currency"]>;
 
-export type PaymentRecord = PaymentFormData & {
+/** A payment as history keeps it: with the invoice it was issued on, if any. */
+export type HistoryPayment = PaymentFormData & { invoice?: Invoice };
+
+export type PaymentRecord = HistoryPayment & {
   id: string;
   createdAt: string;
   qrDataUrl?: string;
