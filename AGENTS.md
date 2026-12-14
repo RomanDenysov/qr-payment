@@ -93,8 +93,8 @@ features/storage/         # IndexedDB persistence (Dexie)
   persistence.ts          # Loads data into the stores and writes changes back; stores import it lazily and pass themselves in. Tells other tabs (BroadcastChannel) when a slice changed, and reloads one another tab changed
   persist.ts              # navigator.storage.persist() after an invoice PDF, a pin, a backup, or in the installed app
   import-local-storage.ts # One-time import of qrPayments.v1, qrCustomizer.v1 and the older studio/branding keys
-  row-merge.ts            # Three-way row write shared by history and templates: writes only rows changed here, keeps another tab's copy of a row this page did not touch, never brings back a row another tab deleted
-  payment-storage.ts      # History rows, never the QR image, through row-merge (adoptPayments records what the store took in); an empty history clears the table
+  row-merge.ts            # Three-way row write shared by history and templates: writes only rows changed here, keeps another tab's copy of a row this page did not touch (also through a second save before the reload), never brings back a row another tab deleted, and does not delete a row another tab changed since
+  payment-storage.ts      # History rows, never the QR image, through row-merge (adoptPayments records what the store took in); Clear history bumps `historyClears`, which deletes every row, unseen ones too
   design-storage.ts       # Current design and templates through row-merge (adoptDesigns), logos moved to assets and dropped when no stored design uses them
   draft-storage.ts        # The draft row; reads rows from before the draft store as unlinked drafts
   profile-storage.ts      # The invoice supplier profile (one row) and the last issued invoice number (meta, only moves forward)

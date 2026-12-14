@@ -147,6 +147,7 @@ describe("mergeBackup", () => {
     const { counts, state } = mergeBackup(empty, backup);
     expect(counts).toEqual({
       designs: 1,
+      designsOverLimit: 0,
       invoices: 1,
       overLimit: 0,
       payments: 1,
@@ -175,6 +176,29 @@ describe("mergeBackup", () => {
     expect(state.history[0]).toMatchObject({ id: "1", name: "Nájom" });
   });
 
+  test("templates over the limit are counted and none here is dropped", () => {
+    const templates = Array.from({ length: 30 }, (_, index) => ({
+      config: design(`#0000${String(index).padStart(2, "0")}`),
+      id: `here-${index}`,
+      name: `Tu ${index}`,
+    }));
+    const here = {
+      ...empty,
+      designs: { ...empty.designs, templates: [...templates, templates[0]] },
+    };
+    const backup = backupOf({
+      ...empty,
+      designs: {
+        config: DEFAULT_CUSTOMIZER_CONFIG,
+        templates: [{ config: design("#445566"), id: "t1", name: "Modrý" }],
+      },
+    });
+    const { counts, state } = mergeBackup(here, backup);
+    expect(counts.designs).toBe(0);
+    expect(counts.designsOverLimit).toBe(1);
+    expect(state.designs.templates).toHaveLength(31);
+  });
+
   test("restoring the same backup twice adds nothing", () => {
     const backup = backupOf({
       designs: {
@@ -194,6 +218,7 @@ describe("mergeBackup", () => {
     const twice = mergeBackup(once, backup);
     expect(twice.counts).toEqual({
       designs: 0,
+      designsOverLimit: 0,
       invoices: 0,
       overLimit: 0,
       payments: 0,

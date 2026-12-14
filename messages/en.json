@@ -1127,6 +1127,7 @@
     "fileName": "backup",
     "tooLarge": "This file is too large to be a QR Platby backup.",
     "overLimit": "{count, plural, one {# older payment did not fit} other {# older payments did not fit}} in history (50 at most).",
+    "designsOverLimit": "{count, plural, one {# design did not fit} other {# designs did not fit}} among the saved designs (30 at most).",
     "skipped": "{count, plural, one {# damaged entry was left out} other {# damaged entries were left out}}."
   }
 }

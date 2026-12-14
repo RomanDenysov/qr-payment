@@ -1127,6 +1127,7 @@
     "fileName": "zaloha",
     "tooLarge": "Soubor je příliš velký na zálohu z QR Platby.",
     "overLimit": "{count, plural, one {# starší platba se nevešla} few {# starší platby se nevešly} other {# starších plateb se nevešlo}} do historie (nejvýše 50).",
+    "designsOverLimit": "{count, plural, one {# design se nevešel} few {# designy se nevešly} other {# designů se nevešlo}} mezi uložené designy (nejvýše 30).",
     "skipped": "{count, plural, one {# poškozený záznam se nenačetl} few {# poškozené záznamy se nenačetly} other {# poškozených záznamů se nenačetlo}}."
   }
 }

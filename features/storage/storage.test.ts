@@ -404,14 +404,20 @@ describe("syncing tabs", () => {
     const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
     await savePayments(tabA, { history: [payment("1"), payment("2")] });
     adoptPayments(tabB, await loadPayments(tabB));
-    await savePayments(tabA, { history: [] });
-    // Tab B still shows both and saves a new entry on top of them.
+    await savePayments(tabA, { clears: 1, history: [] });
+    // Tab B still shows both and saves a new entry on top of them, then
+    // another change before its reload.
     const stale = await savePayments(tabB, {
       history: [payment("3"), payment("1"), payment("2")],
     });
     expect(stale).toBe(true);
+    expect(
+      await savePayments(tabB, {
+        history: [payment("4"), payment("3"), payment("1"), payment("2")],
+      })
+    ).toBe(true);
     const left = await loadPayments(tabA);
-    expect(left?.history.map((entry) => entry.id)).toEqual(["3"]);
+    expect(left?.history.map((entry) => entry.id)).toEqual(["4", "3"]);
   });
 
   test("a template another tab saved survives this tab's next save", async () => {
@@ -481,11 +487,22 @@ describe("syncing tabs", () => {
         templates: [{ config, id: "t", name: "B" }],
       })
     ).toBe(true);
+    // A second save before tab B reloads keeps them too.
+    expect(
+      await savePayments(tabB, {
+        history: [payment("4"), payment("3"), payment("1"), payment("2")],
+      })
+    ).toBe(true);
     const history = await loadPayments(tabA);
     expect(history?.history.find((entry) => entry.id === "1")?.name).toBe(
       "Nájom"
     );
-    expect(history?.history.map((entry) => entry.id)).toEqual(["3", "1", "2"]);
+    expect(history?.history.map((entry) => entry.id)).toEqual([
+      "4",
+      "3",
+      "1",
+      "2",
+    ]);
     const designs = await loadDesigns(tabA);
     expect(designs?.config.logo).toBe(LOGO);
     expect(designs?.templates.map((template) => template.id)).toEqual(["t"]);
@@ -497,7 +514,34 @@ describe("syncing tabs", () => {
     const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
     adoptPayments(tabB, await loadPayments(tabB));
     await savePayments(tabA, { history: [payment("2")] });
-    await savePayments(tabB, { history: [] });
+    await savePayments(tabB, { clears: 1, history: [] });
     expect(await loadPayments(tabA)).toBeNull();
+  });
+
+  test("removing the last entry shown keeps another tab's new one", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    await savePayments(tabB, { history: [payment("1")] });
+    await savePayments(tabA, { history: [payment("2")] });
+    expect(await savePayments(tabB, { history: [] })).toBe(true);
+    const left = await loadPayments(tabA);
+    expect(left?.history.map((entry) => entry.id)).toEqual(["2"]);
+  });
+
+  test("an entry this tab drops stays when another tab pinned it meanwhile", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    await savePayments(tabA, { history: [payment("1"), payment("2")] });
+    adoptPayments(tabA, await loadPayments(tabA));
+    adoptPayments(tabB, await loadPayments(tabB));
+    await savePayments(tabA, {
+      history: [payment("1"), payment("2", { name: "Nájom" })],
+    });
+    // Tab B trims entry 2 (over the limit) without having seen the pin.
+    expect(await savePayments(tabB, { history: [payment("1")] })).toBe(true);
+    const left = await loadPayments(tabA);
+    expect(left?.history.find((entry) => entry.id === "2")?.name).toBe("Nájom");
   });
 });

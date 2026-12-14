@@ -121,7 +121,10 @@ export function BackupActions() {
       const nothingValid =
         backup.skipped > 0 &&
         backup.history.length === 0 &&
-        backup.designs.templates.length === 0;
+        backup.designs.templates.length === 0 &&
+        backup.designs.config === null &&
+        backup.invoiceProfile.supplier === null &&
+        backup.invoiceProfile.lastIssued === null;
       if (nothingValid) {
         track("backup_restore_failed", { reason: "nothing_valid" });
         toast.error(t("nothingValid"), {
@@ -136,9 +139,13 @@ export function BackupActions() {
       const notes = [
         counts.settings > 0 && t("settings"),
         counts.overLimit > 0 && t("overLimit", { count: counts.overLimit }),
+        counts.designsOverLimit > 0 &&
+          t("designsOverLimit", { count: counts.designsOverLimit }),
         counts.skipped > 0 && t("skipped", { count: counts.skipped }),
       ].filter(Boolean);
-      const changed = added + counts.settings + counts.overLimit > 0;
+      const changed =
+        added + counts.settings + counts.overLimit + counts.designsOverLimit >
+        0;
       toast.success(
         changed ? t("restored", { ...counts }) : t("restoredNothing"),
         notes.length > 0 ? { description: notes.join(" ") } : undefined

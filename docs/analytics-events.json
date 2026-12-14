@@ -256,6 +256,7 @@
         "payments": "plain payments added",
         "invoices": "invoices added",
         "designs": "design templates added",
+        "designsOverLimit": "new design templates left out by the 30-template limit",
         "overLimit": "older plain payments left out by the history limit",
         "settings": "pins, later invoice copies, the design in use, the supplier or the invoice numbering taken from the file",
         "skipped": "entries that failed validation"

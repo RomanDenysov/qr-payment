@@ -31,12 +31,13 @@ export function seenRows(rows: readonly { id: string }[]): SeenRows {
  * Writes this page's rows over what another tab may have saved since this
  * page read them (`seen`). Only what changed here is written: a row left
  * as it was here keeps another tab's newer copy (in this page's order) or
- * stays deleted, and a row deleted here is deleted. Call inside a
+ * stays deleted, and a row deleted here is deleted unless another tab
+ * changed it meanwhile. Call inside a
  * transaction over `table`.
  *
  * `stale` says storage now differs from this page (another tab changed,
  * deleted or added a row), so the page should read it again; `written` is
- * what storage holds for this page's rows afterwards.
+ * what each of this page's rows is based on afterwards.
  */
 export async function mergeRows<T extends Row>(
   table: EntityTable<T, "id">,
@@ -56,15 +57,29 @@ export async function mergeRows<T extends Row>(
     if (before !== mine || theirsKey === before) {
       puts.push(row);
       written.set(row.id, mine);
-    } else if (theirs && theirsKey) {
-      stale = true;
-      puts.push({ ...theirs, position: row.position });
-      written.set(row.id, theirsKey);
     } else {
+      // Another tab changed or deleted this row and this page did not touch
+      // it. Its copy stays based on what it saw, so a second save before the
+      // reload still keeps the other tab's change.
       stale = true;
+      written.set(row.id, mine);
+      if (theirs) {
+        puts.push({ ...theirs, position: row.position });
+      }
     }
   }
-  const deleted = [...seen.keys()].filter((id) => !local.has(id));
+  // A row removed here that another tab changed since (a pin) stays.
+  const deleted = [...seen.keys()].filter((id) => {
+    if (local.has(id)) {
+      return false;
+    }
+    const theirs = stored.get(id);
+    if (theirs && rowKey(theirs) !== seen.get(id)) {
+      stale = true;
+      return false;
+    }
+    return true;
+  });
   await table.bulkDelete(deleted as IDType<T, "id">[]);
   await table.bulkPut(puts);
   return { stale, written };

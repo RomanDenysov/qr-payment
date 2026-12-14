@@ -294,6 +294,8 @@ export interface BackupState {
 
 export interface RestoreCounts {
   designs: number;
+  /** New templates the template limit left out. */
+  designsOverLimit: number;
   invoices: number;
   /** Plain payments older than the history limit allows next to the ones here. */
   overLimit: number;
@@ -409,8 +411,10 @@ function mergeDesigns(
       added.push(copy);
     }
   }
-  const templates = [...current.templates, ...added].slice(0, MAX_TEMPLATES);
+  const room = Math.max(0, MAX_TEMPLATES - current.templates.length);
+  const templates = [...current.templates, ...added.slice(0, room)];
   counts.designs = templates.length - current.templates.length;
+  counts.designsOverLimit = added.length - counts.designs;
   if (
     !(incoming.config && sameConfig(current.config, DEFAULT_CUSTOMIZER_CONFIG))
   ) {
@@ -431,6 +435,7 @@ export function mergeBackup(
 ): { counts: RestoreCounts; state: BackupState } {
   const counts: RestoreCounts = {
     designs: 0,
+    designsOverLimit: 0,
     invoices: 0,
     overLimit: 0,
     payments: 0,

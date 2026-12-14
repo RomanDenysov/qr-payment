@@ -4,6 +4,8 @@ import type { SeenRows } from "./row-merge";
 import { mergeRows, seenRows } from "./row-merge";
 
 export interface PaymentData {
+  /** How many times this page cleared history; see writePaymentRows. */
+  clears?: number;
   history: PaymentRecord[];
 }
 
@@ -27,21 +29,24 @@ export function toPaymentRows({ history }: PaymentData): StoredPayment[] {
  * tab's next save (see mergeRows).
  */
 const known = new WeakMap<QrPlatbyDb, SeenRows>();
+const clearsDone = new WeakMap<QrPlatbyDb, number>();
 
 /**
  * Call inside a transaction over `payments`. Returns true when storage
  * differs from `rows` afterwards (another tab's change won), so the page
- * should read history again. An empty history clears every row, also ones
- * this page never saw: Clear history leaves no IBAN behind.
+ * should read history again. A new Clear history (`clears` went up) first
+ * deletes every row, also ones this page never saw, so no IBAN is left
+ * behind; an empty history otherwise deletes only what was removed here.
  */
 export async function writePaymentRows(
   db: QrPlatbyDb,
-  rows: StoredPayment[]
+  rows: StoredPayment[],
+  clears = 0
 ): Promise<boolean> {
-  if (rows.length === 0) {
+  if (clears > (clearsDone.get(db) ?? 0)) {
     await db.payments.clear();
     known.set(db, new Map());
-    return false;
+    clearsDone.set(db, clears);
   }
   const { stale, written } = await mergeRows(
     db.payments,
@@ -57,7 +62,9 @@ export function savePayments(
   data: PaymentData
 ): Promise<boolean> {
   const rows = toPaymentRows(data);
-  return db.transaction("rw", db.payments, () => writePaymentRows(db, rows));
+  return db.transaction("rw", db.payments, () =>
+    writePaymentRows(db, rows, data.clears)
+  );
 }
 
 /**

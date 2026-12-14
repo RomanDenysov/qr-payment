@@ -14,6 +14,8 @@ import type {
 
 interface PaymentHistoryState {
   history: PaymentRecord[];
+  /** Counts Clear history, so storage deletes rows it never showed this page too. */
+  historyClears: number;
   /** True once IndexedDB has answered, so an empty list means no history. */
   historyReady: boolean;
   preferredCurrency: Currency;
@@ -276,6 +278,7 @@ export const paymentStore = create<PaymentHistoryStore>()(
   persist(
     (set, get) => ({
       history: [],
+      historyClears: 0,
       historyReady: false,
       preferredFormat: "bysquare",
       preferredCurrency: "EUR",
@@ -329,7 +332,11 @@ export const paymentStore = create<PaymentHistoryStore>()(
           set((state) => ({
             history: state.history.filter((p) => p.id !== id),
           })),
-        clearHistory: () => set({ history: [] }),
+        clearHistory: () =>
+          set((state) => ({
+            history: [],
+            historyClears: state.historyClears + 1,
+          })),
         nameEntry: (id, name) => {
           set((state) => ({
             history: state.history.map((p) =>
@@ -393,11 +400,14 @@ if (typeof window !== "undefined") {
         hydrate: hydratePayments,
         replace: (loaded) =>
           paymentStore.setState({ history: loaded?.history ?? [] }),
-        snapshot: () => ({ history: paymentStore.getState().history }),
+        snapshot: () => {
+          const { history, historyClears } = paymentStore.getState();
+          return { clears: historyClears, history };
+        },
         subscribe: (save) =>
           paymentStore.subscribe((state, prev) => {
             if (state.history !== prev.history) {
-              save({ history: state.history });
+              save({ clears: state.historyClears, history: state.history });
             }
           }),
       })
