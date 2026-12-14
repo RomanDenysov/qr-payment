@@ -240,6 +240,35 @@
       "description": "User exported the selected history entries to CSV on the history page",
       "properties": { "count": "number of entries" },
       "source": "features/history/components/history-table.tsx"
+    },
+    "backup_saved": {
+      "description": "User saved a backup file on the history page",
+      "properties": {
+        "entries": "history entries in the file",
+        "invoices": "of them invoices",
+        "templates": "saved designs"
+      },
+      "source": "features/backup/components/backup-actions.tsx"
+    },
+    "backup_restored": {
+      "description": "User restored a backup file; the counts are what it added here",
+      "properties": {
+        "payments": "plain payments added",
+        "invoices": "invoices added",
+        "designs": "design templates added",
+        "designsOverLimit": "new design templates left out by the 30-template limit",
+        "overLimit": "older plain payments left out by the history limit",
+        "settings": "pins, later invoice copies, the design in use, the supplier or the invoice numbering taken from the file",
+        "skipped": "entries that failed validation"
+      },
+      "source": "features/backup/components/backup-actions.tsx"
+    },
+    "backup_restore_failed": {
+      "description": "A chosen file could not be restored (nothing_valid: every entry in it failed validation)",
+      "properties": {
+        "reason": "not_a_backup | too_large | nothing_valid | error"
+      },
+      "source": "features/backup/components/backup-actions.tsx"
     }
   },
 

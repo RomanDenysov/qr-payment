@@ -4,7 +4,7 @@ import { DEFAULT_CUSTOMIZER_CONFIG, DOWNLOAD_SIZES } from "./types";
 
 const MAX_TEMPLATES = 30;
 
-function migrateConfig(config: CustomizerConfig): void {
+export function migrateConfig(config: CustomizerConfig): void {
   config.centerTextEnabled ??= DEFAULT_CUSTOMIZER_CONFIG.centerTextEnabled;
   if (!DOWNLOAD_SIZES.includes(config.downloadSize)) {
     config.downloadSize = DEFAULT_CUSTOMIZER_CONFIG.downloadSize;
@@ -127,11 +127,61 @@ export function hydrateCustomizer(
   return dirty;
 }
 
+/** The design as JSON with keys sorted: one read back from IndexedDB has its keys in another order. */
+export function canonicalConfig(value: CustomizerConfig): string {
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(
+          Object.entries(inner).sort(([a], [b]) => a.localeCompare(b))
+        )
+      : inner
+  );
+}
+
+export function sameConfig(a: CustomizerConfig, b: CustomizerConfig): boolean {
+  return canonicalConfig(a) === canonicalConfig(b);
+}
+
+let replacing = false;
+
+/** The design is being set from what another tab saved, not by the user here: undo takes it as the new baseline. */
+export function isReplacingFromStorage(): boolean {
+  return replacing;
+}
+
+/** Takes the designs another tab saved. The design in use stays the same object when it did not change. */
+export function replaceCustomizer(
+  loaded: {
+    config: CustomizerConfig;
+    templates: CustomizerTemplate[];
+  } | null
+): void {
+  const state = customizerStore.getState();
+  const loadedConfig = structuredClone(
+    loaded?.config ?? DEFAULT_CUSTOMIZER_CONFIG
+  );
+  migrateConfig(loadedConfig);
+  const config = sameConfig(loadedConfig, state.config)
+    ? state.config
+    : loadedConfig;
+  const templates = structuredClone(loaded?.templates ?? []);
+  for (const template of templates) {
+    migrateConfig(template.config);
+  }
+  replacing = true;
+  try {
+    customizerStore.setState({ config, templates });
+  } finally {
+    replacing = false;
+  }
+}
+
 if (typeof window !== "undefined") {
   import("@/features/storage/persistence")
     .then(({ persistDesigns }) =>
       persistDesigns({
         hydrate: hydrateCustomizer,
+        replace: replaceCustomizer,
         snapshot: () => {
           const { config, templates } = customizerStore.getState();
           return { config, templates };

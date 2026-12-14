@@ -292,7 +292,7 @@
     "page": {
       "title": "História",
       "count": "{count, plural, one {# záznam} few {# záznamy} other {# záznamov}}. Uložené len v tomto prehliadači.",
-      "notice": "História je uložená len v tomto prehliadači. Prehliadač ju môže zmazať, napríklad Safari po 7 dňoch bez návštevy stránky. Faktúry a dôležité QR kódy si stiahnite.",
+      "notice": "Faktúry si archivujte aj mimo prehliadača. Prehliadač môže uložené údaje zmazať, napríklad Safari po 7 dňoch bez návštevy stránky. Každú faktúru preto po vystavení stiahnite ako PDF alebo si raz za čas uložte zálohu.",
       "noticeClose": "Skryť upozornenie",
       "search": "Príjemca, IBAN, VS, faktúra",
       "formatLabel": "Formát",
@@ -1110,5 +1110,24 @@
       "preview": "Náhľad",
       "download": "Stiahnuť PDF"
     }
+  },
+  "Backup": {
+    "lastBackup": "Posledná záloha: {date}",
+    "never": "nikdy",
+    "save": "Uložiť zálohu",
+    "restore": "Načítať zálohu",
+    "saved": "Záloha uložená. Súbor si odložte mimo prehliadača.",
+    "saveFailed": "Zálohu sa nepodarilo uložiť",
+    "restored": "Záloha načítaná. Pribudli platby: {payments}, faktúry: {invoices}, dizajny: {designs}.",
+    "restoredNothing": "Záloha načítaná. Všetko z nej tu už bolo.",
+    "notABackup": "Tento súbor nie je záloha z QR Platby.",
+    "nothingValid": "V zálohe nie je žiadny záznam, ktorý by sa dal načítať.",
+    "settings": "Prevzali sa aj nastavenia a pripnutia zo zálohy.",
+    "restoreFailed": "Zálohu sa nepodarilo načítať",
+    "fileName": "zaloha",
+    "tooLarge": "Súbor je príliš veľký na zálohu z QR Platby.",
+    "overLimit": "{count, plural, one {# staršia platba sa nezmestila} few {# staršie platby sa nezmestili} other {# starších platieb sa nezmestilo}} do histórie (najviac 50).",
+    "designsOverLimit": "{count, plural, one {# dizajn sa nezmestil} few {# dizajny sa nezmestili} other {# dizajnov sa nezmestilo}} medzi uložené dizajny (najviac 30).",
+    "skipped": "{count, plural, one {# poškodený záznam sa nenačítal} few {# poškodené záznamy sa nenačítali} other {# poškodených záznamov sa nenačítalo}}."
   }
 }

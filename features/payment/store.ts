@@ -2,6 +2,7 @@ import { electronicFormatIBAN } from "ibantools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Invoice } from "@/features/invoice/types";
+import { requestPersistentStorage } from "@/features/storage/persist";
 import type { PaymentFormat } from "./format";
 import { FORMAT_LABELS } from "./format";
 import type {
@@ -13,6 +14,8 @@ import type {
 
 interface PaymentHistoryState {
   history: PaymentRecord[];
+  /** Counts Clear history, so storage deletes rows it never showed this page too. */
+  historyClears: number;
   /** True once IndexedDB has answered, so an empty list means no history. */
   historyReady: boolean;
   preferredCurrency: Currency;
@@ -46,7 +49,7 @@ interface PaymentHistoryActions {
 const PREFS_STORAGE_KEY = "qrPayments.prefs.v1";
 /** Before IndexedDB this key held everything. It is only read now. */
 const LEGACY_STORAGE_KEY = "qrPayments.v1";
-const MAX_HISTORY_SIZE = 50;
+export const MAX_HISTORY_SIZE = 50;
 const CURRENCIES: readonly Currency[] = ["EUR", "CZK"];
 
 type PaymentHistoryStore = PaymentHistoryState & {
@@ -177,7 +180,7 @@ function findDuplicatePayment(
 }
 
 /** Pinned entries and issued invoices are never trimmed away. */
-function isKept(entry: PaymentRecord): boolean {
+export function isKept(entry: PaymentRecord): boolean {
   return Boolean(entry.name || entry.invoice);
 }
 
@@ -186,7 +189,7 @@ function isKept(entry: PaymentRecord): boolean {
  * invoices don't count and are never evicted, so many invoices cannot
  * crowd new payments out.
  */
-function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
+export function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
   let plain = 0;
   return history.filter((entry) => {
     if (isKept(entry)) {
@@ -275,6 +278,7 @@ export const paymentStore = create<PaymentHistoryStore>()(
   persist(
     (set, get) => ({
       history: [],
+      historyClears: 0,
       historyReady: false,
       preferredFormat: "bysquare",
       preferredCurrency: "EUR",
@@ -328,13 +332,20 @@ export const paymentStore = create<PaymentHistoryStore>()(
           set((state) => ({
             history: state.history.filter((p) => p.id !== id),
           })),
-        clearHistory: () => set({ history: [] }),
-        nameEntry: (id, name) =>
+        clearHistory: () =>
+          set((state) => ({
+            history: [],
+            historyClears: state.historyClears + 1,
+          })),
+        nameEntry: (id, name) => {
           set((state) => ({
             history: state.history.map((p) =>
               p.id === id ? { ...p, name } : p
             ),
-          })),
+          }));
+          // A pinned payment is one the user wants to keep.
+          requestPersistentStorage();
+        },
         unnameEntry: (id) =>
           set((state) => ({
             history: state.history.map((p) =>
@@ -387,11 +398,16 @@ if (typeof window !== "undefined") {
     .then(({ persistPayments }) =>
       persistPayments({
         hydrate: hydratePayments,
-        snapshot: () => ({ history: paymentStore.getState().history }),
+        replace: (loaded) =>
+          paymentStore.setState({ history: loaded?.history ?? [] }),
+        snapshot: () => {
+          const { history, historyClears } = paymentStore.getState();
+          return { clears: historyClears, history };
+        },
         subscribe: (save) =>
           paymentStore.subscribe((state, prev) => {
             if (state.history !== prev.history) {
-              save({ history: state.history });
+              save({ clears: state.historyClears, history: state.history });
             }
           }),
       })

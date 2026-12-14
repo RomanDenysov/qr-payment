@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { BackupActions } from "@/features/backup/components/backup-actions";
 import { HistoryCount } from "@/features/history/components/history-count";
 import { HistoryTable } from "@/features/history/components/history-table";
 import { getAlternates } from "@/lib/seo";
@@ -25,11 +26,14 @@ export default async function HistoryPage({ params }: Props) {
 
   return (
     <div className="flex flex-1 flex-col gap-6 pt-8 pb-16">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
-          {t("title")}
-        </h1>
-        <HistoryCount />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-foreground text-[28px] leading-9 font-semibold">
+            {t("title")}
+          </h1>
+          <HistoryCount />
+        </div>
+        <BackupActions />
       </header>
       <HistoryTable />
     </div>

@@ -4,6 +4,8 @@ import type {
 } from "@/features/customizer/types";
 import type { QrPlatbyDb, StoredAsset, StoredConfig, StoredDesign } from "./db";
 import { sha256Hex } from "./hash";
+import type { SeenRows } from "./row-merge";
+import { mergeRows, seenRows } from "./row-merge";
 
 export interface DesignData {
   config: CustomizerConfig;
@@ -68,23 +70,47 @@ export async function toDesignRows({
   };
 }
 
-/** Call inside a transaction over `designs` and `assets`. Logos no design uses any more are dropped. */
+/** Design rows as this page last read or wrote them; see mergeRows. */
+const known = new WeakMap<QrPlatbyDb, SeenRows>();
+/** The rows each `loadDesigns` result came from, until the store takes it. */
+const readRows = new WeakMap<DesignData, SeenRows>();
+
+/** The store took these designs from storage, so a later save compares with them. */
+export function adoptDesigns(db: QrPlatbyDb, data: DesignData | null): void {
+  known.set(db, (data && readRows.get(data)) ?? new Map());
+}
+
+/**
+ * Call inside a transaction over `designs` and `assets`. Writes only the
+ * designs changed here (another tab's newer template or current design
+ * stays), then drops logos no stored design uses. Returns true when storage
+ * differs from this page afterwards, so the page should read designs again.
+ */
 export async function writeDesignRows(
   db: QrPlatbyDb,
   rows: DesignRows
-): Promise<void> {
-  await db.designs.clear();
-  await db.designs.bulkPut(rows.designs);
-  await db.assets.clear();
+): Promise<boolean> {
+  const { stale, written } = await mergeRows(
+    db.designs,
+    rows.designs,
+    known.get(db) ?? new Map()
+  );
   await db.assets.bulkPut(rows.assets);
+  const used = new Set(
+    (await db.designs.toArray()).map((row) => row.config.logoAssetId)
+  );
+  const assetIds = await db.assets.toCollection().primaryKeys();
+  await db.assets.bulkDelete(assetIds.filter((id) => !used.has(id)));
+  known.set(db, written);
+  return stale;
 }
 
 export async function saveDesigns(
   db: QrPlatbyDb,
   data: DesignData
-): Promise<void> {
+): Promise<boolean> {
   const rows = await toDesignRows(data);
-  await db.transaction("rw", db.designs, db.assets, () =>
+  return db.transaction("rw", db.designs, db.assets, () =>
     writeDesignRows(db, rows)
   );
 }
@@ -109,5 +135,7 @@ export async function loadDesigns(db: QrPlatbyDb): Promise<DesignData | null> {
       id: row.id,
       name: row.name ?? "",
     }));
-  return { config: fromStoredConfig(current.config, assets), templates };
+  const data = { config: fromStoredConfig(current.config, assets), templates };
+  readRows.set(data, seenRows(rows));
+  return data;
 }

@@ -292,7 +292,7 @@
     "page": {
       "title": "History",
       "count": "{count, plural, one {# entry} other {# entries}}. Stored only in this browser.",
-      "notice": "History is stored only in this browser. The browser may delete it, Safari for example after 7 days without a visit. Download the invoices and QR codes that matter.",
+      "notice": "Keep your invoices outside the browser too. The browser may delete what it stores, Safari for example after 7 days without a visit. Download each invoice as a PDF when you issue it, or save a backup now and then.",
       "noticeClose": "Hide notice",
       "search": "Recipient, IBAN, VS, invoice",
       "formatLabel": "Format",
@@ -1110,5 +1110,24 @@
       "preview": "Preview",
       "download": "Download PDF"
     }
+  },
+  "Backup": {
+    "lastBackup": "Last backup: {date}",
+    "never": "never",
+    "save": "Save backup",
+    "restore": "Restore backup",
+    "saved": "Backup saved. Keep the file outside the browser.",
+    "saveFailed": "Could not save the backup",
+    "restored": "Backup restored. Added payments: {payments}, invoices: {invoices}, designs: {designs}.",
+    "restoredNothing": "Backup restored. Everything in it was already here.",
+    "notABackup": "This file is not a QR Platby backup.",
+    "nothingValid": "The backup has no entry that could be read.",
+    "settings": "Settings and pins from the backup were taken over too.",
+    "restoreFailed": "Could not restore the backup",
+    "fileName": "backup",
+    "tooLarge": "This file is too large to be a QR Platby backup.",
+    "overLimit": "{count, plural, one {# older payment did not fit} other {# older payments did not fit}} in history (50 at most).",
+    "designsOverLimit": "{count, plural, one {# design did not fit} other {# designs did not fit}} among the saved designs (30 at most).",
+    "skipped": "{count, plural, one {# damaged entry was left out} other {# damaged entries were left out}}."
   }
 }

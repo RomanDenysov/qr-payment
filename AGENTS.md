@@ -29,6 +29,7 @@ bun x ultracite check      # Check for issues without fixing
 - **QR Generation**: bysquare library + qrcode canvas rendering
 - **Bulk Export**: jsPDF (PDF), manual ZIP (STORE method), PapaParse (CSV)
 - **Invoice PDF**: jsPDF (dynamic import) with Geist TTFs from `public/fonts/` embedded for Slovak and Czech diacritics
+- **Offline**: Serwist service worker (`worker/sw.ts`, built by `app/serwist/[path]/route.ts`); backup to a JSON file (`features/backup/`)
 - **Toasts**: Sonner
 - **Themes**: next-themes
 - **Analytics**: @vercel/analytics
@@ -40,6 +41,8 @@ bun x ultracite check      # Check for issues without fixing
 app/                      # Next.js App Router pages
   [locale]/               # Locale-segmented routes
   api/v1/qr/route.ts      # QR generation REST API (POST + GET docs)
+  serwist/[path]/route.ts # Builds the service worker at build time: precache list, offline pages, build version
+worker/sw.ts              # The service worker (Serwist), type-checked with worker/tsconfig.json
 components/               # Reusable UI components
   ui/                     # shadcn Base UI primitives
 features/api/             # API card component (homepage)
@@ -87,12 +90,14 @@ features/reader/          # Payment QR reader page (/citacka-qr-platby)
   read-qr-image.ts        # Image file -> QR text via jsQR (dynamic import)
 features/storage/         # IndexedDB persistence (Dexie)
   db.ts                   # Schema: payments, drafts (the draft), designs, assets (logos by SHA-256), meta; v2 adds profiles (the invoice supplier)
-  persistence.ts          # Loads data into the stores and writes changes back; stores import it lazily and pass themselves in
+  persistence.ts          # Loads data into the stores and writes changes back; stores import it lazily and pass themselves in. Tells other tabs (BroadcastChannel) when a slice changed, and reloads one another tab changed
+  persist.ts              # navigator.storage.persist() after an invoice PDF, a pin, a backup, or in the installed app
   import-local-storage.ts # One-time import of qrPayments.v1, qrCustomizer.v1 and the older studio/branding keys
-  payment-storage.ts      # History rows, never the QR image; a save deletes only rows this page has seen, so another tab's new entry survives
+  row-merge.ts            # Three-way row write shared by history and templates: writes only rows changed here, keeps another tab's copy of a row this page did not touch (also through a second save before the reload), never brings back a row another tab deleted, and does not delete a row another tab changed since
+  payment-storage.ts      # History rows, never the QR image, through row-merge (adoptPayments records what the store took in); Clear history bumps `historyClears`, which deletes every row, unseen ones too
+  design-storage.ts       # Current design and templates through row-merge (adoptDesigns), logos moved to assets and dropped when no stored design uses them
   draft-storage.ts        # The draft row; reads rows from before the draft store as unlinked drafts
-  design-storage.ts       # Current design and templates, logos moved to assets
-  profile-storage.ts      # The invoice supplier profile (one row) and the last issued invoice number (meta)
+  profile-storage.ts      # The invoice supplier profile (one row) and the last issued invoice number (meta, only moves forward)
 features/invoice/         # "QR kód + faktúra": the generator's invoice mode (non-VAT-payers, SK/CZ)
   types.ts                # Invoice, Supplier, Customer, InvoiceItem
   invoice.ts              # Pure rules: numbering, totals in cents, VS, format by payer country, the payment an invoice derives, vatBlock, invoiceProblems (bun test alongside)
@@ -105,6 +110,9 @@ features/invoice/         # "QR kód + faktúra": the generator's invoice mode (
 features/history/         # Full history page (/historia, cs /historie, en /history), not indexed
   components/history-table.tsx # Search, format filter, selection, CSV export, bulk delete, pin toggle
   history-csv.ts          # Selected entries as CSV for a spreadsheet (formulae escaped)
+features/backup/          # Backup file on the history page: history with invoices, designs, the invoice supplier
+  backup.ts               # File format (Zod), createBackup, parseBackup, mergeBackup (bun test alongside)
+  components/backup-actions.tsx # "Uložiť zálohu" / "Načítať zálohu" and the date of the last backup (localStorage)
 features/stats/           # Usage counters (client island reading /api/v1/stats)
 features/feedback/        # Feature request / feedback module
 features/faq/             # FAQ data (translated)
@@ -186,6 +194,9 @@ Hooks (lefthook, installed by `bun install`):
 - **An invoice lives in the draft**: invoice mode is `draft.mode === "invoice"` with `draft.invoice`. Every invoice change goes through `updateInvoice`, which re-derives `draft.data` (the QR payment) with `invoicePayment`; never set payment fields directly in that mode. The QR format follows the customer's country (`formatForPayer`) until "Zmeniť". An invoice goes to history only with its PDF (`recordDelivery("invoice", qr, invoice)`, the invoice exactly as printed); its QR alone saves a plain payment, and `settleDraft` saves nothing in invoice mode, so a half-typed invoice never takes a number. History keeps one entry per invoice number: a PDF replaces the entry with its number, and the number field warns first when that entry is for another customer. A draft rewrites its own entry only while both are plain payments, so an undo across the mode switch never turns an invoice into a payment. The suggested number follows the invoice issued last (issue date, then number) and skips every number in history (`suggestInvoiceNumber`); the last issued number is also kept in `meta` (`lastIssuedInvoice`, through the profile store), so Clear history does not restart the series. Invoices and pins don't count toward the 50 kept plain payments.
 - **Invoice v1 is for non-VAT-payers only**: `vatBlock` refuses the PDF for a VAT payer (from 1. 1. 2027 an SK payer must send an SK business a Peppol e-invoice) and the panel links to OKfaktura. Don't add VAT calculation here. Printed labels come from `features/invoice/labels.ts` in the supplier's language, not from next-intl, and the PDF file name is ASCII (Chromium saved "download" for a name with "ú").
 - **A pin is `PaymentRecord.name`**: pinned entries sort first and are never trimmed. The pin is one toggle (sheet and history page); it stores the recipient name there, so there is no naming step any more. `historyReady` in the payment store says IndexedDB has answered: wait for it before showing an empty history.
+- **The service worker never precaches pages**: Serwist's precache route answers before any other route, so a precached page would bypass the locale redirect in `proxy.ts` and keep a visitor online on the old deploy. Pages that must open offline are listed in `OFFLINE_PAGES` in `app/serwist/[path]/route.ts`. The worker URL is the same for every language; at install it fetches the pages of every language its open tabs and its previous page cache used (Slovak by default) into `pages-<build>`, and each page load posts its language so a new one is filled in. A page is cached only when every script and style it names is in this build's precache, so a page from a newer deploy never sits next to old chunks; a redirected `/` is kept as a redirect. Navigations read the network first (4 s) and never write to the cache. The worker registers after `load` in production builds only, so `bun dev` never serves stale chunks; check offline behaviour on `bun run build && bun start`.
+- **Other tabs follow history, designs and the supplier**: a store that gives `persistence.ts` a `replace` is reloaded when another tab saves that slice, when the tab is shown again, and when a save finds that another tab deleted what this one still shows (payments and templates are written row by row; a row this page saw that is gone is not written back). `replace` sets the store without saving it back; a change made here while the reload reads is written first and the read repeats. A design set from another tab rebases the undo steps instead of adding one. The last issued invoice number only moves forward. The draft has no `replace`: each tab edits its own, and the one saved last opens next time.
+- **A backup merges, it never overwrites**: `mergeBackup` keeps everything here and adds what the file has. A payment already here (same fingerprint) stays; an invoice with the same number and customer keeps the later copy, for another customer both stay. New plain payments fill only the room the 50-entry limit leaves. Templates from a file get new ids (an id from a file must never meet a row here: the current design's row is `"current"`). The backup's design replaces only the default one. Entries are validated one by one, so a bad entry is skipped and counted, not the whole file. A new persisted field belongs in the backup schema too, or a restore drops it.
 - **Undo steps**: every draft or design change is a step, merged per field within 1 s. A programmatic change that the user did not make (URL format, standing-order default) goes through `withoutUndo`. Inside text inputs Ctrl+Z is the browser's own.
 - **Legacy localStorage keys**: `qrPayments.v1`, `qrCustomizer.v1`, `qrStudio.v1` and `qrBranding.v1` are imported once (flag `localStorageImport` in the `meta` table). After that `qrPayments.v1` is cut down to format and currency on every start, because "Clear history" must leave no copy of IBANs behind; the design keys stay for a rollback. Don't write to any of them.
 - **Zustand `onRehydrateStorage` does not auto-persist**: Mutating state inside the callback only updates in-memory state. If you also remove legacy localStorage keys there, a user closing the tab before any setState loses everything. Either keep migration idempotent (don't remove old keys) or trigger a setState after migration.
@@ -206,6 +217,7 @@ Users opt into extra fields per format through the Fields menu in the payment fo
 - `features/payment/share-link.ts` - a compact key, encoded and decoded
 - `features/payment/store.ts` - `fingerprintExtras`, otherwise history merges payments that differ only in this field
 - `features/payment/draft.ts` - `EMPTY_PAYMENT`, and `SUGGESTION_FIELDS` if picking an IBAN suggestion should copy it
+- `features/backup/backup.ts` - `paymentFields`, the backup file's validation (it does not compile without the field)
 - `messages/{sk,en,cs}.json` - `PaymentForm.<labelKey>`
 
 Then follow "API Changes" below.
