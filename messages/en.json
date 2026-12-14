@@ -383,8 +383,8 @@
     "showLess": "Show less"
   },
   "Studio": {
-    "title": "Make it look like your brand",
-    "intro": "Custom colors and gradients, your own logo, a frame with title, and precise overlay positioning. Advanced QR code editor that runs entirely in your browser.",
+    "title": "Studio",
+    "intro": "Colors, logo and frame for your payment QR code. It works with the same payment as the generator and shows changes at once.",
     "section": {
       "payment": "Payment",
       "colors": "Colors and gradients",
@@ -449,7 +449,10 @@
       "tooltipMismatch": "Decoded text doesn't match. Reduce logo size, raise contrast, or simplify gradients.",
       "tooltipDecodeFailed": "Couldn't decode the QR. Reduce logo size or raise contrast."
     },
-    "samplePayment": "Sample"
+    "samplePayment": "Sample",
+    "editInGenerator": "Edit in the generator",
+    "enterInGenerator": "Enter a payment in the generator",
+    "undoHint": "Every change can be undone, also with Ctrl+Z."
   },
   "Bulk": {
     "title": "Bulk QR Code Generation",

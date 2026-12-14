@@ -383,8 +383,8 @@
     "showLess": "Zobraziť menej"
   },
   "Studio": {
-    "title": "Nech vyzerá ako vaša značka",
-    "intro": "Vlastné farby a gradienty, vaše logo, rám s titulkom a presné umiestnenie prvkov. Pokročilý editor QR kódov priamo v prehliadači.",
+    "title": "Štúdio",
+    "intro": "Farby, logo a rám pre váš platobný QR kód. Pracuje s tou istou platbou ako generátor a zmeny vidíte hneď.",
     "section": {
       "payment": "Platba",
       "colors": "Farby a gradienty",
@@ -449,7 +449,10 @@
       "tooltipMismatch": "Dekódovaný obsah sa nezhoduje. Zmenšite logo, zvýšte kontrast alebo zjednodušte gradient.",
       "tooltipDecodeFailed": "QR sa nepodarilo dekódovať. Zmenšite logo alebo zvýšte kontrast."
     },
-    "samplePayment": "Ukážka"
+    "samplePayment": "Ukážka",
+    "editInGenerator": "Upraviť v generátore",
+    "enterInGenerator": "Zadať platbu v generátore",
+    "undoHint": "Každá zmena sa dá vrátiť, aj cez Ctrl+Z."
   },
   "Bulk": {
     "title": "Hromadné generovanie QR kódov",
