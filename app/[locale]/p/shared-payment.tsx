@@ -46,7 +46,9 @@ export function SharedPayment({ children }: { children: ReactNode }) {
   if (!data) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-16">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
+        <h1 className="text-foreground text-[28px] leading-9 font-semibold">
+          {t("title")}
+        </h1>
         <p className="text-muted-foreground">{t("invalidLink")}</p>
         <Link href="/">
           <Button>{t("backHome")}</Button>

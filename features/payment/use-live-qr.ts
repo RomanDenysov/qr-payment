@@ -147,9 +147,16 @@ export function useLiveQr(): LiveQrResult {
   // Keyed on the draft too: a new draft with the same payment (loaded twice)
   // still needs a drawing of its own.
   const draftId = draft.id;
+  // A panel mounted again may start from the last drawing of this very target.
+  const alreadyDrawn = useEffectEvent(
+    () => rendered !== null && isSameTarget(rendered, { draftId, key })
+  );
   useEffect(() => {
     if (!key) {
       setRendered(null);
+      return;
+    }
+    if (alreadyDrawn()) {
       return;
     }
     const target = { ...latest.current, draftId };

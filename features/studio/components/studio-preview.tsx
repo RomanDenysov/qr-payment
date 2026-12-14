@@ -166,11 +166,7 @@ export function StudioPreview({ config, draftId, payment }: Props) {
       <div className="flex h-10 items-center justify-between gap-0 border-b">
         <div className="flex h-full grow items-center gap-2 border-r px-4">
           {/* Heading and badge together overflow the 360 px column, so the badge takes the heading's place once there is a QR. */}
-          <h2
-            className={
-              scan.status === "idle" ? "text-sm font-medium" : "sr-only"
-            }
-          >
+          <h2 className={dataUrl ? "sr-only" : "text-sm font-medium"}>
             {t("preview")}
           </h2>
           <ScanBadge state={scan} />

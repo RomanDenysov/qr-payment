@@ -1,9 +1,11 @@
 "use client";
 
+import { IconRefresh } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import type { ComponentType } from "react";
 import { useEffect, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
 import { PaymentFormCard } from "@/features/payment/components/payment-form-card";
 import { QRPreviewCard } from "@/features/payment/components/qr-preview-card";
 import type { DraftMode } from "@/features/payment/draft";
@@ -15,29 +17,49 @@ interface InvoiceParts {
   Panel: ComponentType;
 }
 
+interface PartsState {
+  /** The last load failed; shown only to someone in invoice mode. */
+  failed: boolean;
+  parts: InvoiceParts | null;
+}
+
 /*
  * The invoice form and panel are their own chunks, loaded while the browser
  * is idle or the pointer heads for the switch. Once loaded they render
  * straight away: a lazy component would show an empty column for a moment
  * on the switch, and the content below would jump up and back.
  */
-let invoiceParts: InvoiceParts | null = null;
+let partsState: PartsState = { failed: false, parts: null };
 let invoicePartsLoading: Promise<void> | null = null;
 const partsListeners = new Set<() => void>();
 
+function setPartsState(next: PartsState): void {
+  partsState = next;
+  for (const listener of partsListeners) {
+    listener();
+  }
+}
+
 function loadInvoiceParts(): Promise<void> {
-  invoicePartsLoading ??= Promise.all([
+  if (invoicePartsLoading) {
+    return invoicePartsLoading;
+  }
+  if (partsState.failed) {
+    setPartsState({ failed: false, parts: null });
+  }
+  invoicePartsLoading = Promise.all([
     import("./invoice-form"),
     import("./invoice-panel"),
   ]).then(
     ([form, panel]) => {
-      invoiceParts = { Form: form.InvoiceForm, Panel: panel.InvoicePanel };
-      for (const listener of partsListeners) {
-        listener();
-      }
+      setPartsState({
+        failed: false,
+        parts: { Form: form.InvoiceForm, Panel: panel.InvoicePanel },
+      });
     },
     (error: unknown) => {
       invoicePartsLoading = null;
+      setPartsState({ failed: true, parts: null });
       throw error;
     }
   );
@@ -55,11 +77,13 @@ function subscribeParts(listener: () => void): () => void {
   return () => partsListeners.delete(listener);
 }
 
-function useInvoiceParts(wanted: boolean): InvoiceParts | null {
+const SERVER_PARTS: PartsState = { failed: false, parts: null };
+
+function useInvoiceParts(wanted: boolean): PartsState {
   const parts = useSyncExternalStore(
     subscribeParts,
-    () => invoiceParts,
-    () => null
+    () => partsState,
+    () => SERVER_PARTS
   );
   useEffect(() => {
     if (wanted) {
@@ -73,9 +97,7 @@ function usePreloadWhenIdle(): void {
   useEffect(() => {
     // Safari has no requestIdleCallback.
     if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(preloadInvoiceParts, {
-        timeout: 5000,
-      });
+      const id = window.requestIdleCallback(preloadInvoiceParts);
       return () => window.cancelIdleCallback(id);
     }
     const id = setTimeout(preloadInvoiceParts, 3000);
@@ -145,19 +167,39 @@ export function GeneratorHeading() {
   );
 }
 
+function InvoiceLoadFailed() {
+  const t = useTranslations("Error");
+  return (
+    <div className="flex min-h-[60vh] flex-col items-start gap-3" role="alert">
+      <p className="text-muted-foreground">{t("defaultMessage")}</p>
+      <Button onClick={preloadInvoiceParts} variant="outline">
+        <IconRefresh />
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
+
 export function GeneratorForm() {
   const invoice = useDraftMode() === "invoice";
-  const parts = useInvoiceParts(invoice);
+  const { failed, parts } = useInvoiceParts(invoice);
   if (!invoice) {
     return <PaymentFormCard />;
   }
+  if (parts) {
+    return <parts.Form />;
+  }
   // Holds the column's height while the chunk arrives on a slow network.
-  return parts ? <parts.Form /> : <div aria-busy className="min-h-[60vh]" />;
+  return failed ? (
+    <InvoiceLoadFailed />
+  ) : (
+    <div aria-busy className="min-h-[60vh]" />
+  );
 }
 
 export function GeneratorPanel() {
   const invoice = useDraftMode() === "invoice";
-  const parts = useInvoiceParts(invoice);
+  const { parts } = useInvoiceParts(invoice);
   if (!invoice) {
     return <QRPreviewCard />;
   }
