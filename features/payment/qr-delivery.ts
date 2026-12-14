@@ -4,9 +4,11 @@ import {
   DEFAULT_CUSTOMIZER_CONFIG,
   fillPrimaryColor,
 } from "@/features/customizer/types";
+import { profileStore } from "@/features/invoice/profile-store";
+import type { Invoice } from "@/features/invoice/types";
 import { pingStats } from "@/lib/stats-ping";
 import { draftStore } from "./draft-store";
-import type { PaymentFormData } from "./schema";
+import type { HistoryPayment, PaymentFormData } from "./schema";
 import { getPaymentFingerprint, paymentStore } from "./store";
 
 /** A QR as it was rendered: the payment and design it shows. */
@@ -19,7 +21,14 @@ export interface RenderedQr {
   payment: PaymentFormData;
 }
 
-export type DeliveryAction = "download" | "export" | "copy" | "share" | "link";
+export type DeliveryAction =
+  | "download"
+  | "export"
+  | "copy"
+  | "share"
+  | "link"
+  /** The QR went out printed on an invoice PDF. */
+  | "invoice";
 
 const configIds = new WeakMap<CustomizerConfig, number>();
 let nextConfigId = 0;
@@ -86,22 +95,34 @@ function recordValid(qr: RenderedQr): void {
 /**
  * Saves the payment to history under the draft that produced it: the first
  * save creates an entry, later ones update it while the draft keeps changing.
+ * An invoice comes only with its PDF, exactly as printed, and replaces the
+ * entry with its number; its QR alone saves a plain payment.
  */
 export function saveDraftToHistory(
   draftId: string,
-  payment: PaymentFormData
+  payment: PaymentFormData,
+  invoice?: Invoice
 ): void {
   const { draft, actions } = draftStore.getState();
+  const record: HistoryPayment = invoice ? { ...payment, invoice } : payment;
+  if (invoice) {
+    profileStore.getState().actions.recordIssued({
+      issueDate: invoice.issueDate,
+      number: invoice.number.trim(),
+    });
+  }
   const ownedId = draft.id === draftId ? draft.historyId : undefined;
   const historyId = paymentStore
     .getState()
-    .actions.saveToHistory(payment, ownedId);
-  actions.setSaved(draftId, historyId, getPaymentFingerprint(payment));
+    .actions.saveToHistory(record, ownedId);
+  actions.setSaved(draftId, historyId, getPaymentFingerprint(record));
 }
 
 /**
  * The draft's QR stayed valid for a moment: count it, and keep the payment in
- * history unless that payment is already saved or the user removed it.
+ * history unless that payment is already saved or the user removed it. An
+ * invoice goes to history only when it leaves the page (its PDF, its QR): a
+ * half-typed invoice is not issued and must not take up its number.
  */
 export function settleDraft(qr: RenderedQr): void {
   const { draft } = draftStore.getState();
@@ -109,6 +130,9 @@ export function settleDraft(qr: RenderedQr): void {
     return;
   }
   recordValid(qr);
+  if (draft.mode === "invoice") {
+    return;
+  }
   if (draft.savedFingerprint !== getPaymentFingerprint(qr.payment)) {
     saveDraftToHistory(qr.draftId, qr.payment);
   }
@@ -121,7 +145,12 @@ const deliveredKeys = new Set<string>();
  * The first time per QR it counts as generated (analytics and the public
  * counter), and the payment goes to history.
  */
-export function recordDelivery(action: DeliveryAction, qr: RenderedQr): void {
+export function recordDelivery(
+  action: DeliveryAction,
+  qr: RenderedQr,
+  /** The invoice printed with this QR, for the "invoice" action. */
+  invoice?: Invoice
+): void {
   recordValid(qr);
   if (!deliveredKeys.has(qr.key)) {
     deliveredKeys.add(qr.key);
@@ -136,6 +165,6 @@ export function recordDelivery(action: DeliveryAction, qr: RenderedQr): void {
     pingStats();
   }
   if (qr.draftId) {
-    saveDraftToHistory(qr.draftId, qr.payment);
+    saveDraftToHistory(qr.draftId, qr.payment, invoice);
   }
 }

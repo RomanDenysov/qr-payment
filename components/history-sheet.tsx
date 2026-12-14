@@ -28,6 +28,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { pinNote } from "@/features/history/entry-label";
 import { useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentRecord } from "@/features/payment/schema";
 import {
@@ -62,6 +63,15 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
   const t = useTranslations("History");
   const locale = useLocale();
 
+  const label = (entry: PaymentRecord) =>
+    entry.invoice
+      ? [
+          t("invoiceLabel", { number: entry.invoice.number }),
+          entry.invoice.customer.name,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : entry.recipientName || maskIban(entry.iban);
   const formatAmount = (entry: PaymentRecord) =>
     entry.amount
       ? new Intl.NumberFormat(locale, {
@@ -131,7 +141,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
               return (
                 <li className="flex items-center border-b" key={entry.id}>
                   <button
-                    aria-label={`${t("fillForm")}: ${entry.recipientName || entry.iban}`}
+                    aria-label={`${t("fillForm")}: ${label(entry)}`}
                     className="hover:bg-muted flex min-w-0 grow flex-col gap-0.5 px-4 py-3 text-left"
                     onClick={() => {
                       load(entry, { fromHistory: true });
@@ -148,13 +158,10 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
                             className="text-link size-3.5 shrink-0"
                           />
                         ) : null}
-                        <span className="truncate">
-                          {entry.recipientName || maskIban(entry.iban)}
-                        </span>
-                        {entry.name &&
-                        entry.name !== (entry.recipientName || entry.iban) ? (
+                        <span className="truncate">{label(entry)}</span>
+                        {pinNote(entry) ? (
                           <span className="text-muted-foreground truncate font-normal">
-                            · {entry.name}
+                            · {pinNote(entry)}
                           </span>
                         ) : null}
                       </span>

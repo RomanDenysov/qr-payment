@@ -283,6 +283,15 @@ async function rasterizeSvg(
   return { dataUrl: canvas.toDataURL("image/png"), ratio };
 }
 
+/** The QR in the current design as a PNG for print, with its height to width ratio (a frame makes it taller). */
+export async function renderPrintQr(
+  data: PaymentFormData,
+  cfg: CustomizerConfig,
+  targetWidth: number
+): Promise<{ dataUrl: string; ratio: number }> {
+  return rasterizeSvg(await renderCustomizerSVG(data, cfg), targetWidth);
+}
+
 function paymentLines(data: PaymentFormData): string[] {
   const iban = data.iban
     .replace(WHITESPACE, "")

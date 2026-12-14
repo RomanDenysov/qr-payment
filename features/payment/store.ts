@@ -1,9 +1,15 @@
 import { electronicFormatIBAN } from "ibantools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Invoice } from "@/features/invoice/types";
 import type { PaymentFormat } from "./format";
 import { FORMAT_LABELS } from "./format";
-import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
+import type {
+  Currency,
+  HistoryPayment,
+  PaymentFormData,
+  PaymentRecord,
+} from "./schema";
 
 interface PaymentHistoryState {
   history: PaymentRecord[];
@@ -24,7 +30,7 @@ interface PaymentHistoryActions {
    * id of the entry the draft now owns, or undefined when it matched one.
    */
   saveToHistory: (
-    payment: PaymentFormData,
+    payment: HistoryPayment,
     ownedId?: string
   ) => string | undefined;
   setPreferredCurrency: (currency: Currency) => void;
@@ -47,7 +53,7 @@ type PaymentHistoryStore = PaymentHistoryState & {
   actions: PaymentHistoryActions;
 };
 
-type Fingerprinted = PaymentFormData | PaymentRecord;
+type Fingerprinted = PaymentFormData | HistoryPayment;
 
 function fingerprintIban(payment: Fingerprinted): string {
   return electronicFormatIBAN(payment.iban) || payment.iban;
@@ -133,11 +139,7 @@ function buildBysquareFingerprint(
   ].join("|");
 }
 
-/**
- * Creates a fingerprint for deduplication based on payment-identifying fields.
- * Two payments with same fingerprint are considered duplicates.
- */
-export function getPaymentFingerprint(payment: Fingerprinted): string {
+function buildPaymentFingerprint(payment: Fingerprinted): string {
   const format = payment.format ?? "bysquare";
   const iban = fingerprintIban(payment);
   const amount = fingerprintAmount(payment);
@@ -153,6 +155,17 @@ export function getPaymentFingerprint(payment: Fingerprinted): string {
 }
 
 /**
+ * Creates a fingerprint for deduplication based on payment-identifying fields.
+ * Two payments with same fingerprint are considered duplicates. An invoice
+ * counts whole: two invoices that differ in an item are two entries.
+ */
+export function getPaymentFingerprint(payment: Fingerprinted): string {
+  const base = buildPaymentFingerprint(payment);
+  const invoice = "invoice" in payment ? payment.invoice : undefined;
+  return invoice ? `${base}|invoice|${JSON.stringify(invoice)}` : base;
+}
+
+/**
  * Finds an existing payment in history by fingerprint (not by ID).
  */
 function findDuplicatePayment(
@@ -163,19 +176,59 @@ function findDuplicatePayment(
   return history.find((p) => getPaymentFingerprint(p) === fingerprint);
 }
 
+/** Pinned entries and issued invoices are never trimmed away. */
+function isKept(entry: PaymentRecord): boolean {
+  return Boolean(entry.name || entry.invoice);
+}
+
 /**
- * Trims history to MAX_HISTORY_SIZE, but never evicts named (pinned) entries.
+ * Keeps the newest MAX_HISTORY_SIZE plain payments. Pinned entries and
+ * invoices don't count and are never evicted, so many invoices cannot
+ * crowd new payments out.
  */
 function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
-  if (history.length <= MAX_HISTORY_SIZE) {
-    return history;
-  }
-  const named = history.filter((p) => p.name);
-  const unnamed = history.filter((p) => !p.name);
-  return [...named, ...unnamed].slice(
-    0,
-    Math.max(MAX_HISTORY_SIZE, named.length)
-  );
+  let plain = 0;
+  return history.filter((entry) => {
+    if (isKept(entry)) {
+      return true;
+    }
+    plain += 1;
+    return plain <= MAX_HISTORY_SIZE;
+  });
+}
+
+/** The history entry that holds the invoice with this number, if one does. */
+export function findIssuedInvoice(
+  history: PaymentRecord[],
+  number: string
+): PaymentRecord | undefined {
+  const wanted = number.trim();
+  return history.find((entry) => entry.invoice?.number.trim() === wanted);
+}
+
+/**
+ * History keeps one entry per invoice number: the invoice as it was printed
+ * last. The form warns before a PDF replaces an invoice for another customer.
+ */
+function saveInvoice(
+  history: PaymentRecord[],
+  payment: HistoryPayment,
+  invoice: Invoice,
+  createdAt: string,
+  set: (state: Pick<PaymentHistoryState, "history">) => void
+): string {
+  const issued = findIssuedInvoice(history, invoice.number);
+  const id = issued?.id ?? crypto.randomUUID();
+  const rest = history.filter((entry) => entry !== issued);
+  const record: PaymentRecord = {
+    ...payment,
+    createdAt,
+    invoice,
+    id,
+    ...(issued?.name && { name: issued.name }),
+  };
+  set({ history: trimHistory([record, ...rest]) });
+  return id;
 }
 
 /** The format and currency saved by the release before IndexedDB, so they survive the move to the new key. */
@@ -229,15 +282,26 @@ export const paymentStore = create<PaymentHistoryStore>()(
       actions: {
         saveToHistory: (payment, ownedId) => {
           const { history } = get();
+          const createdAt = new Date().toISOString();
+          if (payment.invoice) {
+            return saveInvoice(
+              history,
+              payment,
+              payment.invoice,
+              createdAt,
+              set
+            );
+          }
           const fingerprint = getPaymentFingerprint(payment);
+          // A draft rewrites its own entry only while it is a plain payment:
+          // an issued invoice never turns into one (an undo across the mode switch).
           const owned = history.find(
-            (entry) => entry.id === ownedId && !entry.name
+            (entry) => entry.id === ownedId && !entry.name && !entry.invoice
           );
           const duplicate = history.find(
             (entry) =>
               entry !== owned && getPaymentFingerprint(entry) === fingerprint
           );
-          const createdAt = new Date().toISOString();
           if (duplicate) {
             // The owned entry was a step on the way to a payment that already
             // exists, so it goes.

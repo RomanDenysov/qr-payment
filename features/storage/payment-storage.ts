@@ -19,13 +19,23 @@ export function toPaymentRows({ history }: PaymentData): StoredPayment[] {
   }));
 }
 
+/**
+ * Entry ids this page has read or written. A save deletes only the ones it
+ * no longer holds, so an entry another tab added meanwhile (an invoice just
+ * issued there) survives this tab's next save.
+ */
+const known = new WeakMap<QrPlatbyDb, Set<string>>();
+
 /** Call inside a transaction over `payments`. */
 export async function writePaymentRows(
   db: QrPlatbyDb,
   rows: StoredPayment[]
 ): Promise<void> {
-  await db.payments.clear();
+  const ids = new Set(rows.map((row) => row.id));
+  const dropped = [...(known.get(db) ?? [])].filter((id) => !ids.has(id));
+  await db.payments.bulkDelete(dropped);
   await db.payments.bulkPut(rows);
+  known.set(db, ids);
 }
 
 export async function savePayments(
@@ -40,6 +50,7 @@ export async function loadPayments(
   db: QrPlatbyDb
 ): Promise<PaymentData | null> {
   const rows = await db.payments.toArray();
+  known.set(db, new Set(rows.map((row) => row.id)));
   if (rows.length === 0) {
     return null;
   }

@@ -24,7 +24,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { detectBank } from "@/lib/iban-bank";
-import { cn } from "@/lib/utils";
 import type { DraftField } from "../draft";
 import { formatForIban, SUGGESTION_FIELDS, toPaymentData } from "../draft";
 import {
@@ -45,6 +44,7 @@ import type { PaymentFormData, PaymentRecord } from "../schema";
 import { hasStoredPreferences } from "../store";
 import { useUndo, withoutUndo } from "../undo";
 import { useDraftStatus } from "../use-draft-status";
+import { FormatLine } from "./format-line";
 import { OptionalFields } from "./optional-fields";
 
 type TextField =
@@ -65,94 +65,16 @@ type BindText = (field: TextField) => {
   value: string;
 };
 
+const WHITESPACE_RE = /\s/gu;
+
 function errorList(message: string | undefined) {
   return message ? [{ message }] : undefined;
 }
-
-const FORMATS: PaymentFormat[] = ["bysquare", "spayd", "epc"];
 
 const CURRENCY_OPTIONS: { value: "EUR" | "CZK"; label: string }[] = [
   { value: "EUR", label: "EUR" },
   { value: "CZK", label: "CZK" },
 ];
-
-/**
- * The format follows the IBAN's country until the user picks one; the line
- * under the IBAN says which and why, and opens the three choices.
- */
-function FormatLine({
-  chosen,
-  format,
-  iban,
-  onChoose,
-}: {
-  chosen: boolean;
-  format: PaymentFormat;
-  iban: string;
-  onChoose: (format: PaymentFormat) => void;
-}) {
-  const t = useTranslations("PaymentForm.format");
-  const [open, setOpen] = useState(false);
-  const fromIban = !chosen && formatForIban(iban) === format;
-  const country = iban.replace(/\s/gu, "").slice(0, 2).toUpperCase();
-
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-        <span>
-          {t("label")}{" "}
-          <b className="text-foreground font-medium">{FORMAT_LABELS[format]}</b>
-          {fromIban ? ` ${t("fromIban", { country })}` : null}
-          {chosen ? ` ${t("chosen")}` : null}
-        </span>
-        <button
-          aria-controls="format-choices"
-          aria-expanded={open}
-          className="text-link hover:text-foreground underline underline-offset-2"
-          onClick={() => setOpen((value) => !value)}
-          type="button"
-        >
-          {t("change")}
-        </button>
-      </div>
-      {open ? (
-        <fieldset
-          className="border-input bg-card mt-1 grid grid-cols-3 border"
-          id="format-choices"
-        >
-          <legend className="sr-only">{t("group")}</legend>
-          {FORMATS.map((option) => {
-            const on = option === format;
-            return (
-              <label
-                className={cn(
-                  "has-focus-visible:outline-ring flex h-12 cursor-pointer flex-col items-center justify-center transition-[box-shadow,color] duration-200 ease-out has-focus-visible:outline-2 has-focus-visible:-outline-offset-2",
-                  on && "text-link shadow-[inset_0_-2px_0_var(--link)]"
-                )}
-                key={option}
-              >
-                <input
-                  checked={on}
-                  className="sr-only"
-                  name="format"
-                  onChange={() => onChoose(option)}
-                  type="radio"
-                  value={option}
-                />
-                <span className="text-sm font-semibold">
-                  {FORMAT_LABELS[option]}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {t(`sub.${option}`)}
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-      ) : null}
-    </div>
-  );
-}
 
 /** "Suma nepovinné": the field name with a quiet note that it can stay empty. */
 function OptionalLabel({ htmlFor, label }: { htmlFor: string; label: string }) {
@@ -196,6 +118,7 @@ export function PaymentFormCard() {
   const locale = useLocale();
   const t = useTranslations("PaymentForm");
   const tUndo = useTranslations("Undo");
+  const tFormat = useTranslations("PaymentForm.format");
 
   const { format } = data;
   const currency = data.currency ?? "EUR";
@@ -355,8 +278,17 @@ export function PaymentFormCard() {
         <FormatLine
           chosen={Boolean(draft.formatChosen)}
           format={format}
-          iban={data.iban}
           onChoose={handleFormatChange}
+          reason={
+            formatForIban(data.iban) === format
+              ? tFormat("fromIban", {
+                  country: data.iban
+                    .replace(WHITESPACE_RE, "")
+                    .slice(0, 2)
+                    .toUpperCase(),
+                })
+              : null
+          }
         />
       </Field>
 

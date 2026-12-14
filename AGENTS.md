@@ -25,9 +25,10 @@ bun x ultracite check      # Check for issues without fixing
 - **Runtime**: Bun
 - **Styling**: Tailwind CSS v4, shadcn/ui (base-lyra style), Tabler icons
 - **Forms**: the payment form is controlled inputs over the draft store, validated with Zod; react-hook-form remains only in the docs try-it form
-- **State**: Zustand. History, the draft being edited and QR designs persist to IndexedDB through Dexie (`features/storage/`); small preferences stay in localStorage
+- **State**: Zustand. History, the draft being edited (with its invoice), the invoice supplier profile and QR designs persist to IndexedDB through Dexie (`features/storage/`); small preferences stay in localStorage
 - **QR Generation**: bysquare library + qrcode canvas rendering
 - **Bulk Export**: jsPDF (PDF), manual ZIP (STORE method), PapaParse (CSV)
+- **Invoice PDF**: jsPDF (dynamic import) with Geist TTFs from `public/fonts/` embedded for Slovak and Czech diacritics
 - **Toasts**: Sonner
 - **Themes**: next-themes
 - **Analytics**: @vercel/analytics
@@ -85,12 +86,22 @@ features/reader/          # Payment QR reader page (/citacka-qr-platby)
   decode-payload.ts       # QR text -> PaymentFormData for bysquare, SPAYD, EPC, with warnings (bun test alongside)
   read-qr-image.ts        # Image file -> QR text via jsQR (dynamic import)
 features/storage/         # IndexedDB persistence (Dexie)
-  db.ts                   # Schema: payments, drafts (the draft), designs, assets (logos by SHA-256), meta
+  db.ts                   # Schema: payments, drafts (the draft), designs, assets (logos by SHA-256), meta; v2 adds profiles (the invoice supplier)
   persistence.ts          # Loads data into the stores and writes changes back; stores import it lazily and pass themselves in
   import-local-storage.ts # One-time import of qrPayments.v1, qrCustomizer.v1 and the older studio/branding keys
-  payment-storage.ts      # History rows, never the QR image
+  payment-storage.ts      # History rows, never the QR image; a save deletes only rows this page has seen, so another tab's new entry survives
   draft-storage.ts        # The draft row; reads rows from before the draft store as unlinked drafts
   design-storage.ts       # Current design and templates, logos moved to assets
+  profile-storage.ts      # The invoice supplier profile (one row) and the last issued invoice number (meta)
+features/invoice/         # "QR kód + faktúra": the generator's invoice mode (non-VAT-payers, SK/CZ)
+  types.ts                # Invoice, Supplier, Customer, InvoiceItem
+  invoice.ts              # Pure rules: numbering, totals in cents, VS, format by payer country, the payment an invoice derives, vatBlock, invoiceProblems (bun test alongside)
+  labels.ts               # Printed labels in sk/cs/en (the invoice's language, not the UI's) and number/date formatting
+  invoice-document.ts     # What the invoice says, laid out once for both the preview and the PDF
+  invoice-pdf.ts          # jsPDF A4 with embedded Geist and the QR at 38 mm
+  download-invoice.ts     # Builds and saves the PDF (generator and history re-download)
+  profile-store.ts        # Zustand store of the supplier profile, persisted in IndexedDB
+  components/             # generator.tsx (mode switch, heading, form/panel switch), invoice-form, invoice-panel, invoice-preview
 features/history/         # Full history page (/historia, cs /historie, en /history), not indexed
   components/history-table.tsx # Search, format filter, selection, CSV export, bulk delete, pin toggle
   history-csv.ts          # Selected entries as CSV for a spreadsheet (formulae escaped)
@@ -172,6 +183,8 @@ Hooks (lefthook, installed by `bun install`):
 - **IndexedDB data arrives after mount**: history, the draft and designs load a few milliseconds after the first render (`hydratePayments`, `hydrateDraft`, `hydrateCustomizer`). Read them through the store hooks, never copy them into component state at mount. Anything that should apply to the restored draft (URL `?format=`, Czech first-visit defaults) waits for `useDraftReady()`.
 - **The QR is derived, never stored**: `useLiveQr` draws it from the draft and the design. There is no generate button and no `current` payment with an image. Don't cache a data URL in a store; actions call `ensure()` so a click right after typing sends the payment as it is now.
 - **History is saved by the draft**: a draft's QR that stays valid for 2 s, or leaves the page (download, export, copy, share, link), goes to history through `saveDraftToHistory`. The draft keeps updating the entry it created (`historyId`); a payment loaded from history starts unlinked, so editing it adds an entry instead of rewriting a pinned one. The 2 s save skips a payment equal to the draft's `savedFingerprint`: one opened from history, already saved, or removed from history by the user (`forgetHistory`), so it neither jumps to the top on reload nor comes back after Clear history.
+- **An invoice lives in the draft**: invoice mode is `draft.mode === "invoice"` with `draft.invoice`. Every invoice change goes through `updateInvoice`, which re-derives `draft.data` (the QR payment) with `invoicePayment`; never set payment fields directly in that mode. The QR format follows the customer's country (`formatForPayer`) until "Zmeniť". An invoice goes to history only with its PDF (`recordDelivery("invoice", qr, invoice)`, the invoice exactly as printed); its QR alone saves a plain payment, and `settleDraft` saves nothing in invoice mode, so a half-typed invoice never takes a number. History keeps one entry per invoice number: a PDF replaces the entry with its number, and the number field warns first when that entry is for another customer. A draft rewrites its own entry only while both are plain payments, so an undo across the mode switch never turns an invoice into a payment. The suggested number follows the invoice issued last (issue date, then number) and skips every number in history (`suggestInvoiceNumber`); the last issued number is also kept in `meta` (`lastIssuedInvoice`, through the profile store), so Clear history does not restart the series. Invoices and pins don't count toward the 50 kept plain payments.
+- **Invoice v1 is for non-VAT-payers only**: `vatBlock` refuses the PDF for a VAT payer (from 1. 1. 2027 an SK payer must send an SK business a Peppol e-invoice) and the panel links to OKfaktura. Don't add VAT calculation here. Printed labels come from `features/invoice/labels.ts` in the supplier's language, not from next-intl, and the PDF file name is ASCII (Chromium saved "download" for a name with "ú").
 - **A pin is `PaymentRecord.name`**: pinned entries sort first and are never trimmed. The pin is one toggle (sheet and history page); it stores the recipient name there, so there is no naming step any more. `historyReady` in the payment store says IndexedDB has answered: wait for it before showing an empty history.
 - **Undo steps**: every draft or design change is a step, merged per field within 1 s. A programmatic change that the user did not make (URL format, standing-order default) goes through `withoutUndo`. Inside text inputs Ctrl+Z is the browser's own.
 - **Legacy localStorage keys**: `qrPayments.v1`, `qrCustomizer.v1`, `qrStudio.v1` and `qrBranding.v1` are imported once (flag `localStorageImport` in the `meta` table). After that `qrPayments.v1` is cut down to format and currency on every start, because "Clear history" must leave no copy of IBANs behind; the design keys stay for a rollback. Don't write to any of them.

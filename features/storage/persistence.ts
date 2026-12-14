@@ -7,6 +7,8 @@ import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import type { PaymentData } from "./payment-storage";
 import { loadPayments, savePayments } from "./payment-storage";
+import type { ProfileData } from "./profile-storage";
+import { loadProfile, saveProfile } from "./profile-storage";
 
 /**
  * How a store hands itself to this module. The stores import this file
@@ -116,4 +118,10 @@ export function persistDraft(
   binding: StoreBinding<Draft, Draft>
 ): Promise<void> {
   return connect("draft", binding, loadDraft, saveDraft);
+}
+
+export function persistProfile(
+  binding: StoreBinding<ProfileData, ProfileData>
+): Promise<void> {
+  return connect("profile", binding, loadProfile, saveProfile);
 }

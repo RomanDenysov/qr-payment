@@ -8,8 +8,10 @@ const CURRENCY_RE = /^[\d]*[,.]?[\d]{0,2}$/u;
 const WHITESPACE_RE = /\s/gu;
 
 interface CurrencyInputProps {
+  "aria-label"?: string;
   className?: string;
-  currency?: string;
+  /** Shown inside the field; null where a column heading already names it. */
+  currency?: string | null;
   id?: string;
   onChange: (value: number) => void;
   placeholder?: string;
@@ -18,6 +20,7 @@ interface CurrencyInputProps {
 }
 
 export function CurrencyInput({
+  "aria-label": ariaLabel,
   value,
   onChange,
   currency = "EUR",
@@ -64,7 +67,8 @@ export function CurrencyInput({
   return (
     <div className="relative">
       <Input
-        className={cn("pr-12", className)}
+        aria-label={ariaLabel}
+        className={cn(currency === null ? null : "pr-12", className)}
         id={id}
         inputMode="decimal"
         onBlur={handleBlur}
@@ -75,9 +79,11 @@ export function CurrencyInput({
         type="text"
         value={isFocused ? inputValue : formatDisplay(value)}
       />
-      <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">
-        {currency}
-      </span>
+      {currency === null ? null : (
+        <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">
+          {currency}
+        </span>
+      )}
     </div>
   );
 }

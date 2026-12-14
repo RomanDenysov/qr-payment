@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { IDBKeyRange, indexedDB } from "fake-indexeddb";
 import { DEFAULT_CUSTOMIZER_CONFIG } from "@/features/customizer/types";
+import { emptySupplier, newInvoice } from "@/features/invoice/invoice";
 import { toPaymentData } from "@/features/payment/draft";
 import type { PaymentRecord } from "@/features/payment/schema";
 import { hydratePayments, paymentStore } from "@/features/payment/store";
@@ -10,6 +11,7 @@ import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import { loadPayments, savePayments } from "./payment-storage";
 import { createWriter } from "./persistence";
+import { loadProfile, saveProfile } from "./profile-storage";
 
 const LOGO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -297,5 +299,64 @@ describe("draft storage", () => {
     expect(draft?.data).not.toHaveProperty("id");
     expect(draft?.historyId).toBeUndefined();
     expect(draft?.id).toBeString();
+  });
+});
+
+describe("supplier profile", () => {
+  test("round-trips the supplier and forgets it when cleared", async () => {
+    const db = freshDb();
+    const supplier = {
+      ...emptySupplier("CZ"),
+      iban: "CZ6508000000192000145399",
+      name: "Jana Nováková",
+      vatPayer: false,
+    };
+    await saveProfile(db, { lastIssued: null, supplier });
+    expect(await loadProfile(db)).toEqual({ lastIssued: null, supplier });
+    await saveProfile(db, { lastIssued: null, supplier: null });
+    expect(await loadProfile(db)).toBeNull();
+  });
+
+  test("keeps the last issued number without a supplier", async () => {
+    const db = freshDb();
+    const lastIssued = { issueDate: "2026-12-14", number: "2026-0013" };
+    await saveProfile(db, { lastIssued, supplier: null });
+    expect(await loadProfile(db)).toEqual({ lastIssued, supplier: null });
+    await db.meta.put({ key: "lastIssuedInvoice", value: "{broken" });
+    expect(await loadProfile(db)).toEqual({ lastIssued: null, supplier: null });
+  });
+
+  test("the draft keeps its invoice and mode", async () => {
+    const db = freshDb();
+    const invoice = newInvoice({
+      lastNumber: "2026-0013",
+      supplier: emptySupplier("SK"),
+      today: "2026-12-14",
+    });
+    const draft = {
+      data: toPaymentData(payment("3")),
+      id: "d1",
+      invoice,
+      mode: "invoice" as const,
+    };
+    await saveDraft(db, draft);
+    const loaded = await loadDraft(db);
+    expect(loaded?.mode).toBe("invoice");
+    expect(loaded?.invoice).toEqual(invoice);
+  });
+});
+
+describe("history rows", () => {
+  test("a save keeps an entry another tab added meanwhile", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    await savePayments(tabA, { history: [payment("1")] });
+    await loadPayments(tabB);
+    await savePayments(tabB, { history: [payment("2"), payment("1")] });
+    // Tab A never saw "2": clearing its own history removes only "1".
+    await savePayments(tabA, { history: [] });
+    const left = await loadPayments(tabB);
+    expect(left?.history.map((entry) => entry.id)).toEqual(["2"]);
   });
 });

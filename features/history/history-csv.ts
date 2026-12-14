@@ -19,6 +19,8 @@ export async function toHistoryCsv(entries: PaymentRecord[]): Promise<string> {
       specificSymbol: entry.specificSymbol ?? "",
       constantSymbol: entry.constantSymbol ?? "",
       paymentNote: entry.paymentNote ?? "",
+      invoiceNumber: entry.invoice?.number ?? "",
+      customer: entry.invoice?.customer.name ?? "",
     })),
     { escapeFormulae: true }
   );

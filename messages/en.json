@@ -273,7 +273,7 @@
     "title": "History",
     "clearHistory": "Clear History",
     "clearHistoryConfirm": "Clear history?",
-    "clearHistoryDescription": "This action cannot be undone. All saved payments will be removed.",
+    "clearHistoryDescription": "This action cannot be undone. All saved payments and invoices will be removed.",
     "cancel": "Cancel",
     "delete": "Delete",
     "empty": "No history",
@@ -292,9 +292,9 @@
     "page": {
       "title": "History",
       "count": "{count, plural, one {# entry} other {# entries}}. Stored only in this browser.",
-      "notice": "History is stored only in this browser. The browser may delete it, Safari for example after 7 days without a visit. Download the QR codes that matter.",
+      "notice": "History is stored only in this browser. The browser may delete it, Safari for example after 7 days without a visit. Download the invoices and QR codes that matter.",
       "noticeClose": "Hide notice",
-      "search": "Recipient, IBAN, VS",
+      "search": "Recipient, IBAN, VS, invoice",
       "formatLabel": "Format",
       "formatAll": "all",
       "selected": "{count} selected",
@@ -325,10 +325,19 @@
       "emptyTitle": "No history yet",
       "emptyText": "A QR code is saved here by itself once it stays valid for 2 seconds or when you download, copy or share it.",
       "emptyCta": "Create a QR code",
-      "note": "History is not bookkeeping: it does not track payment status or invoice numbering.",
+      "note": "History is not bookkeeping: it does not track payment status. Archive issued invoices outside the browser.",
       "clearAll": "Clear all history",
-      "showAll": "Full history"
-    }
+      "showAll": "Full history",
+      "kindLabel": "Entry type",
+      "kindAll": "All",
+      "kindQr": "QR payments",
+      "kindInvoice": "Invoices",
+      "invoiceType": "Invoice {number}",
+      "downloadPdf": "Download PDF",
+      "copyInvoice": "New from this one",
+      "pdfFailed": "Could not create the invoice"
+    },
+    "invoiceLabel": "Invoice {number}"
   },
   "Branding": {
     "edit": "Customize",
@@ -954,6 +963,152 @@
       "cta": "Try 30 days free",
       "note": "then €4.99 a month",
       "dismiss": "Hide offer"
+    }
+  },
+  "Invoice": {
+    "heading": "Invoice with a QR payment",
+    "intro": "An invoice for a supplier who is not a VAT payer, with a QR code to pay it. Your details stay in this browser.",
+    "modes": {
+      "label": "What you make",
+      "qr": "QR code only",
+      "invoice": "QR code + invoice"
+    },
+    "newInvoice": "New invoice",
+    "supplier": {
+      "title": "Supplier",
+      "stored": "Your profile is kept in this browser only",
+      "edit": "Edit",
+      "done": "Done",
+      "country": "Registered in",
+      "countrySK": "Slovakia",
+      "countryCZ": "Czechia",
+      "name": "Business name",
+      "street": "Street and number",
+      "city": "Postcode and town",
+      "ifAny": "if you have one",
+      "optional": "optional",
+      "register": "Register entry",
+      "registerHintSK": "E.g. Živnostenský register OÚ Košice, č. 820-12345, or OR Mestského súdu Košice, odd. Sro, vl. č. 12345/V.",
+      "registerHintCZ": "E.g. Zapsán v živnostenském rejstříku, or C 12345 vedená u Městského soudu v Praze.",
+      "account": "Account",
+      "vatQuestion": "Are you a VAT payer?",
+      "vatNo": "No",
+      "vatYes": "Yes",
+      "vatHint": "The generator issues invoices for suppliers who are not VAT payers. The invoice will say so.",
+      "vatYesHint": "You can't issue an invoice with VAT here yet. You can still download the QR code.",
+      "clear": "Clear supplier details"
+    },
+    "customer": {
+      "title": "Customer",
+      "who": "Who is the customer",
+      "kind": {
+        "SK": "Company in Slovakia",
+        "CZ": "Company in Czechia",
+        "person": "Private person",
+        "EU": "Other EU country"
+      },
+      "country": "Country",
+      "businessName": "Business name",
+      "personName": "Full name",
+      "street": "Street and number",
+      "city": "Postcode and town",
+      "optional": "optional",
+      "ifAny": "if they have one",
+      "vatId": "VAT ID",
+      "abroad": {
+        "title": "A service to a business in another EU country",
+        "textSK": "Before such a service even a supplier who is not a VAT payer registers for VAT under § 7a. The invoice shows both VAT IDs and the line “Prenesenie daňovej povinnosti” (reverse charge), and the service goes into the EC sales list.",
+        "textCZ": "Before such a service a Czech supplier who is not a VAT payer registers as an identified person. The invoice shows both VAT IDs and the line “Daň odvede zákazník” (reverse charge), and the service goes into the EC sales list.",
+        "link": "VAT registration at the Slovak Financial Administration"
+      }
+    },
+    "details": {
+      "title": "Invoice",
+      "number": "Invoice number",
+      "numberHint": "Follows your last invoice in this browser.",
+      "numberTaken": "An invoice for {customer} already has this number. Downloading the PDF replaces it in history.",
+      "issueDate": "Issue date",
+      "deliveryDate": "Delivery date",
+      "optional": "optional",
+      "deliveryHint": "Fill in if it differs from the issue date.",
+      "due": "Due in",
+      "days": "{days} days",
+      "dueOn": "Due {date}",
+      "bilingual": "Add English (Faktúra / Invoice)"
+    },
+    "items": {
+      "title": "Items",
+      "currency": "Currency",
+      "description": "Description",
+      "descriptionOf": "Description of item {index}",
+      "descriptionPlaceholder": "E.g. Website design",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPlaceholder": "pcs",
+      "unitPrice": "Unit price",
+      "total": "Total",
+      "add": "Add item",
+      "remove": "Remove item {index}",
+      "totalDue": "Amount due",
+      "quantityOf": "Quantity, item {index}",
+      "unitOf": "Unit, item {index}",
+      "unitPriceOf": "Unit price in {currency}, item {index}",
+      "epcEuro": "EUR: EPC QR works in euros only"
+    },
+    "payment": {
+      "title": "Payment in the QR code",
+      "hint": "The account comes from the supplier profile, the amount from the items and the variable symbol from the invoice number.",
+      "hintEpc": "The account comes from the supplier profile and the amount from the items. EPC QR has no variable symbol, so the invoice number goes into the remittance text.",
+      "byPayer": "by the customer's country",
+      "vs": "Variable symbol",
+      "changeVs": "Change VS",
+      "vsFromNumber": "VS from the invoice number"
+    },
+    "preview": {
+      "title": "A4 preview",
+      "live": "Updates as you type",
+      "panelLabel": "Invoice preview and download"
+    },
+    "actions": {
+      "downloadPdf": "Download invoice PDF",
+      "qrOnly": "QR only",
+      "downloaded": "Invoice downloaded",
+      "downloadFailed": "Could not create the invoice",
+      "footer": "An invoice for suppliers who are not VAT payers. Number series, records and reminders are in <link>OKfaktura</link>."
+    },
+    "missing": {
+      "title": "Still needed on the invoice",
+      "iban": "supplier IBAN",
+      "supplierName": "supplier business name",
+      "supplierAddress": "supplier address",
+      "supplierIco": "supplier company ID (IČO)",
+      "supplierRegister": "supplier register entry",
+      "vatPayer": "whether you are a VAT payer",
+      "customerName": "customer name",
+      "customerAddress": "customer address",
+      "customerVatId": "customer VAT ID",
+      "supplierVatId": "your VAT ID",
+      "number": "invoice number",
+      "issueDate": "issue date",
+      "items": "a description for each item",
+      "total": "an amount for the items"
+    },
+    "vat": {
+      "einvoiceTitle": "From 1 Jan 2027 you invoice Slovak businesses with e-invoices",
+      "einvoiceText": "A VAT payer sends a Slovak business an invoice only as an e-invoice over Peppol. A PDF from this generator would not be a valid invoice.",
+      "payerTitle": "You can't issue an invoice with VAT here",
+      "payerText": "The generator calculates no VAT; it is for suppliers who are not VAT payers. You can still download the QR code.",
+      "ctaSK": "Try OKfaktura free for 30 days",
+      "noteSK": "then €4.99 a month",
+      "ctaCZ": "Hear when OKfaktura launches in Czechia"
+    },
+    "mobile": {
+      "missing": "{count, plural, one {# detail missing} other {# details missing}}",
+      "fill": "Fill in",
+      "blocked": "No VAT invoices here",
+      "why": "Why",
+      "preview": "Preview",
+      "download": "Download PDF"
     }
   }
 }

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { customizerStore } from "@/features/customizer/store";
 import type { CustomizerConfig } from "@/features/customizer/types";
+import type { Invoice } from "@/features/invoice/types";
 import type { Draft } from "./draft";
 import { changedFields } from "./draft";
 import { draftStore } from "./draft-store";
@@ -58,6 +59,30 @@ function record(next: Snapshot, key: string): void {
   }));
 }
 
+function changedInvoiceKeys(
+  previous: Invoice | undefined,
+  next: Invoice | undefined
+): string[] {
+  if (previous === next) {
+    return [];
+  }
+  if (!(previous && next)) {
+    return ["invoice"];
+  }
+  return (Object.keys(next) as (keyof Invoice)[])
+    .filter((key) => previous[key] !== next[key])
+    .map((key) => `invoice.${key}`);
+}
+
+/** What the user changed: payment fields, the mode, parts of the invoice. Empty when only the history link moved. */
+function changedDraftKeys(previous: Draft, next: Draft): string[] {
+  const keys: string[] = changedFields(previous.data, next.data);
+  if ((previous.mode ?? "qr") !== (next.mode ?? "qr")) {
+    keys.push("mode");
+  }
+  return [...keys, ...changedInvoiceKeys(previous.invoice, next.invoice)];
+}
+
 function changedDesignKeys(
   previous: CustomizerConfig,
   next: CustomizerConfig
@@ -81,7 +106,7 @@ function start(): void {
       return;
     }
     const sameDraft = state.draft.id === prev.draft.id;
-    const fields = changedFields(prev.draft.data, state.draft.data);
+    const fields = changedDraftKeys(prev.draft, state.draft);
     if (sameDraft && fields.length === 0) {
       // Only the history link changed: not a step of its own.
       current = {
@@ -114,10 +139,7 @@ function apply(target: Snapshot): void {
   silent = true;
   try {
     const sameDraft = target.draft.id === live.draft.id;
-    if (
-      !sameDraft ||
-      changedFields(live.draft.data, target.draft.data).length > 0
-    ) {
+    if (!sameDraft || changedDraftKeys(live.draft, target.draft).length > 0) {
       // What was saved to history since stays as it is now, so the next save
       // updates the same entry instead of leaving a stray copy.
       const saved = sameDraft ? live.draft : target.draft;
