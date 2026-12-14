@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { type Locale, routing } from "./i18n/routing";
+import type { Locale } from "./i18n/routing";
+import { routing } from "./i18n/routing";
 
 const handleI18n = createMiddleware(routing);
 

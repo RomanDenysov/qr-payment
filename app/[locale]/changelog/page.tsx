@@ -3,11 +3,11 @@ import { JsonLdScript } from "@/components/json-ld";
 import { Badge } from "@/components/ui/badge";
 import { linkVariants } from "@/components/ui/link";
 import { Separator } from "@/components/ui/separator";
-import {
-  type ChangelogCategory,
-  type ChangelogEntry,
-  getChangelogData,
+import type {
+  ChangelogCategory,
+  ChangelogEntry,
 } from "@/features/changelog/data";
+import { getChangelogData } from "@/features/changelog/data";
 import { Link } from "@/i18n/navigation";
 import {
   breadcrumbJsonLd,
@@ -99,7 +99,7 @@ export default async function ChangelogPage({ params }: Props) {
     <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
       <div className="mx-auto max-w-2xl space-y-6 px-4 pb-12 sm:px-0">
         <header className="space-y-2">
-          <h1 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
+          <h1 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl">
             {tMeta("changelogTitle")}
           </h1>
           <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
@@ -152,29 +152,29 @@ function ChangelogItem({
         className="space-y-2"
         id={`${entry.date}-${slugify(entry.title)}`}
       >
-        <div className="flex items-center gap-2 text-muted-foreground text-xs">
+        <div className="text-muted-foreground flex items-center gap-2 text-xs">
           <time dateTime={entry.date}>{dateLabel}</time>
           <span aria-hidden="true">·</span>
           <Badge variant={BADGE_VARIANT[entry.category]}>{categoryLabel}</Badge>
         </div>
-        <h2 className="font-medium text-base text-foreground">{entry.title}</h2>
+        <h2 className="text-foreground text-base font-medium">{entry.title}</h2>
         <p className="text-muted-foreground text-sm">{entry.summary}</p>
         {entry.highlights && entry.highlights.length > 0 && (
-          <ul className="ml-5 list-disc space-y-1 text-muted-foreground text-sm">
+          <ul className="text-muted-foreground ml-5 list-disc space-y-1 text-sm">
             {entry.highlights.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
         )}
       </article>
-      {showSeparator && <Separator className="mt-8" />}
+      {showSeparator ? <Separator className="mt-8" /> : null}
     </li>
   );
 }
 
-const DIACRITICS_RE = /[̀-ͯ]/g;
-const NON_ALNUM_RE = /[^a-z0-9]+/g;
-const TRIM_DASH_RE = /^-+|-+$/g;
+const DIACRITICS_RE = /[̀-ͯ]/gu;
+const NON_ALNUM_RE = /[^a-z0-9]+/gu;
+const TRIM_DASH_RE = /^-+|-+$/gu;
 
 function slugify(value: string) {
   return value

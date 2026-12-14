@@ -1,9 +1,9 @@
 import { composeIBAN, electronicFormatIBAN, isValidIBAN } from "ibantools";
 
 export interface DetectedBank {
-  name: string;
   code: string;
   country: "SK" | "CZ";
+  name: string;
 }
 
 // Domestic bank codes, checked 2026-10-07 against the NBS directory
@@ -118,8 +118,9 @@ export function detectBank(iban: string): DetectedBank | null {
   return null;
 }
 
-const DOMESTIC_ACCOUNT_RE = /^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/;
-const WHITESPACE_RE = /\s/g;
+const DOMESTIC_ACCOUNT_RE =
+  /^(?:(?<prefix>\d{1,6})-)?(?<number>\d{2,10})\/(?<bankCode>\d{4})$/u;
+const WHITESPACE_RE = /\s/gu;
 const PREFIX_WEIGHTS = [10, 5, 8, 4, 2, 1];
 const NUMBER_WEIGHTS = [6, 3, 7, 9, 10, 5, 8, 4, 2, 1];
 

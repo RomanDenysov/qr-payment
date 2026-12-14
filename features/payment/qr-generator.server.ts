@@ -6,30 +6,30 @@ import { InvalidIBANError } from "./qr-generator";
 import { buildQrPayload } from "./qr-payload";
 
 interface ServerQrInput {
+  amount?: number;
+  bic?: string;
+  constantSymbol?: string;
+  currency?: CurrencyCode;
   format?: "bysquare" | "epc" | "spayd";
   iban: string;
-  amount?: number;
-  currency?: CurrencyCode;
-  variableSymbol?: string;
-  specificSymbol?: string;
-  constantSymbol?: string;
-  recipientName?: string;
-  paymentNote?: string;
-  bic?: string;
-  paymentDueDate?: string;
-  invoiceId?: string;
-  spaydReference?: string;
-  purposeCode?: string;
   instantPayment?: boolean;
+  invoiceId?: string;
+  paymentDueDate?: string;
+  paymentNote?: string;
+  purposeCode?: string;
+  recipientName?: string;
+  spaydReference?: string;
+  specificSymbol?: string;
+  variableSymbol?: string;
 }
 
 interface ServerQrOptions {
-  format?: "png" | "svg";
-  size?: number;
   darkColor?: string;
+  errorCorrectionLevel?: "L" | "M" | "Q" | "H";
+  format?: "png" | "svg";
   lightColor?: string;
   margin?: number;
-  errorCorrectionLevel?: "L" | "M" | "Q" | "H";
+  size?: number;
 }
 
 export async function generatePaymentQRServer(

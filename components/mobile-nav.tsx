@@ -48,7 +48,7 @@ export function MobileNav() {
         style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       >
         <div className="overflow-hidden">
-          <nav className="flex flex-col gap-2 border-b bg-card p-4 shadow-md ring-1 ring-foreground/10">
+          <nav className="bg-card ring-foreground/10 flex flex-col gap-2 border-b p-4 shadow-md ring-1">
             <Link
               className={cn(
                 buttonVariants({ variant: "ghost", size: "default" }),

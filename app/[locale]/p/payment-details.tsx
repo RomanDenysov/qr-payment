@@ -8,14 +8,14 @@ function PaymentField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-muted-foreground text-xs">{label}</span>
-      <span className="font-medium text-sm">{value}</span>
+      <span className="text-sm font-medium">{value}</span>
     </div>
   );
 }
 
 interface Props {
-  payment: PaymentFormData;
   format: string;
+  payment: PaymentFormData;
 }
 
 export function PaymentDetails({ payment, format }: Props) {
@@ -26,7 +26,7 @@ export function PaymentDetails({ payment, format }: Props) {
       {format === "epc" ? <Badge variant="outline">EPC / SEPA</Badge> : null}
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground text-xs">IBAN</span>
-        <span className="flex items-center gap-1 font-medium text-sm">
+        <span className="flex items-center gap-1 text-sm font-medium">
           {maskIban(payment.iban)}
           <CopyIbanButton iban={payment.iban} />
         </span>

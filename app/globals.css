@@ -105,6 +105,7 @@
   --chart-5: oklch(0.424 0.199 265.638);
 }
 
+/* biome-ignore lint/suspicious/useBaseline: print stylesheet, browsers without @page ignore it */
 @page {
   margin: 10mm 15mm;
 }
@@ -122,12 +123,12 @@
   }
 
   body {
-    background: white !important;
-    color: black !important;
-    font-size: 10pt;
     max-width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
+    font-size: 10pt;
+    color: black !important;
+    background: white !important;
   }
 
   .print-qr-grid {
@@ -142,6 +143,7 @@
     flex-direction: column;
     align-items: center;
     gap: 4pt;
+    /* biome-ignore lint/suspicious/useBaseline: legacy fallback next to break-inside */
     page-break-inside: avoid;
     break-inside: avoid;
   }
@@ -217,10 +219,10 @@
   *,
   *::before,
   *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
 

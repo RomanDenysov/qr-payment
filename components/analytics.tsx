@@ -2,7 +2,7 @@
 
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
-const SHARE_PATH_RE = /\/p$/;
+const SHARE_PATH_RE = /\/p$/u;
 
 /**
  * Vercel Analytics with the query and fragment stripped from share-page URLs.

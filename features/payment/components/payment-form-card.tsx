@@ -14,12 +14,8 @@ import {
 import { track } from "@vercel/analytics";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import {
-  Controller,
-  type FieldErrors,
-  useForm,
-  useWatch,
-} from "react-hook-form";
+import type { FieldErrors } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { CurrencyInput } from "@/components/currency-input";
 import { IBANAutocomplete } from "@/components/iban-autocomplete";
 import { Button } from "@/components/ui/button";
@@ -44,20 +40,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { detectBank } from "@/lib/iban-bank";
 import type { PaymentFormat } from "../format";
 import { FORMAT_LABELS, SELECT_FORMAT_EVENT } from "../format";
-import {
-  OPTIONAL_FIELDS,
-  OPTIONAL_FIELDS_BY_FORMAT,
-  type OptionalFieldKey,
-} from "../optional-fields";
+import type { OptionalFieldKey } from "../optional-fields";
+import { OPTIONAL_FIELDS, OPTIONAL_FIELDS_BY_FORMAT } from "../optional-fields";
 import {
   useEnabledOptionalFields,
   useOptionalFieldsActions,
 } from "../optional-fields-store";
-import {
-  createPaymentFormSchema,
-  type PaymentFormData,
-  type PaymentRecord,
-} from "../schema";
+import type { PaymentFormData, PaymentRecord } from "../schema";
+import { createPaymentFormSchema } from "../schema";
 import {
   useCurrentPayment,
   usePaymentActions,
@@ -470,7 +460,7 @@ export function PaymentFormCard() {
                       aria-label={t("bankDetected", {
                         name: detectedBank.name,
                       })}
-                      className="fade-in-0 slide-in-from-left-1 ml-auto inline-flex animate-in items-center gap-1 text-success text-xs duration-200 ease-out-quad"
+                      className="fade-in-0 slide-in-from-left-1 animate-in text-success ease-out-quad ml-auto inline-flex items-center gap-1 text-xs duration-200"
                     >
                       <IconCheck aria-hidden className="size-3.5 shrink-0" />
                       <span aria-hidden className="font-medium">
@@ -516,7 +506,7 @@ export function PaymentFormCard() {
                         )}
                       />
                     </div>
-                    {format !== "epc" ? (
+                    {format === "epc" ? null : (
                       <SegmentedControl
                         className="h-auto border-y border-r"
                         onChange={(val) => {
@@ -526,7 +516,7 @@ export function PaymentFormCard() {
                         options={CURRENCY_OPTIONS}
                         value={currency ?? "EUR"}
                       />
-                    ) : null}
+                    )}
                   </div>
                   <FieldError
                     errors={errors.amount ? [errors.amount] : undefined}

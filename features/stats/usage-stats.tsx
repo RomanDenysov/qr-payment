@@ -13,11 +13,11 @@ const MIN_TOTAL_TO_SHOW = 100;
 
 function StatCard({ value, label }: { value: string; label: string }) {
   return (
-    <div className="bg-card p-5 ring-1 ring-foreground/10">
-      <p className="font-bold font-pixel text-3xl text-foreground tabular-nums sm:text-4xl">
+    <div className="bg-card ring-foreground/10 p-5 ring-1">
+      <p className="font-pixel text-foreground text-3xl font-bold tabular-nums sm:text-4xl">
         <SpinningNumber value={value} />
       </p>
-      <p className="mt-2 text-muted-foreground text-sm">{label}</p>
+      <p className="text-muted-foreground mt-2 text-sm">{label}</p>
     </div>
   );
 }
@@ -77,7 +77,7 @@ export function UsageStats() {
   const format = new Intl.NumberFormat(locale);
 
   return (
-    <section className="fade-in-0 mt-16 animate-in duration-200 ease-out-quad sm:mt-20">
+    <section className="fade-in-0 animate-in ease-out-quad mt-16 duration-200 sm:mt-20">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label={t("totalLabel")} value={format.format(stats.total)} />
         <StatCard
@@ -86,7 +86,7 @@ export function UsageStats() {
         />
         <StatCard label={t("apiLabel")} value={format.format(stats.api)} />
       </div>
-      <p className="mt-3 text-muted-foreground text-xs">{t("caption")}</p>
+      <p className="text-muted-foreground mt-3 text-xs">{t("caption")}</p>
     </section>
   );
 }

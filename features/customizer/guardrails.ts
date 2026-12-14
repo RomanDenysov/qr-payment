@@ -6,7 +6,8 @@ import {
   resolveErrorCorrectionLevel,
 } from "./ecc";
 import { QR_SIZE } from "./renderer";
-import { type CustomizerConfig, type Fill, fillPrimaryColor } from "./types";
+import type { CustomizerConfig, Fill } from "./types";
+import { fillPrimaryColor } from "./types";
 
 export type GuardrailKey =
   | "logo_oversized"
@@ -19,9 +20,9 @@ export type GuardrailKey =
 export type GuardrailSeverity = "info" | "warning";
 
 export interface Guardrail {
+  i18nKey: string;
   key: GuardrailKey;
   severity: GuardrailSeverity;
-  i18nKey: string;
   values?: Record<string, string | number>;
 }
 

@@ -45,7 +45,7 @@ export function AnnouncementBanner() {
   };
 
   return (
-    <div className="fade-in-0 slide-in-from-top-2 sticky top-16 z-30 animate-in bg-card px-4 py-2 ring-1 ring-foreground/10 duration-200 ease-out">
+    <div className="fade-in-0 slide-in-from-top-2 animate-in bg-card ring-foreground/10 sticky top-16 z-30 px-4 py-2 ring-1 duration-200 ease-out">
       <div className="container mx-auto flex max-w-5xl items-center justify-between gap-3">
         <p className="text-foreground/80 text-xs">
           {t("message")}{" "}
@@ -62,7 +62,7 @@ export function AnnouncementBanner() {
         </p>
         <button
           aria-label={t("close")}
-          className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground shrink-0 transition-colors"
           onClick={handleDismiss}
           type="button"
         >

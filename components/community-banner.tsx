@@ -16,18 +16,18 @@ export function CommunityBanner({ className }: { className?: string }) {
   const examples = t.raw("examples") as string[];
 
   return (
-    <section className={cn("bg-card ring-1 ring-foreground/10", className)}>
+    <section className={cn("bg-card ring-foreground/10 ring-1", className)}>
       <div className="grid gap-8 px-5 py-6 sm:px-8 sm:py-8 md:grid-cols-2 md:gap-10">
         <div>
-          <h2 className="text-balance font-bold font-pixel text-foreground text-xl tracking-wide sm:text-2xl">
+          <h2 className="font-pixel text-foreground text-xl font-bold tracking-wide text-balance sm:text-2xl">
             {t("title")}
           </h2>
-          <p className="mt-3 text-muted-foreground text-sm/relaxed">
+          <p className="text-muted-foreground mt-3 text-sm/relaxed">
             {t("description")}
           </p>
         </div>
         <div>
-          <p className="text-muted-foreground text-xs uppercase tracking-wide">
+          <p className="text-muted-foreground text-xs tracking-wide uppercase">
             {t("examplesTitle")}
           </p>
           <ul className="mt-3 space-y-2">
@@ -37,13 +37,13 @@ export function CommunityBanner({ className }: { className?: string }) {
                   defaultMessage={example}
                   trigger={
                     <button
-                      className="group/example flex w-full items-center justify-between gap-3 border border-foreground/10 px-3 py-2.5 text-left text-foreground text-sm outline-none transition-colors duration-150 ease-out hover:border-foreground/30 hover:bg-muted focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
+                      className="group/example border-foreground/10 text-foreground hover:border-foreground/30 hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 flex w-full items-center justify-between gap-3 border px-3 py-2.5 text-left text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-1"
                       type="button"
                     >
                       {example}
                       <IconArrowUpRight
                         aria-hidden
-                        className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-hover/example:translate-x-0.5 group-hover/example:-translate-y-0.5"
+                        className="text-muted-foreground size-4 shrink-0 transition-transform duration-150 ease-out group-hover/example:translate-x-0.5 group-hover/example:-translate-y-0.5"
                       />
                     </button>
                   }
@@ -53,7 +53,7 @@ export function CommunityBanner({ className }: { className?: string }) {
           </ul>
         </div>
       </div>
-      <div className="grid border-foreground/10 border-t sm:grid-cols-2">
+      <div className="border-foreground/10 grid border-t sm:grid-cols-2">
         <SupportLink
           className={cn(buttonVariants({ variant: "ghost" }), "h-12 w-full")}
           placement="home"

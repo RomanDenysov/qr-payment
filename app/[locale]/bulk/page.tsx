@@ -50,7 +50,7 @@ export default async function Page({
   return (
     <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl print:hidden">
+        <h1 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl print:hidden">
           {t("title")}
         </h1>
         <Card>

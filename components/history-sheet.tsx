@@ -78,7 +78,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
       timeStyle: "short",
     })
       .format(date)
-      .replace(/\.\s+/g, ".");
+      .replace(/\.\s+/gu, ".");
   };
 
   const startNaming = (id: string, currentName?: string) => {
@@ -159,7 +159,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
           )}
 
           {history.length === 0 ? (
-            <p className="text-center text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-center text-xs">
               {t("empty")}
             </p>
           ) : (

@@ -26,7 +26,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request).catch(() => {
         const url = new URL(event.request.url);
-        const locale = url.pathname.split("/")[1];
+        const [, locale] = url.pathname.split("/");
         const page = LOCALES.includes(locale)
           ? `/${locale}/~offline`
           : "/sk/~offline";

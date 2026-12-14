@@ -1,7 +1,7 @@
 export interface CodeExample {
-  language: string;
-  label: string;
   code: string;
+  label: string;
+  language: string;
 }
 
 const BASE_URL = "https://qr-platby.com/api/v1/qr";

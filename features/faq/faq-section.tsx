@@ -27,7 +27,7 @@ export async function FaqSection({ className, locale }: FaqSectionProps) {
 
   return (
     <section className={cn("scroll-mt-20 space-y-6", className)} id="faq">
-      <h2 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
+      <h2 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl">
         {t("faqTitle")}
       </h2>
       <Accordion>

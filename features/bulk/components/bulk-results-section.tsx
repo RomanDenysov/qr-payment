@@ -61,7 +61,7 @@ export function BulkResultsSection() {
 
   return (
     <div className="space-y-3">
-      <p className="text-green-600 text-sm dark:text-green-400">
+      <p className="text-sm text-green-600 dark:text-green-400">
         {t("generated", { count: results.length })}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row print:hidden">

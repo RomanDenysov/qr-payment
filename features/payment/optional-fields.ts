@@ -15,16 +15,16 @@ export type OptionalFieldKey =
   | "periodicity";
 
 export interface OptionalFieldConfig {
-  key: OptionalFieldKey;
-  /** Translation key under the PaymentForm namespace. */
-  labelKey: string;
-  /** Translation key for the input placeholder (text inputs only). */
-  placeholderKey?: string;
+  inputMode?: "numeric" | "text";
   /** "standingOrder" renders the whole standing order group (periodicity,
    * payment day, end date), keyed by its periodicity. */
   inputType: "text" | "date" | "checkbox" | "standingOrder";
+  key: OptionalFieldKey;
+  /** Translation key under the PaymentForm namespace. */
+  labelKey: string;
   maxLength?: number;
-  inputMode?: "numeric" | "text";
+  /** Translation key for the input placeholder (text inputs only). */
+  placeholderKey?: string;
 }
 
 export const OPTIONAL_FIELDS: Record<OptionalFieldKey, OptionalFieldConfig> = {

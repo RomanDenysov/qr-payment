@@ -10,10 +10,10 @@ import type { PaymentFormat } from "@/features/payment/format";
 import { domesticAccountToIban } from "@/lib/iban-bank";
 
 export interface StudioPaymentState {
-  iban: string;
   amount: number;
   currency: "EUR" | "CZK";
   format: PaymentFormat;
+  iban: string;
   recipientName: string;
 }
 
@@ -23,8 +23,8 @@ const CURRENCY_OPTIONS: { value: "EUR" | "CZK"; label: string }[] = [
 ];
 
 interface Props {
-  value: StudioPaymentState;
   onChange: (next: StudioPaymentState) => void;
+  value: StudioPaymentState;
 }
 
 export function StudioPaymentInput({ value, onChange }: Props) {

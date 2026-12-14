@@ -1,11 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  type CustomizerConfig,
-  type CustomizerTemplate,
-  DEFAULT_CUSTOMIZER_CONFIG,
-  DOWNLOAD_SIZES,
-} from "./types";
+import type { CustomizerConfig, CustomizerTemplate } from "./types";
+import { DEFAULT_CUSTOMIZER_CONFIG, DOWNLOAD_SIZES } from "./types";
 
 const STORAGE_KEY = "qrCustomizer.v1";
 const LEGACY_STUDIO_KEY = "qrStudio.v1";
@@ -13,8 +9,6 @@ const LEGACY_BRANDING_KEY = "qrBranding.v1";
 const MAX_TEMPLATES = 30;
 
 interface LegacyBrandingTemplate {
-  id: string;
-  name: string;
   config: {
     fgColor?: string;
     bgColor?: string;
@@ -25,6 +19,8 @@ interface LegacyBrandingTemplate {
     centerTextBold?: boolean;
     centerTextFont?: CustomizerConfig["centerTextFont"];
   };
+  id: string;
+  name: string;
 }
 
 function migrateConfig(config: CustomizerConfig): void {
@@ -115,8 +111,6 @@ function readLegacyStudio(): {
 }
 
 interface CustomizerState {
-  config: CustomizerConfig;
-  templates: CustomizerTemplate[];
   actions: {
     update: (partial: Partial<CustomizerConfig>) => void;
     replace: (config: CustomizerConfig) => void;
@@ -126,6 +120,8 @@ interface CustomizerState {
     deleteTemplate: (id: string) => void;
     renameTemplate: (id: string, name: string) => void;
   };
+  config: CustomizerConfig;
+  templates: CustomizerTemplate[];
 }
 
 function mergeTemplates(

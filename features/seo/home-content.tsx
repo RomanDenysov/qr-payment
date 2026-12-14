@@ -6,24 +6,24 @@ import type { PaymentFormat } from "@/features/payment/format";
 import { FormatTileAction } from "./format-tile-action";
 
 interface FormatTile {
+  description: string;
   format: PaymentFormat;
   name: string;
   region: string;
-  description: string;
 }
 
 const SECTION_HEADING_CLASS =
   "font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl";
 
 interface BankColumnProps {
-  title: string;
   banks: string[];
+  title: string;
 }
 
 function BankColumn({ title, banks }: BankColumnProps) {
   return (
     <div className="space-y-3">
-      <h3 className="font-semibold text-foreground text-sm">{title}</h3>
+      <h3 className="text-foreground text-sm font-semibold">{title}</h3>
       <ul className="flex flex-wrap gap-2">
         {banks.map((bank) => (
           <li key={bank}>
@@ -59,7 +59,7 @@ export async function HomeContentSections() {
         <div className="grid gap-4 sm:grid-cols-3">
           {formats.map((format) => (
             <Card
-              className="relative focus-within:ring-foreground/40"
+              className="focus-within:ring-foreground/40 relative"
               interactive
               key={format.name}
               size="sm"
@@ -67,15 +67,15 @@ export async function HomeContentSections() {
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="secondary">{format.name}</Badge>
-                  <span className="font-mono text-[0.7rem] text-muted-foreground uppercase tracking-wide">
+                  <span className="text-muted-foreground font-mono text-[0.7rem] tracking-wide uppercase">
                     {format.region}
                   </span>
                 </div>
               </CardHeader>
-              <CardContent className="flex-1 text-muted-foreground text-sm/relaxed">
+              <CardContent className="text-muted-foreground flex-1 text-sm/relaxed">
                 {format.description}
               </CardContent>
-              <div className="flex justify-center border-foreground/10 border-t px-3 pt-3">
+              <div className="border-foreground/10 flex justify-center border-t px-3 pt-3">
                 <FormatTileAction
                   format={format.format}
                   label={t("formatUse")}
@@ -91,11 +91,11 @@ export async function HomeContentSections() {
         <RevealList className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (
             <li
-              className="flex gap-3 bg-card p-4 ring-1 ring-foreground/10"
+              className="bg-card ring-foreground/10 flex gap-3 p-4 ring-1"
               key={step}
               style={{ transitionDelay: `${index * 60}ms` }}
             >
-              <span className="font-bold font-pixel text-base text-muted-foreground/50 tabular-nums">
+              <span className="font-pixel text-muted-foreground/50 text-base font-bold tabular-nums">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <span className="text-muted-foreground text-sm/relaxed">

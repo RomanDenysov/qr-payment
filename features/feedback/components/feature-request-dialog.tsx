@@ -24,7 +24,7 @@ import { PreviousRequests } from "./previous-requests";
 
 type DialogState = "idle" | "submitting" | "success";
 
-const MOBILE_RE = /Mobi|Android/i;
+const MOBILE_RE = /Mobi|Android/iu;
 
 export function FeatureRequestDialog({
   defaultMessage = "",
@@ -73,7 +73,7 @@ export function FeatureRequestDialog({
   const handleSubmit = useCallback(async () => {
     const result = schema.safeParse({ message, email: email.trim() });
     if (!result.success) {
-      const issue = result.error.issues[0];
+      const [issue] = result.error.issues;
       const text = issue?.message ?? "Validation error";
       if (issue?.path[0] === "email") {
         setEmailError(text);
@@ -139,8 +139,8 @@ export function FeatureRequestDialog({
 
         {state === "success" ? (
           <div className="py-6 text-center">
-            <p className="font-medium text-sm">{t("successTitle")}</p>
-            <p className="mt-1 text-muted-foreground text-xs">
+            <p className="text-sm font-medium">{t("successTitle")}</p>
+            <p className="text-muted-foreground mt-1 text-xs">
               {t("successClose")}
             </p>
           </div>
@@ -149,7 +149,7 @@ export function FeatureRequestDialog({
             <div className="flex flex-col gap-1.5">
               <textarea
                 className={cn(
-                  "min-h-28 w-full resize-none rounded-none border bg-transparent px-3 py-2 font-mono text-sm outline-none ring-1 ring-foreground/10 placeholder:text-muted-foreground focus:ring-foreground/30",
+                  "ring-foreground/10 placeholder:text-muted-foreground focus:ring-foreground/30 min-h-28 w-full resize-none rounded-none border bg-transparent px-3 py-2 font-mono text-sm ring-1 outline-none",
                   error && "ring-destructive"
                 )}
                 disabled={state === "submitting"}

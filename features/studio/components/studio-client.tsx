@@ -21,10 +21,8 @@ import {
 } from "@/features/customizer/store";
 import type { PaymentFormData } from "@/features/payment/schema";
 import { cn } from "@/lib/utils";
-import {
-  StudioPaymentInput,
-  type StudioPaymentState,
-} from "./studio-payment-input";
+import type { StudioPaymentState } from "./studio-payment-input";
+import { StudioPaymentInput } from "./studio-payment-input";
 import { StudioPreview } from "./studio-preview";
 
 const DEFAULT_PAYMENT: StudioPaymentState = {
@@ -75,7 +73,7 @@ export function StudioClient() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_360px]">
       <div className="flex flex-col gap-3">
-        <div className="border border-border bg-card p-4">
+        <div className="border-border bg-card border p-4">
           <PresetButtons source="studio" />
         </div>
         <Accordion
@@ -84,27 +82,27 @@ export function StudioClient() {
           multiple
         >
           <AccordionItem
-            className="border border-border not-last:border-b bg-card"
+            className="border-border bg-card border not-last:border-b"
             value="payment"
           >
             <AccordionTrigger className="px-4">
               <span className="flex flex-1 items-center justify-between gap-3">
-                <span className="font-medium text-sm">
+                <span className="text-sm font-medium">
                   {t("section.payment")}
                 </span>
                 <span
                   className={cn(
-                    "font-mono text-muted-foreground text-xs",
+                    "text-muted-foreground font-mono text-xs",
                     !paymentData && "text-destructive"
                   )}
                 >
                   {payment.format.toUpperCase()} · ...
-                  {payment.iban.replace(/\s/g, "").slice(-4)} ·{" "}
+                  {payment.iban.replace(/\s/gu, "").slice(-4)} ·{" "}
                   {AMOUNT_FMT.format(payment.amount)} {payment.currency}
                 </span>
               </span>
             </AccordionTrigger>
-            <AccordionContent className="flex flex-col gap-3 px-4 text-foreground">
+            <AccordionContent className="text-foreground flex flex-col gap-3 px-4">
               <StudioPaymentInput onChange={setPayment} value={payment} />
             </AccordionContent>
           </AccordionItem>
@@ -121,14 +119,14 @@ export function StudioClient() {
       </div>
 
       <div className="sticky top-20 flex flex-col gap-3">
-        {offCenter && (
+        {offCenter ? (
           <Alert>
             <IconAlertTriangle className="size-5" />
             <AlertDescription>{t("offCenterWarning")}</AlertDescription>
           </Alert>
-        )}
+        ) : null}
         <StudioPreview config={config} payment={paymentData} />
-        <div className="border border-border bg-card p-4">
+        <div className="border-border bg-card border p-4">
           <TemplateSelector />
         </div>
       </div>

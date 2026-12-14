@@ -4,17 +4,17 @@ import type { PaymentFormData } from "@/features/payment/schema";
 import type { CsvRow } from "./csv-parser";
 
 export interface GeneratedQR {
-  rowNumber: number;
-  iban: string;
   amount: number;
   dataUrl: string;
   filename: string;
+  iban: string;
+  rowNumber: number;
 }
 
 export interface RowError {
-  rowNumber: number;
-  iban: string;
   error: string;
+  iban: string;
+  rowNumber: number;
 }
 
 export interface GenerationProgress {
@@ -23,8 +23,8 @@ export interface GenerationProgress {
 }
 
 export interface BulkGenerationResult {
-  results: GeneratedQR[];
   errors: RowError[];
+  results: GeneratedQR[];
 }
 
 const CHUNK_SIZE = 2;
@@ -45,7 +45,7 @@ function toPaymentData(row: CsvRow): PaymentFormData {
 }
 
 function buildFilename(row: CsvRow): string {
-  const ibanLast4 = row.iban.replace(/\s/g, "").slice(-4);
+  const ibanLast4 = row.iban.replace(/\s/gu, "").slice(-4);
   const amount = row.amount.toFixed(2).replace(".", "_");
   return `qr_${row.rowNumber}_${ibanLast4}_${amount}.png`;
 }
@@ -68,6 +68,7 @@ export async function generateBulkQR(
     for (const row of chunk) {
       try {
         const data = toPaymentData(row);
+        // biome-ignore lint/performance/noAwaitInLoops: one canvas render at a time keeps the tab responsive and the progress accurate
         const dataUrl = await generatePaymentQR(data, branding);
 
         results.push({

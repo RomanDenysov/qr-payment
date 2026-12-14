@@ -38,14 +38,14 @@ export default async function PrivacyPolicyPage({ params }: Props) {
 
   return (
     <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
-      <article className="prose-sm mx-auto max-w-2xl space-y-6 text-muted-foreground text-sm leading-relaxed">
-        <h1 className="font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl">
+      <article className="prose-sm text-muted-foreground mx-auto max-w-2xl space-y-6 text-sm leading-relaxed">
+        <h1 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl">
           {t("title")}
         </h1>
         <p className="text-muted-foreground text-xs">{t("lastUpdated")}</p>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("operator.heading")}
           </h2>
           <p>
@@ -67,7 +67,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("dataCollection.heading")}
           </h2>
           <p>
@@ -80,14 +80,14 @@ export default async function PrivacyPolicyPage({ params }: Props) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("feedback.heading")}
           </h2>
           <p>{t("feedback.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("localStorage.heading")}
           </h2>
           <p>{t("localStorage.body1")}</p>
@@ -95,7 +95,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("analytics.heading")}
           </h2>
           <p>
@@ -115,14 +115,14 @@ export default async function PrivacyPolicyPage({ params }: Props) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("cookies.heading")}
           </h2>
           <p>{t("cookies.body")}</p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-pixel font-semibold text-base text-foreground">
+          <h2 className="font-pixel text-foreground text-base font-semibold">
             {t("contact.heading")}
           </h2>
           <p>

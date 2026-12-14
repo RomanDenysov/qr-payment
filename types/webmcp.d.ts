@@ -1,6 +1,9 @@
 interface ModelContextTool {
-  name: string;
   description: string;
+  execute: (args: Record<string, unknown>) => Promise<{
+    content: Array<{ type: string; text: string }>;
+    isError?: boolean;
+  }>;
   inputSchema: {
     type: "object";
     properties: Record<
@@ -13,15 +16,12 @@ interface ModelContextTool {
     >;
     required?: readonly string[];
   };
-  execute(args: Record<string, unknown>): Promise<{
-    content: Array<{ type: string; text: string }>;
-    isError?: boolean;
-  }>;
+  name: string;
 }
 
 interface ModelContext {
-  registerTool(tool: ModelContextTool): unknown;
-  unregisterTool(name: string): void;
+  registerTool: (tool: ModelContextTool) => unknown;
+  unregisterTool: (name: string) => void;
 }
 
 interface Navigator {

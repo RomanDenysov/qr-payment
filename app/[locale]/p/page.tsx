@@ -23,8 +23,8 @@ export default async function SharePage({ params }: Props) {
 
   return (
     <SharedPayment>
-      <div className="mt-6 flex w-full flex-col items-center gap-2 border border-border bg-card p-5 text-center">
-        <p className="font-medium text-sm">{t("ctaTitle")}</p>
+      <div className="border-border bg-card mt-6 flex w-full flex-col items-center gap-2 border p-5 text-center">
+        <p className="text-sm font-medium">{t("ctaTitle")}</p>
         <p className="text-muted-foreground text-xs">{t("ctaDescription")}</p>
         <Link className="mt-1 w-full sm:w-auto" href="/">
           <Button className="w-full sm:w-auto">{t("ctaButton")}</Button>

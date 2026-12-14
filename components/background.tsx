@@ -2,11 +2,11 @@ export function Background() {
   return (
     <>
       {/* Noise grain layer - paper/terminal texture */}
-      <div className="pointer-events-none fixed inset-0 z-[-1] bg-noise opacity-[0.035] dark:opacity-[0.05]" />
+      <div className="bg-noise pointer-events-none fixed inset-0 z-[-1] opacity-[0.035] dark:opacity-[0.05]" />
       {/* Scanlines for CRT/old terminal effect */}
-      <div className="pointer-events-none fixed inset-0 z-[-1] bg-scanlines" />
+      <div className="bg-scanlines pointer-events-none fixed inset-0 z-[-1]" />
       {/* Vignette - CRT edge darkening */}
-      <div className="pointer-events-none fixed inset-0 z-[-2] bg-vignette" />
+      <div className="bg-vignette pointer-events-none fixed inset-0 z-[-2]" />
     </>
   );
 }

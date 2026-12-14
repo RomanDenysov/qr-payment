@@ -9,22 +9,22 @@ export class SpaydPayloadTooLargeError extends Error {
 }
 
 interface SpaydInput {
-  iban: string;
   amount?: number;
-  currency?: string;
-  variableSymbol?: string;
-  specificSymbol?: string;
-  constantSymbol?: string;
-  recipientName?: string;
-  paymentNote?: string;
   bic?: string;
+  constantSymbol?: string;
+  currency?: string;
   dueDate?: string;
-  reference?: string;
+  iban: string;
   /** Requests an instant payment (SPAYD `PT:IP`) where the bank supports it. */
   instantPayment?: boolean;
+  paymentNote?: string;
+  recipientName?: string;
+  reference?: string;
+  specificSymbol?: string;
+  variableSymbol?: string;
 }
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /**
  * Parses an ISO `YYYY-MM-DD` string into a local-midnight Date. Using

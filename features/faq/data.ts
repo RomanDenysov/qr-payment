@@ -4,9 +4,9 @@ import type { Link } from "@/i18n/navigation";
 type LinkHref = ComponentProps<typeof Link>["href"];
 
 interface FaqItem {
-  question: string;
   answer: string;
   links?: Array<{ label: string; href: LinkHref }>;
+  question: string;
 }
 
 const faqData: Record<string, FaqItem[]> = {

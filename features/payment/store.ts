@@ -7,22 +7,22 @@ import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
 interface PaymentHistoryState {
   current: PaymentRecord | null;
   history: PaymentRecord[];
-  preferredFormat: PaymentFormat;
   preferredCurrency: Currency;
+  preferredFormat: PaymentFormat;
 }
 
 interface PaymentHistoryActions {
-  setCurrent: (payment: PaymentRecord) => void;
-  setPreferredFormat: (format: PaymentFormat) => void;
-  setPreferredCurrency: (currency: Currency) => void;
-  saveToStorage: () => void;
+  clearCurrent: () => void;
+  clearHistory: () => void;
   loadFromStorage: (id: string) => void;
+  nameEntry: (id: string, name: string) => void;
   /** Fills the form with a payment from outside (the QR reader), without a QR or a history entry. */
   openInForm: (payment: PaymentFormData) => void;
   removeFromStorage: (id: string) => void;
-  clearHistory: () => void;
-  clearCurrent: () => void;
-  nameEntry: (id: string, name: string) => void;
+  saveToStorage: () => void;
+  setCurrent: (payment: PaymentRecord) => void;
+  setPreferredCurrency: (currency: Currency) => void;
+  setPreferredFormat: (format: PaymentFormat) => void;
   unnameEntry: (id: string) => void;
 }
 

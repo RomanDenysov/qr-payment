@@ -8,11 +8,11 @@ import type { OptionalFieldKey } from "./optional-fields";
 type EnabledByFormat = Partial<Record<PaymentFormat, OptionalFieldKey[]>>;
 
 interface OptionalFieldsStore {
-  enabled: EnabledByFormat;
   actions: {
     enable: (format: PaymentFormat, key: OptionalFieldKey) => void;
     disable: (format: PaymentFormat, key: OptionalFieldKey) => void;
   };
+  enabled: EnabledByFormat;
 }
 
 const STORAGE_KEY = "qrPayments.optionalFields.v1";

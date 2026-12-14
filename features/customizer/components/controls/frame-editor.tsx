@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 import type { FrameConfig, FrameTextFont } from "../../types";
 
 interface FrameEditorProps {
-  value: FrameConfig;
   onChange: (frame: FrameConfig) => void;
+  value: FrameConfig;
 }
 
 const MIN_BORDER = 0;
@@ -38,14 +38,14 @@ export function FrameEditor({ value, onChange }: FrameEditorProps) {
       <label className="flex items-center gap-2 text-sm">
         <input
           checked={value.enabled}
-          className="size-4 accent-primary"
+          className="accent-primary size-4"
           onChange={(e) => update("enabled", e.target.checked)}
           type="checkbox"
         />
         <span className="font-medium">{t("frameEnabled")}</span>
       </label>
 
-      {value.enabled && (
+      {value.enabled ? (
         <>
           <ColorPicker
             label={t("frameBorderColor")}
@@ -55,12 +55,12 @@ export function FrameEditor({ value, onChange }: FrameEditorProps) {
           <Field>
             <FieldLabel className="flex items-center justify-between">
               <span>{t("frameBorderWidth")}</span>
-              <span className="font-mono text-muted-foreground text-xs">
+              <span className="text-muted-foreground font-mono text-xs">
                 {value.borderWidth}px
               </span>
             </FieldLabel>
             <input
-              className="w-full accent-primary"
+              className="accent-primary w-full"
               max={MAX_BORDER}
               min={MIN_BORDER}
               onChange={(e) => update("borderWidth", Number(e.target.value))}
@@ -105,7 +105,7 @@ export function FrameEditor({ value, onChange }: FrameEditorProps) {
             value={value.textColor}
           />
         </>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -120,8 +120,8 @@ function FontPicker({
   const t = useTranslations("Studio");
   return (
     <div className="flex items-center gap-2">
-      <span className="font-medium text-sm">{t("frameFont")}</span>
-      <div className="flex border border-border">
+      <span className="text-sm font-medium">{t("frameFont")}</span>
+      <div className="border-border flex border">
         {FONTS.map((font) => (
           <button
             className={cn(
@@ -145,15 +145,15 @@ function FontPicker({
 }
 
 interface FrameTextRowProps {
+  bold: boolean;
   label: string;
+  maxChars: number;
+  onBoldChange: (b: boolean) => void;
+  onSizeChange: (s: number) => void;
+  onTextChange: (s: string) => void;
+  size: number;
   sizeLabel: string;
   text: string;
-  maxChars: number;
-  size: number;
-  bold: boolean;
-  onTextChange: (s: string) => void;
-  onSizeChange: (s: number) => void;
-  onBoldChange: (b: boolean) => void;
 }
 
 function FrameTextRow({
@@ -181,12 +181,12 @@ function FrameTextRow({
         <Field className="flex-1">
           <FieldLabel className="flex items-center justify-between">
             <span className="text-xs">{sizeLabel}</span>
-            <span className="font-mono text-muted-foreground text-xs">
+            <span className="text-muted-foreground font-mono text-xs">
               {size}px
             </span>
           </FieldLabel>
           <input
-            className="w-full accent-primary"
+            className="accent-primary w-full"
             max={MAX_TEXT}
             min={MIN_TEXT}
             onChange={(e) => onSizeChange(Number(e.target.value))}
@@ -198,7 +198,7 @@ function FrameTextRow({
         <button
           aria-pressed={bold}
           className={cn(
-            "flex size-7 shrink-0 items-center justify-center self-end border border-border transition-colors",
+            "border-border flex size-7 shrink-0 items-center justify-center self-end border transition-colors",
             bold ? "bg-primary text-primary-foreground" : "hover:bg-muted"
           )}
           onClick={() => onBoldChange(!bold)}

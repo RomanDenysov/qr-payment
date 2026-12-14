@@ -3,9 +3,9 @@ import type { GeneratedQR } from "./bulk-generator";
 
 // Pre-computed CRC32 lookup table
 const CRC_TABLE = new Uint32Array(256);
-for (let i = 0; i < 256; i++) {
+for (let i = 0; i < 256; i += 1) {
   let c = i;
-  for (let j = 0; j < 8; j++) {
+  for (let j = 0; j < 8; j += 1) {
     c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
   }
   CRC_TABLE[i] = c;
@@ -20,10 +20,10 @@ function crc32(data: Uint8Array): number {
 }
 
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
-  const base64 = dataUrl.split(",")[1];
+  const [, base64] = dataUrl.split(",");
   const raw = atob(base64);
   const buf = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) {
+  for (let i = 0; i < raw.length; i += 1) {
     buf[i] = raw.charCodeAt(i);
   }
   return buf;

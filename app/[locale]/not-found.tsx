@@ -18,11 +18,11 @@ export default function NotFoundPage() {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
-      <IconMoodSad className="size-12 text-muted-foreground" />
-      <h1 className="font-bold font-pixel text-xl tracking-wide">
+      <IconMoodSad className="text-muted-foreground size-12" />
+      <h1 className="font-pixel text-xl font-bold tracking-wide">
         {t("title")}
       </h1>
-      <p className="max-w-md text-muted-foreground text-sm">
+      <p className="text-muted-foreground max-w-md text-sm">
         {t("description")}
       </p>
       <Link className={cn(buttonVariants({ variant: "outline" }))} href="/">

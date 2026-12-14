@@ -4,25 +4,25 @@ import type { GeneratedQR, RowError } from "./bulk-generator";
 import type { ParsedRow } from "./csv-parser";
 
 interface BulkState {
-  rows: ParsedRow[] | null;
   detectedFormat: PaymentFormat;
-  results: GeneratedQR[] | null;
-  errors: RowError[] | null;
   error: string | null;
+  errors: RowError[] | null;
   generating: boolean;
   progress: { current: number; total: number };
+  results: GeneratedQR[] | null;
+  rows: ParsedRow[] | null;
 }
 
 interface BulkActions {
-  setRows: (rows: ParsedRow[] | null) => void;
-  setDetectedFormat: (format: PaymentFormat) => void;
-  setResults: (results: GeneratedQR[] | null) => void;
-  setErrors: (errors: RowError[] | null) => void;
-  setError: (error: string | null) => void;
-  startGenerating: (total: number) => void;
-  updateProgress: (current: number) => void;
   finishGenerating: () => void;
   reset: () => void;
+  setDetectedFormat: (format: PaymentFormat) => void;
+  setError: (error: string | null) => void;
+  setErrors: (errors: RowError[] | null) => void;
+  setResults: (results: GeneratedQR[] | null) => void;
+  setRows: (rows: ParsedRow[] | null) => void;
+  startGenerating: (total: number) => void;
+  updateProgress: (current: number) => void;
 }
 
 type BulkStore = BulkState & { actions: BulkActions };

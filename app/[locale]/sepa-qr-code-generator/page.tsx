@@ -9,9 +9,9 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { linkVariants } from "@/components/ui/link";
 import { Link } from "@/i18n/navigation";
+import type { FaqItem } from "@/lib/seo";
 import {
   breadcrumbJsonLd,
-  type FaqItem,
   faqPageJsonLd,
   getAlternates,
   getOgLocale,
@@ -68,8 +68,8 @@ export default async function SepaPage({ params }: Props) {
       />
       <div className="mx-auto max-w-4xl">
         <h1 className={SECTION_HEADING_CLASS}>{t("h1")}</h1>
-        <p className="mt-6 text-muted-foreground">{t("intro1")}</p>
-        <p className="mt-4 text-muted-foreground">{t("intro2")}</p>
+        <p className="text-muted-foreground mt-6">{t("intro1")}</p>
+        <p className="text-muted-foreground mt-4">{t("intro2")}</p>
         <Link
           className={`${buttonVariants({ size: "lg" })} mt-6`}
           href={EPC_GENERATOR_HREF}
@@ -94,11 +94,11 @@ export default async function SepaPage({ params }: Props) {
           </Link>
         </section>
 
-        <section className="mt-16 border border-foreground/10 border-dashed px-4 py-5">
+        <section className="border-foreground/10 mt-16 border border-dashed px-4 py-5">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="font-semibold text-foreground">{t("ctaTitle")}</p>
-              <p className="mt-0.5 text-muted-foreground text-sm">
+              <p className="text-foreground font-semibold">{t("ctaTitle")}</p>
+              <p className="text-muted-foreground mt-0.5 text-sm">
                 {t("ctaText")}
               </p>
             </div>

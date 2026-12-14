@@ -7,10 +7,10 @@ import { ColorPicker } from "@/features/customizer/components/color-picker";
 import type { Fill } from "../../types";
 
 interface GradientEditorProps {
-  label: string;
-  value: Fill;
-  onChange: (fill: Fill) => void;
   contrastWith?: string;
+  label: string;
+  onChange: (fill: Fill) => void;
+  value: Fill;
 }
 
 type Kind = "solid" | "linear" | "radial";
@@ -42,7 +42,7 @@ export function GradientEditor({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-sm">{label}</span>
+        <span className="text-sm font-medium">{label}</span>
         <SegmentedControl<Kind>
           onChange={handleKindChange}
           options={[
@@ -79,12 +79,12 @@ export function GradientEditor({
             <Field>
               <FieldLabel className="flex items-center justify-between">
                 <span>{t("gradientRotation")}</span>
-                <span className="font-mono text-muted-foreground text-xs">
+                <span className="text-muted-foreground font-mono text-xs">
                   {value.rotation}°
                 </span>
               </FieldLabel>
               <input
-                className="w-full accent-primary"
+                className="accent-primary w-full"
                 max={360}
                 min={0}
                 onChange={(e) =>

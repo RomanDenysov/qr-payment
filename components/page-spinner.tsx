@@ -21,15 +21,15 @@ function emptyGrid(): boolean[][] {
 
 function countNeighbors(grid: boolean[][], row: number, col: number): number {
   let count = 0;
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -1; dc <= 1; dc++) {
+  for (let dr = -1; dr <= 1; dr += 1) {
+    for (let dc = -1; dc <= 1; dc += 1) {
       if (dr === 0 && dc === 0) {
         continue;
       }
       const r = (row + dr + SIZE) % SIZE;
       const c = (col + dc + SIZE) % SIZE;
       if (grid[r][c]) {
-        count++;
+        count += 1;
       }
     }
   }
@@ -57,8 +57,8 @@ function nextGeneration(grid: boolean[][]): {
 }
 
 interface PageSpinnerProps {
-  className?: string;
   cellClassName?: string;
+  className?: string;
 }
 
 export function PageSpinner({
@@ -76,7 +76,7 @@ export function PageSpinner({
         if (changed) {
           staleCountRef.current = 0;
         } else {
-          staleCountRef.current++;
+          staleCountRef.current += 1;
         }
         // Re-seed if stale for 3 ticks or all dead
         if (
