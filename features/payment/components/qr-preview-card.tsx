@@ -234,7 +234,7 @@ export function QRPreviewCard() {
           <span>{t("title")}</span>
           {nudgeVisible ? (
             <button
-              className="motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 ml-auto flex h-6 items-center gap-1 border border-border bg-background px-2 font-normal text-foreground text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:animate-in"
+              className="motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 border-border bg-background text-foreground hover:bg-accent focus-visible:ring-ring motion-safe:animate-in ml-auto flex h-6 items-center gap-1 border px-2 text-xs font-normal focus-visible:ring-2 focus-visible:outline-none"
               onClick={handleNudgeOpen}
               type="button"
             >
@@ -257,7 +257,7 @@ export function QRPreviewCard() {
         {current?.qrDataUrl ? (
           <>
             <div
-              className="mb-4 w-full grow motion-safe:animate-qr-reveal"
+              className="motion-safe:animate-qr-reveal mb-4 w-full grow"
               key={current.qrDataUrl}
             >
               <Image
@@ -271,14 +271,14 @@ export function QRPreviewCard() {
             <PaymentDetails paymentDetails={current} />
           </>
         ) : (
-          <p className="m-auto w-full text-center text-muted-foreground text-xs">
+          <p className="text-muted-foreground m-auto w-full text-center text-xs">
             {t("placeholder")}
           </p>
         )}
       </CardContent>
       {current?.qrDataUrl ? (
-        <CardFooter className="mt-auto grid grid-cols-2 divide-x divide-border p-0 sm:flex">
-          <div className="col-span-2 flex divide-x divide-border sm:col-span-1 sm:flex-1">
+        <CardFooter className="divide-border mt-auto grid grid-cols-2 divide-x p-0 sm:flex">
+          <div className="divide-border col-span-2 flex divide-x sm:col-span-1 sm:flex-1">
             <Button
               className="h-12 flex-1"
               isPending={downloadPending}

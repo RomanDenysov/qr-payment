@@ -15,11 +15,11 @@ export default function ErrorPage({
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
-      <IconAlertTriangle className="size-12 text-destructive" />
-      <h1 className="font-bold font-pixel text-xl tracking-wide">
+      <IconAlertTriangle className="text-destructive size-12" />
+      <h1 className="font-pixel text-xl font-bold tracking-wide">
         {t("title")}
       </h1>
-      <p className="max-w-md text-muted-foreground text-sm">
+      <p className="text-muted-foreground max-w-md text-sm">
         {error.message || t("defaultMessage")}
       </p>
       <Button onClick={reset}>

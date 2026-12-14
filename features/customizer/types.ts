@@ -58,14 +58,14 @@ export const OVERLAY_POSITION_SHORT: Record<OverlayPosition, string> = {
 };
 
 export interface SolidFill {
-  kind: "solid";
   color: string;
+  kind: "solid";
 }
 
 export interface GradientFill {
+  from: string;
   kind: "linear" | "radial";
   rotation: number;
-  from: string;
   to: string;
 }
 
@@ -90,44 +90,44 @@ export const DOWNLOAD_SIZES: DownloadSize[] = [
 ];
 
 export interface FrameConfig {
-  enabled: boolean;
   borderColor: string;
   borderWidth: number;
-  title: string;
   caption: string;
-  textColor: string;
-  titleSize: number;
-  captionSize: number;
-  titleBold: boolean;
   captionBold: boolean;
+  captionSize: number;
+  enabled: boolean;
   font: FrameTextFont;
+  textColor: string;
+  title: string;
+  titleBold: boolean;
+  titleSize: number;
 }
 
 export interface CustomizerConfig {
-  fgFill: Fill;
   bgFill: Fill;
-  dotStyle: DotStyle;
 
   centerText: string;
-  centerTextEnabled: boolean;
-  centerTextSize: CenterTextSize;
-  centerTextFont: CenterTextFont;
   centerTextBold: boolean;
+  centerTextEnabled: boolean;
+  centerTextFont: CenterTextFont;
   centerTextPosition: OverlayPosition;
+  centerTextSize: CenterTextSize;
+  dotStyle: DotStyle;
 
-  logo: string | null;
-  logoSizePct: number;
-  logoPosition: OverlayPosition;
+  downloadSize: DownloadSize;
+  fgFill: Fill;
 
   frame: FrameConfig;
 
-  downloadSize: DownloadSize;
+  logo: string | null;
+  logoPosition: OverlayPosition;
+  logoSizePct: number;
 }
 
 export interface CustomizerTemplate {
+  config: CustomizerConfig;
   id: string;
   name: string;
-  config: CustomizerConfig;
 }
 
 export const DEFAULT_CUSTOMIZER_CONFIG: Readonly<CustomizerConfig> = {

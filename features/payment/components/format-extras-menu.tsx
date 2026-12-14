@@ -15,10 +15,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { PaymentFormat } from "@/features/payment/format";
+import type { OptionalFieldKey } from "@/features/payment/optional-fields";
 import {
   OPTIONAL_FIELDS,
   OPTIONAL_FIELDS_BY_FORMAT,
-  type OptionalFieldKey,
 } from "@/features/payment/optional-fields";
 
 interface FormatExtrasMenuProps {

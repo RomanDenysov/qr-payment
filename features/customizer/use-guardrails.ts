@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { checkGuardrails, type Guardrail } from "./guardrails";
+import type { Guardrail } from "./guardrails";
+import { checkGuardrails } from "./guardrails";
 import { useCustomizerConfig } from "./store";
 
 export function useGuardrails(): Guardrail[] {

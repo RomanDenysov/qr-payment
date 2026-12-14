@@ -24,7 +24,7 @@ export function CopyIbanButton({ iban }: { iban: string }) {
   return (
     <button
       aria-label={t("copyIban")}
-      className="inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
+      className="text-muted-foreground hover:text-foreground inline-flex size-6 shrink-0 items-center justify-center"
       onClick={handleCopy}
       type="button"
     >

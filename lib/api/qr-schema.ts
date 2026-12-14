@@ -2,10 +2,10 @@
 import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import z from "zod";
 
-const DIGITS_RE = /^\d*$/;
-const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-const BIC_RE = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DIGITS_RE = /^\d*$/u;
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/u;
+const BIC_RE = /^[A-Za-z]{4}[A-Za-z]{2}[A-Za-z0-9]{2}(?:[A-Za-z0-9]{3})?$/u;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /**
  * Optional payment fields and the formats that support them. Fields sent for a
@@ -154,12 +154,12 @@ export const qrRequestSchema = z
 export type QrRequest = z.infer<typeof qrRequestSchema>;
 
 export interface QrGenerationResponse {
-  success: true;
+  amount?: number;
+  currency: "EUR" | "CZK";
   data: string;
   format: "png" | "svg";
   iban: string;
-  amount?: number;
-  currency: "EUR" | "CZK";
+  success: true;
   /** Non-fatal notes about the generated code, e.g. a missing payee name. */
   warnings?: string[];
 }
@@ -167,7 +167,6 @@ export interface QrGenerationResponse {
 export type QrErrorCode = "VALIDATION_ERROR" | "RATE_LIMIT" | "INTERNAL_ERROR";
 
 export interface QrErrorResponse {
-  success: false;
   error: {
     code: QrErrorCode;
     message: string;
@@ -177,4 +176,5 @@ export interface QrErrorResponse {
     docs?: string;
     example?: Record<string, unknown>;
   };
+  success: false;
 }

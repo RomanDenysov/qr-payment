@@ -7,7 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { type Parameter, parameters } from "../data/parameters";
+import type { Parameter } from "../data/parameters";
+import { parameters } from "../data/parameters";
 
 function RequiredBadge({ required }: { required: boolean }) {
   if (required) {
@@ -24,7 +25,7 @@ function ParameterRow({ param }: { param: Parameter }) {
       <TableCell>
         <RequiredBadge required={param.required} />
       </TableCell>
-      <TableCell className="font-mono text-muted-foreground">
+      <TableCell className="text-muted-foreground font-mono">
         {param.default ?? "-"}
       </TableCell>
       <TableCell className="text-muted-foreground">

@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface RevealListProps {
@@ -40,7 +41,7 @@ export function RevealList({ children, className }: RevealListProps) {
   return (
     <ol
       className={cn(
-        "*:transition-[opacity,transform] *:duration-200 *:ease-out-cubic data-[hidden=true]:*:translate-y-0.5 data-[hidden=true]:*:opacity-0",
+        "*:ease-out-cubic *:transition-[opacity,transform] *:duration-200 data-[hidden=true]:*:translate-y-0.5 data-[hidden=true]:*:opacity-0",
         className
       )}
       data-hidden={hidden}

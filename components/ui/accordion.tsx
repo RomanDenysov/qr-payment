@@ -31,13 +31,13 @@ function AccordionTrigger({
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          "group flex flex-1 cursor-pointer items-center justify-between gap-2 py-3 text-left font-medium text-sm transition-colors hover:text-primary",
+          "group hover:text-primary flex flex-1 cursor-pointer items-center justify-between gap-2 py-3 text-left text-sm font-medium transition-colors",
           className
         )}
         {...props}
       >
         {children}
-        <IconChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-aria-expanded:rotate-180" />
+        <IconChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out group-aria-expanded:rotate-180" />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   );
@@ -55,7 +55,7 @@ function AccordionContent({
     >
       <div
         className={cn(
-          "pb-3 text-muted-foreground text-sm leading-relaxed",
+          "text-muted-foreground pb-3 text-sm leading-relaxed",
           className
         )}
       >
@@ -65,4 +65,4 @@ function AccordionContent({
   );
 }
 
-export { Accordion, AccordionItem, AccordionTrigger, AccordionContent };
+export { Accordion, AccordionContent, AccordionItem, AccordionTrigger };

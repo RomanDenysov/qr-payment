@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 interface SectionHeadingProps {
-  id: string;
-  children: ReactNode;
   as?: "h2" | "h3";
+  children: ReactNode;
+  id: string;
 }
 
 export function SectionHeading({
@@ -20,7 +20,7 @@ export function SectionHeading({
     <Tag className={className} id={id}>
       <a className="no-underline" href={`#${id}`}>
         {children}
-        <span className="ml-2 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground">
+        <span className="text-muted-foreground/0 group-hover:text-muted-foreground ml-2 transition-colors">
           #
         </span>
       </a>

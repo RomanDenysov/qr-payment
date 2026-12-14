@@ -99,7 +99,7 @@ export function BulkContent() {
       {!rows && <BulkUploadSection />}
 
       {error && (
-        <div className="border border-destructive/50 bg-destructive/10 p-3 text-destructive text-sm">
+        <div className="border-destructive/50 bg-destructive/10 text-destructive border p-3 text-sm">
           {error}
         </div>
       )}
@@ -109,7 +109,7 @@ export function BulkContent() {
           <div className="flex items-center justify-between print:hidden">
             <span className="text-muted-foreground text-xs">
               {t("format")}{" "}
-              <span className="font-medium text-foreground">
+              <span className="text-foreground font-medium">
                 {FORMAT_LABELS[detectedFormat]}
               </span>
             </span>
@@ -123,15 +123,15 @@ export function BulkContent() {
 
           {generating && (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <div className="text-muted-foreground flex items-center justify-between text-xs">
                 <span>{t("generating")}</span>
                 <span>
                   {progress.current}/{progress.total} ({progressPercent}%)
                 </span>
               </div>
-              <div className="h-2 overflow-hidden bg-muted">
+              <div className="bg-muted h-2 overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-200"
+                  className="bg-primary h-full transition-all duration-200"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -151,7 +151,7 @@ export function BulkContent() {
           <BulkResultsSection />
 
           {rowErrors && rowErrors.length > 0 && (
-            <div className="border border-amber-500/50 bg-amber-500/10 p-3 text-amber-700 text-sm dark:text-amber-400">
+            <div className="border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
               <p className="mb-2 font-medium">
                 {t("generationErrors", { count: rowErrors.length })}
               </p>

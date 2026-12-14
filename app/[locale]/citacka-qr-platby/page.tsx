@@ -7,9 +7,9 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { QrReader } from "@/features/reader/components/qr-reader";
+import type { FaqItem } from "@/lib/seo";
 import {
   breadcrumbJsonLd,
-  type FaqItem,
   faqPageJsonLd,
   getAlternates,
   getOgLocale,
@@ -62,7 +62,7 @@ export default async function ReaderPage({ params }: Props) {
       />
       <div className="mx-auto max-w-4xl">
         <h1 className={SECTION_HEADING_CLASS}>{t("h1")}</h1>
-        <p className="mt-6 mb-8 text-muted-foreground">{t("intro")}</p>
+        <p className="text-muted-foreground mt-6 mb-8">{t("intro")}</p>
 
         <QrReader />
 

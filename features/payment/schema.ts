@@ -1,15 +1,11 @@
 import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import z from "zod";
-import {
-  hasPaymentDay,
-  maxPaymentDay,
-  PERIODICITIES,
-  type Periodicity,
-} from "./standing-order";
+import type { Periodicity } from "./standing-order";
+import { hasPaymentDay, maxPaymentDay, PERIODICITIES } from "./standing-order";
 
-const BIC_RE = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i;
-const DIGITS_RE = /^\d*$/;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const BIC_RE = /^[A-Za-z]{4}[A-Za-z]{2}[A-Za-z0-9]{2}(?:[A-Za-z0-9]{3})?$/u;
+const DIGITS_RE = /^\d*$/u;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 
 // SPAYD allows a shorter name and message than the other formats; the encoder
 // would cut anything longer.

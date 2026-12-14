@@ -11,15 +11,15 @@ import type {
 import { cn } from "@/lib/utils";
 
 interface CenterTextEditorProps {
-  value: string;
+  hideHeading?: boolean;
   onChange: (text: string) => void;
-  textSize: CenterTextSize;
+  onTextBoldChange: (bold: boolean) => void;
+  onTextFontChange: (font: CenterTextFont) => void;
   onTextSizeChange: (size: CenterTextSize) => void;
   textBold: boolean;
-  onTextBoldChange: (bold: boolean) => void;
   textFont: CenterTextFont;
-  onTextFontChange: (font: CenterTextFont) => void;
-  hideHeading?: boolean;
+  textSize: CenterTextSize;
+  value: string;
 }
 
 const MAX_CHARS = 50;
@@ -65,7 +65,7 @@ export function CenterTextEditor({
       {hideHeading ? (
         <span
           className={cn(
-            "self-end font-normal text-muted-foreground text-xs",
+            "text-muted-foreground self-end text-xs font-normal",
             isNearLimit && "text-foreground"
           )}
         >
@@ -76,7 +76,7 @@ export function CenterTextEditor({
           <span>{t("centerText")}</span>
           <span
             className={cn(
-              "font-normal text-muted-foreground text-xs",
+              "text-muted-foreground text-xs font-normal",
               isNearLimit && "text-foreground"
             )}
           >
@@ -92,7 +92,7 @@ export function CenterTextEditor({
         value={value}
       />
       <div className="flex items-center gap-2">
-        <div className="flex border border-border">
+        <div className="border-border flex border">
           {SIZES.map((size) => (
             <button
               className={cn(
@@ -110,7 +110,7 @@ export function CenterTextEditor({
             </button>
           ))}
         </div>
-        <div className="flex border border-border">
+        <div className="border-border flex border">
           {FONTS.map((font) => (
             <button
               className={cn(
@@ -131,7 +131,7 @@ export function CenterTextEditor({
         </div>
         <button
           className={cn(
-            "flex h-6 w-6 items-center justify-center border border-border transition-colors",
+            "border-border flex h-6 w-6 items-center justify-center border transition-colors",
             textBold ? "bg-primary text-primary-foreground" : "hover:bg-muted"
           )}
           onClick={() => onTextBoldChange(!textBold)}

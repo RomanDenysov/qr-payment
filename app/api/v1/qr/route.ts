@@ -1,18 +1,19 @@
 import { track } from "@vercel/analytics/server";
 import type { CurrencyCode } from "bysquare/pay";
 import { electronicFormatIBAN } from "ibantools";
-import { after, type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { after, NextResponse } from "next/server";
 import { EpcPayloadTooLargeError } from "@/features/payment/epc-encoder";
 import { InvalidIBANError } from "@/features/payment/qr-generator";
 import { generatePaymentQRServer } from "@/features/payment/qr-generator.server";
 import { SpaydPayloadTooLargeError } from "@/features/payment/spayd-encoder";
 import { CORS_HEADERS, corsOptions } from "@/lib/api/cors";
 import { apiDocs } from "@/lib/api/qr-docs";
-import {
-  type QrErrorResponse,
-  type QrGenerationResponse,
-  qrRequestSchema,
+import type {
+  QrErrorResponse,
+  QrGenerationResponse,
 } from "@/lib/api/qr-schema";
+import { qrRequestSchema } from "@/lib/api/qr-schema";
 import {
   checkRateLimit,
   DAILY_LIMIT,

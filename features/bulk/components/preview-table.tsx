@@ -28,7 +28,7 @@ export function PreviewTable({ rows }: PreviewTableProps) {
       <div className="flex items-center gap-3 text-xs">
         <span className="text-muted-foreground">
           {t("total")}{" "}
-          <span className="font-medium text-foreground">{rows.length}</span>
+          <span className="text-foreground font-medium">{rows.length}</span>
         </span>
         <span className="text-green-600 dark:text-green-400">
           {t("valid")} {validCount}
@@ -62,17 +62,17 @@ export function PreviewTable({ rows }: PreviewTableProps) {
                   {parsed.valid ? (
                     <IconCheck className="size-4 text-green-600 dark:text-green-400" />
                   ) : (
-                    <IconX className="size-4 text-destructive" />
+                    <IconX className="text-destructive size-4" />
                   )}
                 </TableCell>
                 <TableCell className="font-mono">
                   {maskIban(parsed.row.iban)}
                 </TableCell>
                 <TableCell>{parsed.row.amount.toFixed(2)} EUR</TableCell>
-                <TableCell className="max-w-32 truncate text-muted-foreground">
+                <TableCell className="text-muted-foreground max-w-32 truncate">
                   {parsed.row.paymentNote ?? "-"}
                 </TableCell>
-                <TableCell className="max-w-48 text-destructive">
+                <TableCell className="text-destructive max-w-48">
                   {parsed.errors.join(", ") || "-"}
                 </TableCell>
               </TableRow>

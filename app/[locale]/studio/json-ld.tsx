@@ -2,10 +2,10 @@ import { JsonLdScript } from "@/components/json-ld";
 import { breadcrumbJsonLd, localePath } from "@/lib/seo";
 
 interface JsonLdProps {
-  locale: string;
-  studioTitle: string;
-  studioDescription: string;
   homeName: string;
+  locale: string;
+  studioDescription: string;
+  studioTitle: string;
 }
 
 export function JsonLd({

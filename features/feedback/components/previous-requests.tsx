@@ -37,7 +37,7 @@ export function PreviousRequests() {
 
   return (
     <Collapsible.Root defaultOpen={false}>
-      <Collapsible.Trigger className="group flex w-full items-center gap-1 text-muted-foreground text-xs hover:text-foreground">
+      <Collapsible.Trigger className="group text-muted-foreground hover:text-foreground flex w-full items-center gap-1 text-xs">
         <IconChevronDown className="size-3.5 transition-transform group-data-[panel-open]:rotate-180" />
         {t("previousTitle", { count: requests.length })}
       </Collapsible.Trigger>
@@ -45,7 +45,7 @@ export function PreviousRequests() {
         {requests.map((request) => (
           <div
             className={cn(
-              "rounded-none border border-foreground/10 px-3 py-2",
+              "border-foreground/10 rounded-none border px-3 py-2",
               "text-muted-foreground text-xs"
             )}
             key={request.timestamp}
@@ -55,7 +55,7 @@ export function PreviousRequests() {
                 ? `${request.message.slice(0, 80)}…`
                 : request.message}
             </p>
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="text-muted-foreground mt-1 text-[10px]">
               {formatRelativeTime(request.timestamp, t)}
             </p>
           </div>

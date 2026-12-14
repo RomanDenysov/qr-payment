@@ -3,23 +3,23 @@ import type { PaymentFormat } from "@/features/payment/format";
 import type { PaymentFormData } from "@/features/payment/schema";
 
 export interface CsvRow {
-  rowNumber: number;
-  iban: string;
   amount: number;
-  currency?: string;
-  variableSymbol?: string;
-  specificSymbol?: string;
-  constantSymbol?: string;
-  recipientName?: string;
-  paymentNote?: string;
   bic?: string;
+  constantSymbol?: string;
+  currency?: string;
   format: PaymentFormat;
+  iban: string;
+  paymentNote?: string;
+  recipientName?: string;
+  rowNumber: number;
+  specificSymbol?: string;
+  variableSymbol?: string;
 }
 
 export interface ParsedRow {
+  errors: string[];
   row: CsvRow;
   valid: boolean;
-  errors: string[];
 }
 
 type CsvErrorVariant =

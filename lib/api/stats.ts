@@ -1,9 +1,9 @@
 import { Redis } from "@upstash/redis";
 
 export interface UsageStats {
-  total: number;
-  last30Days: number;
   api: number;
+  last30Days: number;
+  total: number;
 }
 
 const TOTAL_KEY = "stats:qr:total";

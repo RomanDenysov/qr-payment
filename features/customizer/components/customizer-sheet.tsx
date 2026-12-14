@@ -27,8 +27,8 @@ import { TemplateSelector } from "./template-selector";
 
 interface CustomizerSheetProps {
   onApply: () => void;
-  open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  open?: boolean;
 }
 
 const FOOTER_BUTTON_CLASS =
@@ -68,11 +68,11 @@ export function CustomizerSheet({
         </SheetHeader>
 
         <div className="flex flex-1 flex-col overflow-auto">
-          <div className="border-b bg-card px-4 py-3">
+          <div className="bg-card border-b px-4 py-3">
             <PresetButtons source="sheet" />
           </div>
           <CustomizerControls />
-          <div className="mt-auto border-b bg-card px-4 py-3">
+          <div className="bg-card mt-auto border-b px-4 py-3">
             <TemplateSelector />
           </div>
         </div>
@@ -80,12 +80,12 @@ export function CustomizerSheet({
         <SheetFooter className="gap-0 border-t p-0">
           <output
             aria-live="polite"
-            className="flex items-start gap-2 px-4 py-3 text-muted-foreground text-xs sm:text-sm/relaxed"
+            className="text-muted-foreground flex items-start gap-2 px-4 py-3 text-xs sm:text-sm/relaxed"
           >
             <IconAlertTriangle className="size-4 shrink-0 translate-y-0.5" />
             <span>{t("warning")}</span>
           </output>
-          <div className="flex flex-row divide-x divide-border border-t">
+          <div className="divide-border flex flex-row divide-x border-t">
             <Button
               className={FOOTER_BUTTON_CLASS}
               onClick={() => {
@@ -111,7 +111,7 @@ export function CustomizerSheet({
             </Button>
           </div>
           <Link
-            className="flex h-12 items-center justify-center gap-2 border-t bg-secondary px-4 text-secondary-foreground text-sm transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring flex h-12 items-center justify-center gap-2 border-t px-4 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
             href="/studio"
           >
             {t("openInStudio")}

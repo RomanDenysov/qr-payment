@@ -1,11 +1,11 @@
 export type ChangelogCategory = "feature" | "api" | "fix" | "improvement";
 
 export interface ChangelogEntry {
-  date: string;
-  title: string;
-  summary: string;
-  highlights?: string[];
   category: ChangelogCategory;
+  date: string;
+  highlights?: string[];
+  summary: string;
+  title: string;
 }
 
 const changelogData: Record<string, ChangelogEntry[]> = {
@@ -526,7 +526,7 @@ export function getChangelogData(locale: string): ChangelogEntry[] {
 }
 
 export function getLatestChangelogDate(locale = "sk"): string {
-  const first = getChangelogData(locale)[0];
+  const [first] = getChangelogData(locale);
   if (!first) {
     throw new Error(`Changelog has no entries for locale: ${locale}`);
   }

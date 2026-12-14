@@ -10,10 +10,10 @@ import type { PaymentFormat } from "@/features/payment/format";
 import { domesticAccountToIban } from "@/lib/iban-bank";
 
 export interface StudioPaymentState {
-  iban: string;
   amount: number;
   currency: "EUR" | "CZK";
   format: PaymentFormat;
+  iban: string;
   recipientName: string;
 }
 
@@ -23,8 +23,8 @@ const CURRENCY_OPTIONS: { value: "EUR" | "CZK"; label: string }[] = [
 ];
 
 interface Props {
-  value: StudioPaymentState;
   onChange: (next: StudioPaymentState) => void;
+  value: StudioPaymentState;
 }
 
 export function StudioPaymentInput({ value, onChange }: Props) {
@@ -60,9 +60,10 @@ export function StudioPaymentInput({ value, onChange }: Props) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field>
-          <FieldLabel>{t("iban")}</FieldLabel>
+          <FieldLabel htmlFor="studio-iban">{t("iban")}</FieldLabel>
           <Input
             aria-invalid={ibanError ? true : undefined}
+            id="studio-iban"
             onChange={(e) =>
               update(
                 "iban",
@@ -77,11 +78,12 @@ export function StudioPaymentInput({ value, onChange }: Props) {
         </Field>
 
         <Field>
-          <FieldLabel>{t("amount")}</FieldLabel>
+          <FieldLabel htmlFor="studio-amount">{t("amount")}</FieldLabel>
           <div className="flex items-stretch gap-2">
             <div className="flex-1">
               <CurrencyInput
                 currency={value.currency}
+                id="studio-amount"
                 onChange={(amount) => update("amount", amount)}
                 placeholder={t("amountPlaceholder")}
                 value={value.amount}
@@ -101,8 +103,11 @@ export function StudioPaymentInput({ value, onChange }: Props) {
 
       {value.format !== "spayd" && (
         <Field>
-          <FieldLabel>{t("recipientNameRequired")}</FieldLabel>
+          <FieldLabel htmlFor="studio-recipient">
+            {t("recipientNameRequired")}
+          </FieldLabel>
           <Input
+            id="studio-recipient"
             maxLength={70}
             onChange={(e) => update("recipientName", e.target.value)}
             placeholder={t("recipientNamePlaceholder")}

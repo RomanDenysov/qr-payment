@@ -26,7 +26,7 @@ export default async function Page({ params }: Props) {
   return (
     <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
       <HomeJsonLd />
-      <h1 className="font-bold font-pixel text-2xl text-foreground tracking-wide sm:text-3xl">
+      <h1 className="font-pixel text-foreground text-2xl font-bold tracking-wide sm:text-3xl">
         {t("homeH1")}
       </h1>
       <p className="text-muted-foreground">{t("homeDescription")}</p>
@@ -47,7 +47,7 @@ export default async function Page({ params }: Props) {
       />
       <HomeContentSections />
       <FaqSection className="mt-20 sm:mt-24" locale={locale} />
-      <h2 className="mt-20 font-bold font-pixel text-foreground text-lg tracking-wide sm:mt-24 sm:text-xl">
+      <h2 className="font-pixel text-foreground mt-20 text-lg font-bold tracking-wide sm:mt-24 sm:text-xl">
         {t("sectionApi")}
       </h2>
       <section className="mt-6">

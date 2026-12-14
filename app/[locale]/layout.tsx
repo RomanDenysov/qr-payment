@@ -129,7 +129,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <link href="https://va.vercel-scripts.com" rel="dns-prefetch" />
         <link href="/openapi.json" rel="describedby" type="application/json" />
       </head>
-      <body className="container relative mx-auto flex min-h-screen max-w-5xl flex-col px-2 tracking-tight md:px-4">
+      <body className="relative container mx-auto flex min-h-screen max-w-5xl flex-col px-2 tracking-tight md:px-4">
         <SkipLink />
         <NextIntlClientProvider>
           <ThemeProvider
@@ -166,7 +166,7 @@ async function SkipLink() {
   const t = await getTranslations("Nav");
   return (
     <a
-      className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:ring-2 focus:ring-ring"
+      className="focus:bg-background focus:text-foreground focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-none focus:px-4 focus:py-2 focus:ring-2"
       href="#main-content"
     >
       {t("skipToContent")}

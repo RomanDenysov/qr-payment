@@ -1,5 +1,6 @@
 import { getContrastRatio, isValidHex } from "./contrast";
-import { type CustomizerConfig, fillPrimaryColor } from "./types";
+import type { CustomizerConfig } from "./types";
+import { fillPrimaryColor } from "./types";
 
 export const ECC_CONTRAST_THRESHOLD = 4.5;
 
@@ -13,11 +14,11 @@ export function getMaxLogoSizePct(ecc: "H" | "M"): number {
 }
 
 export interface EccContext {
-  logo: CustomizerConfig["logo"];
-  logoPosition: CustomizerConfig["logoPosition"];
+  bgFill: CustomizerConfig["bgFill"];
   centerTextPosition: CustomizerConfig["centerTextPosition"];
   fgFill: CustomizerConfig["fgFill"];
-  bgFill: CustomizerConfig["bgFill"];
+  logo: CustomizerConfig["logo"];
+  logoPosition: CustomizerConfig["logoPosition"];
 }
 
 // QR codes support L/M/Q/H. We emit only M (default for our payment formats)

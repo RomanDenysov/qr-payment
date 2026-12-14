@@ -10,9 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
+import type { FaqItem } from "@/lib/seo";
 import {
   breadcrumbJsonLd,
-  type FaqItem,
   faqPageJsonLd,
   getAlternates,
   getOgLocale,
@@ -30,9 +30,9 @@ interface GuideStep {
 }
 
 interface GuideFormat {
+  description: string;
   name: string;
   region: string;
-  description: string;
 }
 
 interface Props {
@@ -94,22 +94,22 @@ export default async function GuidePage({ params }: Props) {
       />
       <div className="mx-auto max-w-4xl">
         <h1 className={SECTION_HEADING_CLASS}>{t("h1")}</h1>
-        <p className="mt-6 text-muted-foreground">{t("intro1")}</p>
-        <p className="mt-4 text-muted-foreground">{t("intro2")}</p>
+        <p className="text-muted-foreground mt-6">{t("intro1")}</p>
+        <p className="text-muted-foreground mt-4">{t("intro2")}</p>
 
         <section className="mt-16 space-y-6">
           <h2 className={SECTION_HEADING_CLASS}>{t("stepsTitle")}</h2>
           <ol className="grid gap-4 sm:grid-cols-2">
             {steps.map((step, index) => (
               <li
-                className="flex gap-3 bg-card p-4 ring-1 ring-foreground/10"
+                className="bg-card ring-foreground/10 flex gap-3 p-4 ring-1"
                 key={step.name}
               >
-                <span className="font-bold font-pixel text-base text-muted-foreground/50 tabular-nums">
+                <span className="font-pixel text-muted-foreground/50 text-base font-bold tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="text-sm/relaxed">
-                  <span className="block font-semibold text-foreground">
+                  <span className="text-foreground block font-semibold">
                     {step.name}
                   </span>
                   <span className="text-muted-foreground">{step.text}</span>
@@ -128,7 +128,7 @@ export default async function GuidePage({ params }: Props) {
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">{format.name}</Badge>
-                    <span className="font-mono text-[0.7rem] text-muted-foreground uppercase tracking-wide">
+                    <span className="text-muted-foreground font-mono text-[0.7rem] tracking-wide uppercase">
                       {format.region}
                     </span>
                   </div>
@@ -141,11 +141,11 @@ export default async function GuidePage({ params }: Props) {
           </div>
         </section>
 
-        <section className="mt-16 border border-foreground/10 border-dashed px-4 py-5">
+        <section className="border-foreground/10 mt-16 border border-dashed px-4 py-5">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="font-semibold text-foreground">{t("ctaTitle")}</p>
-              <p className="mt-0.5 text-muted-foreground text-sm">
+              <p className="text-foreground font-semibold">{t("ctaTitle")}</p>
+              <p className="text-muted-foreground mt-0.5 text-sm">
                 {t("ctaText")}
               </p>
             </div>

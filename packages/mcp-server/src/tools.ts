@@ -2,9 +2,9 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 const API_BASE = "https://qr-platby.com";
-const DATA_URI_PREFIX = /^data:image\/png;base64,/;
-const IBAN_FORMAT = /^[A-Z]{2}\d{2}[A-Z0-9]{4,30}$/;
-const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const DATA_URI_PREFIX = /^data:image\/png;base64,/u;
+const IBAN_FORMAT = /^[A-Z]{2}\d{2}[A-Z0-9]{4,30}$/u;
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/u;
 
 const OPTIONAL_FIELDS = [
   "currency",
@@ -305,7 +305,7 @@ export function registerTools(server: McpServer) {
         };
       }
 
-      const country = cleaned.substring(0, 2);
+      const country = cleaned.slice(0, 2);
       const suggestion = getSuggestion(country);
 
       return {

@@ -43,7 +43,7 @@ export function TemplateSelector() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-medium text-sm">{t("section.templates")}</h2>
+      <h2 className="text-sm font-medium">{t("section.templates")}</h2>
 
       {templates.length > 0 && (
         <div
@@ -51,7 +51,7 @@ export function TemplateSelector() {
         >
           {visible.map((template) => (
             <div
-              className="flex items-center gap-2 px-1 py-1.5 hover:bg-accent"
+              className="hover:bg-accent flex items-center gap-2 px-1 py-1.5"
               key={template.id}
             >
               <button
@@ -66,7 +66,7 @@ export function TemplateSelector() {
                 type="button"
               >
                 <span
-                  className="inline-block size-4 shrink-0 ring-1 ring-foreground/20"
+                  className="ring-foreground/20 inline-block size-4 shrink-0 ring-1"
                   style={{
                     backgroundColor: fillPrimaryColor(template.config.fgFill),
                   }}
@@ -92,7 +92,7 @@ export function TemplateSelector() {
       {overflow > 0 && (
         <button
           aria-expanded={expanded}
-          className="inline-flex items-center justify-center gap-1 text-muted-foreground text-sm hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center justify-center gap-1 text-sm"
           onClick={() => setExpanded((v) => !v)}
           type="button"
         >

@@ -1,6 +1,7 @@
 "use client";
 
-import { lazy, type ReactElement, Suspense, useEffect, useState } from "react";
+import type { ReactElement } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 const FeatureRequestDialog = lazy(() =>
   import("./feature-request-dialog").then((m) => ({

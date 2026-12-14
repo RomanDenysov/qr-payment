@@ -14,7 +14,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40">
-      <div className="relative my-2 flex h-12 items-center justify-between rounded-none bg-card p-2 ring-1 ring-foreground/10">
+      <div className="bg-card ring-foreground/10 relative my-2 flex h-12 items-center justify-between rounded-none p-2 ring-1">
         <Link className="transition-opacity hover:opacity-80" href="/">
           <AppLogo />
         </Link>

@@ -4,10 +4,10 @@ import { routing } from "@/i18n/routing";
 import { localePath } from "@/lib/seo";
 
 interface SitemapPage {
-  path: string;
   changeFrequency: "monthly" | "yearly" | "weekly" | "daily";
-  priority: number;
   lastModified?: Date;
+  path: string;
+  priority: number;
 }
 
 const pages: SitemapPage[] = [

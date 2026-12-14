@@ -17,9 +17,9 @@ import type { PaymentFormData } from "@/features/payment/schema";
 import type { ShareBranding } from "@/features/payment/share-link";
 
 interface Props {
-  payment: PaymentFormData;
   branding: ShareBranding;
   children: ReactNode;
+  payment: PaymentFormData;
 }
 
 export function ShareQRSection({ payment, branding, children }: Props) {
@@ -104,13 +104,13 @@ export function ShareQRSection({ payment, branding, children }: Props) {
           </div>
         ) : (
           <div className="flex aspect-square w-full items-center justify-center">
-            <div className="size-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+            <div className="border-muted-foreground size-6 animate-spin rounded-full border-2 border-t-transparent" />
           </div>
         )}
         {children}
       </CardContent>
       {qrDataUrl ? (
-        <CardFooter className="divide-x divide-border p-0">
+        <CardFooter className="divide-border divide-x p-0">
           <Button
             className="h-12 flex-1"
             onClick={handleDownload}

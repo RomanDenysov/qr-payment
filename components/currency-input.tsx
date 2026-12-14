@@ -4,17 +4,17 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const CURRENCY_RE = /^[\d]*[,.]?[\d]{0,2}$/;
-const WHITESPACE_RE = /\s/g;
+const CURRENCY_RE = /^[\d]*[,.]?[\d]{0,2}$/u;
+const WHITESPACE_RE = /\s/gu;
 
 interface CurrencyInputProps {
-  value: number;
-  onChange: (value: number) => void;
+  className?: string;
   currency?: string;
   id?: string;
+  onChange: (value: number) => void;
   placeholder?: string;
-  className?: string;
   ref?: React.Ref<HTMLInputElement>;
+  value: number;
 }
 
 export function CurrencyInput({
@@ -75,7 +75,7 @@ export function CurrencyInput({
         type="text"
         value={isFocused ? inputValue : formatDisplay(value)}
       />
-      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground text-xs">
+      <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">
         {currency}
       </span>
     </div>

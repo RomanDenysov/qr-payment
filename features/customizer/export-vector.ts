@@ -16,10 +16,11 @@ import {
   resolveCustomizerPayload,
   toGradient,
 } from "./renderer";
-import { type CustomizerConfig, fillPrimaryColor } from "./types";
+import type { CustomizerConfig } from "./types";
+import { fillPrimaryColor } from "./types";
 
-const XML_DECLARATION = /^<\?xml[^>]*\?>\s*/;
-const CLIP_REF = /#([^'")]+)/;
+const XML_DECLARATION = /^<\?xml[^>]*\?>\s*/u;
+const CLIP_REF = /#(?<id>[^'")]+)/u;
 const DOT_CLIP_PREFIX = "clip-path-dot-color";
 const SEAM_STROKE = "0.5";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -30,9 +31,9 @@ const XML_ESCAPES: Record<string, string> = {
   '"': "&quot;",
   "'": "&apos;",
 };
-const XML_SPECIAL = /[&<>"']/g;
-const WHITESPACE = /\s+/g;
-const IBAN_GROUP = /(.{4})(?=.)/g;
+const XML_SPECIAL = /[&<>"']/gu;
+const WHITESPACE = /\s+/gu;
+const IBAN_GROUP = /(?<group>.{4})(?=.)/gu;
 
 const PDF_PAGE_W = 210;
 const PDF_MARGIN_TOP = 30;
@@ -99,10 +100,11 @@ async function renderBaseSvg(
 function fillDotShapes(markup: string): string {
   const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
   for (const target of doc.querySelectorAll("[clip-path]")) {
-    const id = target.getAttribute("clip-path")?.match(CLIP_REF)?.[1];
+    const id = target.getAttribute("clip-path")?.match(CLIP_REF)?.groups?.id;
     if (!id?.startsWith(DOT_CLIP_PREFIX)) {
       continue;
     }
+    // biome-ignore lint/style/useDomQuerySelector: the id comes from the markup and getElementById needs no CSS escaping
     const clip = doc.getElementById(id);
     if (!clip) {
       continue;
@@ -282,7 +284,9 @@ async function rasterizeSvg(
 }
 
 function paymentLines(data: PaymentFormData): string[] {
-  const iban = data.iban.replace(WHITESPACE, "").replace(IBAN_GROUP, "$1 ");
+  const iban = data.iban
+    .replace(WHITESPACE, "")
+    .replace(IBAN_GROUP, "$<group> ");
   const lines = [`IBAN: ${iban}`];
   if (data.amount) {
     lines.push(`${data.amount.toFixed(2)} ${data.currency ?? "EUR"}`);

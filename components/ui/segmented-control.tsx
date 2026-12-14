@@ -4,15 +4,15 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface SegmentedControlOption<T extends string> {
-  value: T;
   label: ReactNode;
+  value: T;
 }
 
 interface SegmentedControlProps<T extends string> {
+  className?: string;
+  onChange: (value: T) => void;
   options: SegmentedControlOption<T>[];
   value: T;
-  onChange: (value: T) => void;
-  className?: string;
 }
 
 export function SegmentedControl<T extends string>({
@@ -24,7 +24,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       className={cn(
-        "inline-flex h-9 items-stretch divide-x divide-border border-b bg-muted",
+        "divide-border bg-muted inline-flex h-9 items-stretch divide-x border-b",
         className
       )}
     >
@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
         <button
           aria-pressed={value === option.value}
           className={cn(
-            "h-full w-full whitespace-nowrap px-2.5 py-1.5 font-medium text-xs outline-none transition-[background-color,color,transform] duration-150 ease-out focus-visible:ring-1 focus-visible:ring-ring/50 active:translate-y-px",
+            "focus-visible:ring-ring/50 h-full w-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 ease-out outline-none focus-visible:ring-1 active:translate-y-px",
             className,
             value === option.value
               ? "bg-background text-foreground shadow-xs"

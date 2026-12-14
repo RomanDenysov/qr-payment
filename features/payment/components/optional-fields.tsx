@@ -1,13 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  type Control,
-  Controller,
-  type FieldErrors,
-  useController,
-  useFormState,
-} from "react-hook-form";
+import type { Control, FieldErrors } from "react-hook-form";
+import { Controller, useController, useFormState } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
@@ -16,16 +11,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input, inputVariants } from "@/components/ui/input";
-import {
-  OPTIONAL_FIELDS,
-  type OptionalFieldKey,
-} from "@/features/payment/optional-fields";
+import type { OptionalFieldKey } from "@/features/payment/optional-fields";
+import { OPTIONAL_FIELDS } from "@/features/payment/optional-fields";
 import type { PaymentFormData } from "../schema";
+import type { Periodicity } from "../standing-order";
 import {
   hasPaymentDay,
   isWeekdayPeriodicity,
   PERIODICITIES,
-  type Periodicity,
 } from "../standing-order";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -155,9 +148,9 @@ function StandingOrderFields({
 
 interface OptionalFieldsProps {
   control: Control<PaymentFormData>;
-  keys: OptionalFieldKey[];
   /** The due date doubles as the first payment date of a standing order. */
   isStandingOrder?: boolean;
+  keys: OptionalFieldKey[];
 }
 
 /** Renders the opted-in optional fields of the current format. */

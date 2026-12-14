@@ -3,12 +3,8 @@
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
-import {
-  buildPresetConfig,
-  PRESET_IDS,
-  PRESET_SWATCH,
-  type PresetId,
-} from "../presets";
+import type { PresetId } from "../presets";
+import { buildPresetConfig, PRESET_IDS, PRESET_SWATCH } from "../presets";
 import { useCustomizerActions } from "../store";
 import type { Fill } from "../types";
 
@@ -40,18 +36,18 @@ export function PresetButtons({ source }: PresetButtonsProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="font-medium text-foreground text-sm">{t("title")}</h2>
+      <h2 className="text-foreground text-sm font-medium">{t("title")}</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {PRESET_IDS.map((id) => (
           <button
-            className="flex items-center gap-2 border border-border bg-card px-3 py-2 text-left text-foreground text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="border-border bg-card text-foreground hover:bg-accent focus-visible:ring-ring flex items-center gap-2 border px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
             key={id}
             onClick={() => handleApply(id)}
             type="button"
           >
             <span
               aria-hidden="true"
-              className="inline-block size-5 shrink-0 ring-1 ring-foreground/20"
+              className="ring-foreground/20 inline-block size-5 shrink-0 ring-1"
               style={swatchStyle(PRESET_SWATCH[id])}
             />
             <span className="truncate">{t(`names.${id}`)}</span>

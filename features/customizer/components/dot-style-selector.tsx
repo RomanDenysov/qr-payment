@@ -6,9 +6,9 @@ import type { DotStyle } from "@/features/payment/qr-generator";
 import { cn } from "@/lib/utils";
 
 interface DotStyleSelectorProps {
-  value: DotStyle;
-  onChange: (style: DotStyle) => void;
   hideHeading?: boolean;
+  onChange: (style: DotStyle) => void;
+  value: DotStyle;
 }
 
 const DOT_STYLES: DotStyle[] = ["square", "rounded", "dots", "classy-rounded"];
@@ -105,7 +105,7 @@ export function DotStyleSelector({
   return (
     <div className="flex flex-col gap-1.5">
       {!hideHeading && (
-        <span className="font-medium text-sm">{t("dotStyle")}</span>
+        <span className="text-sm font-medium">{t("dotStyle")}</span>
       )}
       <div className="grid grid-cols-4 gap-2">
         {DOT_STYLES.map((style) => (

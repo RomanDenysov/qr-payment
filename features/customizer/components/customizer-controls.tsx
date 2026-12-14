@@ -17,15 +17,15 @@ import {
 } from "@/features/customizer/components/dot-style-selector";
 import { LogoUploader } from "@/features/customizer/components/logo-uploader";
 import { cn } from "@/lib/utils";
-import { type Guardrail, getResolvedMaxLogoSizePct } from "../guardrails";
+import type { Guardrail } from "../guardrails";
+import { getResolvedMaxLogoSizePct } from "../guardrails";
 import { useCustomizerActions, useCustomizerConfig } from "../store";
+import type { CustomizerConfig, OverlayPosition } from "../types";
 import {
-  type CustomizerConfig,
   DOWNLOAD_SIZE_PX,
   DOWNLOAD_SIZES,
   fillPrimaryColor,
   OVERLAY_POSITION_SHORT,
-  type OverlayPosition,
 } from "../types";
 import { useGuardrails } from "../use-guardrails";
 import { FrameEditor } from "./controls/frame-editor";
@@ -34,8 +34,8 @@ import { LogoSizeSlider } from "./controls/logo-size-slider";
 import { PositionPicker } from "./controls/position-picker";
 
 interface CustomizerControlsProps {
-  defaultOpen?: string[];
   className?: string;
+  defaultOpen?: string[];
 }
 
 const DEFAULT_OPEN = ["colors"];
@@ -109,7 +109,7 @@ export function CustomizerControls({
         <label className="flex items-center gap-2 text-sm">
           <input
             checked={config.centerTextEnabled}
-            className="size-4 accent-primary"
+            className="accent-primary size-4"
             onChange={(e) => {
               const enabled = e.target.checked;
               if (enabled && !config.centerText.trim()) {
@@ -125,7 +125,7 @@ export function CustomizerControls({
           />
           <span className="font-medium">{t("textEnabled")}</span>
         </label>
-        {config.centerTextEnabled && (
+        {config.centerTextEnabled ? (
           <>
             <CenterTextEditor
               hideHeading
@@ -144,7 +144,7 @@ export function CustomizerControls({
               value={config.centerTextPosition}
             />
           </>
-        )}
+        ) : null}
       </Section>
 
       <Section
@@ -156,7 +156,7 @@ export function CustomizerControls({
           onChange={(logo) => update({ logo })}
           value={config.logo}
         />
-        {config.logo && (
+        {config.logo ? (
           <>
             <LogoSizeSlider
               max={maxLogoSize}
@@ -169,7 +169,7 @@ export function CustomizerControls({
               value={config.logoPosition}
             />
           </>
-        )}
+        ) : null}
       </Section>
 
       <Section
@@ -205,10 +205,10 @@ export function CustomizerControls({
               onClick={() => update({ downloadSize: value })}
               type="button"
             >
-              <span className="font-medium text-xs">
+              <span className="text-xs font-medium">
                 {tQr(`downloadSize.${value}`)}
               </span>
-              <span className="text-[10px] text-muted-foreground tabular-nums">
+              <span className="text-muted-foreground text-[10px] tabular-nums">
                 {DOWNLOAD_SIZE_PX[value]}px
               </span>
             </button>
@@ -223,24 +223,24 @@ export function CustomizerControls({
 }
 
 interface SectionProps {
-  value: string;
-  title: string;
-  chip: React.ReactNode;
   children: React.ReactNode;
+  chip: React.ReactNode;
+  title: string;
+  value: string;
 }
 
 function Section({ value, title, chip, children }: SectionProps) {
   return (
-    <AccordionItem className="border-b bg-card" value={value}>
+    <AccordionItem className="bg-card border-b" value={value}>
       <AccordionTrigger className="h-12 px-4 py-0">
         <span className="flex flex-1 items-center justify-between gap-3">
-          <span className="font-medium text-sm">{title}</span>
-          <span className="flex items-center gap-2 text-muted-foreground text-xs">
+          <span className="text-sm font-medium">{title}</span>
+          <span className="text-muted-foreground flex items-center gap-2 text-xs">
             {chip}
           </span>
         </span>
       </AccordionTrigger>
-      <AccordionContent className="flex flex-col gap-3 px-4 pb-4 text-foreground">
+      <AccordionContent className="text-foreground flex flex-col gap-3 px-4 pb-4">
         {children}
       </AccordionContent>
     </AccordionItem>
@@ -270,7 +270,7 @@ function ColorChips({
 function Swatch({ color }: { color: string }) {
   return (
     <span
-      className="inline-block size-3 ring-1 ring-foreground/20"
+      className="ring-foreground/20 inline-block size-3 ring-1"
       style={{ backgroundColor: color }}
     />
   );

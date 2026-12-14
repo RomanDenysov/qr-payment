@@ -41,13 +41,15 @@ export function ShareLinkDialog({ payment }: Props) {
   const fgColor = fillPrimaryColor(customizer.fgFill);
   const bgColor = fillPrimaryColor(customizer.bgFill);
 
-  const encoded = useMemo(() => {
-    return encodeShareData(payment, {
-      fgColor,
-      bgColor,
-      centerText: customizer.centerText,
-    });
-  }, [payment, fgColor, bgColor, customizer.centerText]);
+  const encoded = useMemo(
+    () =>
+      encodeShareData(payment, {
+        fgColor,
+        bgColor,
+        centerText: customizer.centerText,
+      }),
+    [payment, fgColor, bgColor, customizer.centerText]
+  );
 
   const handleCopy = async () => {
     try {
@@ -122,7 +124,7 @@ export function ShareLinkDialog({ payment }: Props) {
               ) : null}
             </div>
 
-            <p className="text-center text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-center text-xs">
               {t("hint")}
             </p>
           </div>
