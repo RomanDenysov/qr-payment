@@ -62,6 +62,17 @@ export function CustomizerSheet({
     }
     openedWith.current = null;
   }, [open]);
+  // The card unmounts the sheet once it is closed and no QR is shown, which
+  // can come before the effect above sees it close.
+  useEffect(
+    () => () => {
+      const opened = openedWith.current;
+      if (opened && customizerStore.getState().config !== opened) {
+        track("qr_customizer_applied");
+      }
+    },
+    []
+  );
   const setOpen = (next: boolean) => {
     if (!isControlled) {
       setInternalOpen(next);

@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { EMPTY_PAYMENT } from "./draft";
 import { draftStore } from "./draft-store";
 import type { RenderedQr } from "./qr-delivery";
-import type { PaymentFormData } from "./schema";
+import type { PaymentFormData, PaymentRecord } from "./schema";
 import { paymentStore } from "./store";
 
 // Analytics refuses to run outside a browser.
-mock.module("@vercel/analytics", () => ({ track: () => undefined }));
+const tracked: string[] = [];
+mock.module("@vercel/analytics", () => ({
+  track: (name: string) => tracked.push(name),
+}));
 const { settleDraft } = await import("./qr-delivery");
 
 const IBAN = "SK3112000000198742637541";
@@ -106,6 +109,25 @@ describe("the draft's automatic save", () => {
     actions().setField("amount", 11);
     settle();
     expect(history().map((p) => p.amount)).toEqual([11]);
+  });
+
+  test("a payment opened from history stays in its place", () => {
+    settle();
+    const [opened] = history();
+    save(data({ amount: 99, iban: "CZ6508000000192000145399" }));
+    actions().load(opened as PaymentRecord, { fromHistory: true });
+    settle();
+    expect(history()[1]).toBe(opened);
+  });
+
+  test("qr_valid counts a draft once, even after history was cleared before it", () => {
+    tracked.length = 0;
+    actions().clear();
+    actions().forgetHistory();
+    actions().setFields(data({ amount: 3 }));
+    settle();
+    settle();
+    expect(tracked.filter((name) => name === "qr_valid")).toHaveLength(1);
   });
 
   test("clearing history keeps the payment on screen out of it", () => {

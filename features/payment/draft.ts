@@ -12,6 +12,8 @@ export interface Draft {
   historyId?: string;
   /** New for every payment: after Clear, and when one is loaded from history or the reader. */
   id: string;
+  /** The draft reached a working QR once and was counted (qr_valid). */
+  reachedValid?: boolean;
   /**
    * History fingerprint of the payment when it was last saved, or when the
    * user removed it from history. While the payment still matches, the

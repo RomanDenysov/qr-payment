@@ -15,6 +15,7 @@ export interface StoredDraft {
   historyId?: string;
   id: "current";
   payment: PaymentFormData | Omit<PaymentRecord, "qrDataUrl">;
+  reachedValid?: boolean;
   savedFingerprint?: string;
 }
 

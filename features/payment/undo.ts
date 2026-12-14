@@ -124,6 +124,7 @@ function apply(target: Snapshot): void {
       draftStore.getState().actions.restore({
         ...target.draft,
         historyId: saved.historyId,
+        reachedValid: saved.reachedValid,
         savedFingerprint: saved.savedFingerprint,
       });
     }

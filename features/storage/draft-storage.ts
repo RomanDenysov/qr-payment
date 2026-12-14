@@ -8,6 +8,7 @@ export function toDraftRow(draft: Draft): StoredDraft {
     historyId: draft.historyId,
     id: "current",
     payment: draft.data,
+    reachedValid: draft.reachedValid,
     savedFingerprint: draft.savedFingerprint,
   };
 }
@@ -38,6 +39,7 @@ export async function loadDraft(db: QrPlatbyDb): Promise<Draft | null> {
     data: toPaymentData(row.payment),
     historyId: row.historyId,
     id: row.draftId,
+    reachedValid: row.reachedValid,
     savedFingerprint: row.savedFingerprint,
   };
 }

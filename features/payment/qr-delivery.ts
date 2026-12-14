@@ -67,23 +67,16 @@ function countFilledFields(payment: PaymentFormData): number {
   ].filter(Boolean).length;
 }
 
-const validDrafts = new Set<string>();
-
 /**
  * The first time a draft reaches a working code: how many people get that
- * far. A draft saved to history before (this visit or an earlier one) has
- * been counted already.
+ * far. The mark is kept with the draft, so a reload does not count it again.
  */
 function recordValid(qr: RenderedQr): void {
-  const { draft } = draftStore.getState();
-  if (
-    !qr.draftId ||
-    validDrafts.has(qr.draftId) ||
-    (draft.id === qr.draftId && draft.savedFingerprint !== undefined)
-  ) {
+  const { draft, actions } = draftStore.getState();
+  if (!qr.draftId || draft.id !== qr.draftId || draft.reachedValid) {
     return;
   }
-  validDrafts.add(qr.draftId);
+  actions.markReachedValid(qr.draftId);
   track("qr_valid", {
     currency: qr.payment.currency ?? "EUR",
     format: qr.payment.format,

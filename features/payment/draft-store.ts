@@ -16,8 +16,17 @@ interface DraftState {
   actions: {
     /** Empties the form for a new payment; format and currency stay. */
     clear: () => void;
-    /** Starts a new draft from a whole payment. Its filled fields show their errors at once. */
-    load: (payment: PaymentFormData | PaymentRecord) => void;
+    /**
+     * Starts a new draft from a whole payment. Its filled fields show their
+     * errors at once. A payment opened from history stays where it is in the
+     * list until it is edited or used.
+     */
+    load: (
+      payment: PaymentFormData | PaymentRecord,
+      options?: { fromHistory?: boolean }
+    ) => void;
+    /** The draft reached a working QR and was counted. */
+    markReachedValid: (draftId: string) => void;
     /** Puts a draft back as it was (undo). */
     restore: (draft: Draft) => void;
     setField: <K extends DraftField>(
@@ -75,13 +84,25 @@ export const draftStore = create<DraftState>()((set, get) => ({
       const { format, currency } = get().draft.data;
       set({ draft: emptyDraft(format, currency ?? "EUR"), touched: {} });
     },
-    load: (payment) => {
+    load: (payment, options) => {
       const data = toPaymentData(payment);
       set({
-        draft: { data, id: crypto.randomUUID() },
+        draft: {
+          data,
+          id: crypto.randomUUID(),
+          savedFingerprint: options?.fromHistory
+            ? getPaymentFingerprint(data)
+            : undefined,
+        },
         touched: touchedFor(data),
       });
     },
+    markReachedValid: (draftId) =>
+      set((state) =>
+        state.draft.id === draftId && !state.draft.reachedValid
+          ? { draft: { ...state.draft, reachedValid: true } }
+          : {}
+      ),
     restore: (draft) => set({ draft, touched: touchedFor(draft.data) }),
     setField: (field, value) =>
       set((state) => ({
@@ -161,7 +182,13 @@ export function hydrateDraft(loaded: Draft | null): boolean {
   const state = draftStore.getState();
   const dirty = state.draft !== initialDraft;
   if (loaded && !dirty) {
-    draftStore.setState({ draft: loaded, touched: touchedFor(loaded.data) });
+    // The restored draft may hold a format a link asked for: not a choice.
+    rememberFormat = false;
+    try {
+      draftStore.setState({ draft: loaded, touched: touchedFor(loaded.data) });
+    } finally {
+      rememberFormat = true;
+    }
   }
   return dirty;
 }
@@ -169,19 +196,19 @@ export function hydrateDraft(loaded: Draft | null): boolean {
 if (typeof window !== "undefined") {
   // The chosen format and currency seed the next empty draft and the next visit.
   draftStore.subscribe((state, prev) => {
-    const { format, currency } = state.draft.data;
-    if (
-      !rememberFormat ||
-      (format === prev.draft.data.format &&
-        currency === prev.draft.data.currency)
-    ) {
+    if (!rememberFormat) {
       return;
     }
+    const { format, currency } = state.draft.data;
     const prefs = paymentStore.getState();
-    if (prefs.preferredFormat !== format) {
+    if (format !== prev.draft.data.format && prefs.preferredFormat !== format) {
       prefs.actions.setPreferredFormat(format);
     }
-    if (currency && prefs.preferredCurrency !== currency) {
+    if (
+      currency &&
+      currency !== prev.draft.data.currency &&
+      prefs.preferredCurrency !== currency
+    ) {
       prefs.actions.setPreferredCurrency(currency);
     }
   });

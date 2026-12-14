@@ -38,6 +38,19 @@ export type LiveQr =
    */
   | { qr: RenderedQr | null; status: "valid" };
 
+interface Target {
+  draftId: string | null;
+  key: string | null;
+}
+
+/**
+ * A drawing belongs to its payment and its draft: the same payment loaded
+ * again is a new draft that needs a drawing of its own.
+ */
+function isSameTarget(a: Target, b: Target): boolean {
+  return a.key === b.key && a.draftId === b.draftId;
+}
+
 export interface LiveQrResult {
   /** The QR of the draft as it is now, drawn at once if the last drawing is behind. */
   ensure: () => Promise<RenderedQr | null>;
@@ -96,14 +109,14 @@ export function useLiveQr(): LiveQrResult {
           key: target.key,
           payment: target.payment,
         };
-        if (latest.current.key === target.key) {
+        if (isSameTarget(latest.current, target)) {
           setRendered(qr);
           setFailure(null);
         }
         return qr;
       } catch (error) {
         console.error("[LiveQr] Failed to render the QR:", error);
-        if (latest.current.key === target.key) {
+        if (isSameTarget(latest.current, target)) {
           setFailure({ key: target.key, message: errorMessage(error) });
         }
         return null;
@@ -151,7 +164,7 @@ export function useLiveQr(): LiveQrResult {
     if (!target.key) {
       return null;
     }
-    if (rendered?.key === target.key) {
+    if (rendered && isSameTarget(rendered, target)) {
       return rendered;
     }
     return await draw(target);

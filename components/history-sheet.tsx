@@ -265,7 +265,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
                               aria-label={t("fillForm")}
                               className="size-9 p-0"
                               onClick={() => {
-                                load(entry);
+                                load(entry, { fromHistory: true });
                                 track("history_item_selected");
                                 setOpen(false);
                               }}
