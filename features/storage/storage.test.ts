@@ -9,7 +9,7 @@ import { QrPlatbyDb } from "./db";
 import { loadDesigns, saveDesigns } from "./design-storage";
 import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
-import { loadPayments, savePayments } from "./payment-storage";
+import { adoptPayments, loadPayments, savePayments } from "./payment-storage";
 import { createWriter } from "./persistence";
 import { loadProfile, saveProfile } from "./profile-storage";
 
@@ -352,11 +352,48 @@ describe("history rows", () => {
     const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
     const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
     await savePayments(tabA, { history: [payment("1")] });
-    await loadPayments(tabB);
+    adoptPayments(tabB, await loadPayments(tabB));
     await savePayments(tabB, { history: [payment("2"), payment("1")] });
     // Tab A never saw "2": clearing its own history removes only "1".
     await savePayments(tabA, { history: [] });
     const left = await loadPayments(tabB);
     expect(left?.history.map((entry) => entry.id)).toEqual(["2"]);
+  });
+});
+
+describe("syncing tabs", () => {
+  test("a task waits for the writes queued before it, and sees a write queued meanwhile", async () => {
+    const order: string[] = [];
+    let release: () => void = () => undefined;
+    const write = createWriter("test", async (value: number) => {
+      order.push(`save ${value}`);
+      if (value === 1) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+    });
+    write(1);
+    write.after(() => {
+      order.push(`task, pending ${write.hasPending()}`);
+      return Promise.resolve();
+    });
+    write(2);
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(order).toEqual(["save 1", "save 2", "task, pending false"]);
+  });
+
+  test("a read the store threw away does not let its next save delete another tab's entry", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    adoptPayments(tabA, await loadPayments(tabA));
+    await savePayments(tabB, { history: [payment("2")] });
+    // Tab A reads after tab B's message, but a change of its own came first.
+    await loadPayments(tabA);
+    await savePayments(tabA, { history: [payment("1")] });
+    const left = await loadPayments(tabB);
+    expect(left?.history.map((entry) => entry.id).sort()).toEqual(["1", "2"]);
   });
 });

@@ -124,7 +124,16 @@
       "category": "core",
       "i18nNamespace": "History",
       "clientSide": true,
-      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Pinning (one toggle) keeps an entry on top and out of the trim, plus restoring and deleting entries. The header sheet is quick access; /historia is the full table with search, a format filter, selection, CSV export and bulk delete (features/history/)."
+      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Pinning (one toggle) keeps an entry on top and out of the trim, plus restoring and deleting entries. The header sheet is quick access; /historia is the full table with search, a format filter, selection, CSV export and bulk delete (features/history/). Other open tabs follow changes to history, designs and the invoice supplier (BroadcastChannel in features/storage/persistence.ts)."
+    },
+    {
+      "name": "Backup",
+      "source": "features/backup/",
+      "route": "/historia",
+      "category": "core",
+      "i18nNamespace": "Backup",
+      "clientSide": true,
+      "description": "On the history page: saves history with invoices, designs and the invoice supplier to a JSON file, and merges such a file back (Zod-validated; nothing here is overwritten by older data, an invoice number clash for another customer keeps both). Saving, restoring, pinning and an invoice PDF ask the browser to keep storage (navigator.storage.persist)."
     },
     {
       "name": "Share Payment Link",
@@ -245,12 +254,12 @@
     },
     {
       "name": "Offline Support",
-      "source": "app/[locale]/~offline/page.tsx",
+      "source": "worker/sw.ts",
       "route": "/~offline",
       "category": "ui",
       "i18nNamespace": "Offline",
       "clientSide": false,
-      "description": "Service worker caches only an offline fallback page. The app itself needs a connection to load."
+      "description": "A Serwist service worker (built by app/serwist/[path]/route.ts, production only) precaches the app's static files, the invoice fonts and icons. The generator, studio, bulk, history, reader and share pages are cached per build at install and read network-first, so they open offline; any other page falls back to the offline page in the visitor's language."
     },
     {
       "name": "Privacy Policy",

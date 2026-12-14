@@ -292,7 +292,7 @@
     "page": {
       "title": "Historie",
       "count": "{count, plural, one {# záznam} few {# záznamy} other {# záznamů}}. Uloženo jen v tomto prohlížeči.",
-      "notice": "Historie je uložená jen v tomto prohlížeči. Prohlížeč ji může smazat, například Safari po 7 dnech bez návštěvy stránky. Faktury a důležité QR kódy si stáhněte.",
+      "notice": "Faktury si archivujte i mimo prohlížeč. Prohlížeč může uložená data smazat, například Safari po 7 dnech bez návštěvy stránky. Každou fakturu proto po vystavení stáhněte jako PDF nebo si občas uložte zálohu.",
       "noticeClose": "Skrýt upozornění",
       "search": "Příjemce, IBAN, VS, faktura",
       "formatLabel": "Formát",
@@ -1110,5 +1110,18 @@
       "preview": "Náhled",
       "download": "Stáhnout PDF"
     }
+  },
+  "Backup": {
+    "lastBackup": "Poslední záloha: {date}",
+    "never": "nikdy",
+    "save": "Uložit zálohu",
+    "restore": "Načíst zálohu",
+    "saved": "Záloha uložena. Soubor si uložte mimo prohlížeč.",
+    "saveFailed": "Zálohu se nepodařilo uložit",
+    "restored": "Záloha načtena. Přibyly platby: {payments}, faktury: {invoices}, designy: {designs}.",
+    "restoredNothing": "Záloha načtena. Všechno z ní tu už bylo.",
+    "notABackup": "Tento soubor není záloha z QR Platby.",
+    "restoreFailed": "Zálohu se nepodařilo načíst",
+    "fileName": "zaloha"
   }
 }

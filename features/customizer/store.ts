@@ -4,7 +4,7 @@ import { DEFAULT_CUSTOMIZER_CONFIG, DOWNLOAD_SIZES } from "./types";
 
 const MAX_TEMPLATES = 30;
 
-function migrateConfig(config: CustomizerConfig): void {
+export function migrateConfig(config: CustomizerConfig): void {
   config.centerTextEnabled ??= DEFAULT_CUSTOMIZER_CONFIG.centerTextEnabled;
   if (!DOWNLOAD_SIZES.includes(config.downloadSize)) {
     config.downloadSize = DEFAULT_CUSTOMIZER_CONFIG.downloadSize;
@@ -127,11 +127,28 @@ export function hydrateCustomizer(
   return dirty;
 }
 
+/** Takes the designs another tab saved. */
+export function replaceCustomizer(
+  loaded: {
+    config: CustomizerConfig;
+    templates: CustomizerTemplate[];
+  } | null
+): void {
+  const config = structuredClone(loaded?.config ?? DEFAULT_CUSTOMIZER_CONFIG);
+  const templates = structuredClone(loaded?.templates ?? []);
+  migrateConfig(config);
+  for (const template of templates) {
+    migrateConfig(template.config);
+  }
+  customizerStore.setState({ config, templates });
+}
+
 if (typeof window !== "undefined") {
   import("@/features/storage/persistence")
     .then(({ persistDesigns }) =>
       persistDesigns({
         hydrate: hydrateCustomizer,
+        replace: replaceCustomizer,
         snapshot: () => {
           const { config, templates } = customizerStore.getState();
           return { config, templates };

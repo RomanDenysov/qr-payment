@@ -46,11 +46,20 @@ export async function savePayments(
   await db.transaction("rw", db.payments, () => writePaymentRows(db, rows));
 }
 
+/**
+ * The store took these entries from storage, so a later save may delete
+ * them. Not done by `loadPayments` itself: a read the store throws away (a
+ * change was made here meanwhile) must not let that change delete what
+ * another tab added.
+ */
+export function adoptPayments(db: QrPlatbyDb, data: PaymentData | null): void {
+  known.set(db, new Set(data?.history.map((entry) => entry.id)));
+}
+
 export async function loadPayments(
   db: QrPlatbyDb
 ): Promise<PaymentData | null> {
   const rows = await db.payments.toArray();
-  known.set(db, new Set(rows.map((row) => row.id)));
   if (rows.length === 0) {
     return null;
   }

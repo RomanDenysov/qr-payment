@@ -292,7 +292,7 @@
     "page": {
       "title": "History",
       "count": "{count, plural, one {# entry} other {# entries}}. Stored only in this browser.",
-      "notice": "History is stored only in this browser. The browser may delete it, Safari for example after 7 days without a visit. Download the invoices and QR codes that matter.",
+      "notice": "Keep your invoices outside the browser too. The browser may delete what it stores, Safari for example after 7 days without a visit. Download each invoice as a PDF when you issue it, or save a backup now and then.",
       "noticeClose": "Hide notice",
       "search": "Recipient, IBAN, VS, invoice",
       "formatLabel": "Format",
@@ -1110,5 +1110,18 @@
       "preview": "Preview",
       "download": "Download PDF"
     }
+  },
+  "Backup": {
+    "lastBackup": "Last backup: {date}",
+    "never": "never",
+    "save": "Save backup",
+    "restore": "Restore backup",
+    "saved": "Backup saved. Keep the file outside the browser.",
+    "saveFailed": "Could not save the backup",
+    "restored": "Backup restored. Added payments: {payments}, invoices: {invoices}, designs: {designs}.",
+    "restoredNothing": "Backup restored. Everything in it was already here.",
+    "notABackup": "This file is not a QR Platby backup.",
+    "restoreFailed": "Could not restore the backup",
+    "fileName": "backup"
   }
 }

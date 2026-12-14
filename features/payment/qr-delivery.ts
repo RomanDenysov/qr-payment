@@ -6,6 +6,7 @@ import {
 } from "@/features/customizer/types";
 import { profileStore } from "@/features/invoice/profile-store";
 import type { Invoice } from "@/features/invoice/types";
+import { requestPersistentStorage } from "@/features/storage/persist";
 import { pingStats } from "@/lib/stats-ping";
 import { draftStore } from "./draft-store";
 import type { HistoryPayment, PaymentFormData } from "./schema";
@@ -166,5 +167,9 @@ export function recordDelivery(
   }
   if (qr.draftId) {
     saveDraftToHistory(qr.draftId, qr.payment, invoice);
+  }
+  if (invoice) {
+    // An issued invoice is the history worth keeping.
+    requestPersistentStorage();
   }
 }

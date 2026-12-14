@@ -240,6 +240,29 @@
       "description": "User exported the selected history entries to CSV on the history page",
       "properties": { "count": "number of entries" },
       "source": "features/history/components/history-table.tsx"
+    },
+    "backup_saved": {
+      "description": "User saved a backup file on the history page",
+      "properties": {
+        "entries": "history entries in the file",
+        "invoices": "of them invoices",
+        "templates": "saved designs"
+      },
+      "source": "features/backup/components/backup-actions.tsx"
+    },
+    "backup_restored": {
+      "description": "User restored a backup file; the counts are what it added here",
+      "properties": {
+        "payments": "plain payments added",
+        "invoices": "invoices added",
+        "designs": "design templates added"
+      },
+      "source": "features/backup/components/backup-actions.tsx"
+    },
+    "backup_restore_failed": {
+      "description": "A chosen file could not be restored",
+      "properties": { "reason": "not_a_backup | error" },
+      "source": "features/backup/components/backup-actions.tsx"
     }
   },
 

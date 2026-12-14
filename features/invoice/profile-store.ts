@@ -68,11 +68,20 @@ export function hydrateProfile(loaded: ProfileData | null): boolean {
   return Boolean(supplier || lastIssued);
 }
 
+/** Takes the profile another tab saved. */
+export function replaceProfile(loaded: ProfileData | null): void {
+  profileStore.setState({
+    lastIssued: loaded?.lastIssued ?? null,
+    supplier: loaded?.supplier ? normalizeSupplier(loaded.supplier) : null,
+  });
+}
+
 if (typeof window !== "undefined") {
   import("@/features/storage/persistence")
     .then(({ persistProfile }) =>
       persistProfile({
         hydrate: hydrateProfile,
+        replace: replaceProfile,
         snapshot,
         subscribe: (save) =>
           profileStore.subscribe((state, prev) => {

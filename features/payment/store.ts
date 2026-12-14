@@ -2,6 +2,7 @@ import { electronicFormatIBAN } from "ibantools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Invoice } from "@/features/invoice/types";
+import { requestPersistentStorage } from "@/features/storage/persist";
 import type { PaymentFormat } from "./format";
 import { FORMAT_LABELS } from "./format";
 import type {
@@ -186,7 +187,7 @@ function isKept(entry: PaymentRecord): boolean {
  * invoices don't count and are never evicted, so many invoices cannot
  * crowd new payments out.
  */
-function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
+export function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
   let plain = 0;
   return history.filter((entry) => {
     if (isKept(entry)) {
@@ -329,12 +330,15 @@ export const paymentStore = create<PaymentHistoryStore>()(
             history: state.history.filter((p) => p.id !== id),
           })),
         clearHistory: () => set({ history: [] }),
-        nameEntry: (id, name) =>
+        nameEntry: (id, name) => {
           set((state) => ({
             history: state.history.map((p) =>
               p.id === id ? { ...p, name } : p
             ),
-          })),
+          }));
+          // A pinned payment is one the user wants to keep.
+          requestPersistentStorage();
+        },
         unnameEntry: (id) =>
           set((state) => ({
             history: state.history.map((p) =>
@@ -387,6 +391,8 @@ if (typeof window !== "undefined") {
     .then(({ persistPayments }) =>
       persistPayments({
         hydrate: hydratePayments,
+        replace: (loaded) =>
+          paymentStore.setState({ history: loaded?.history ?? [] }),
         snapshot: () => ({ history: paymentStore.getState().history }),
         subscribe: (save) =>
           paymentStore.subscribe((state, prev) => {
