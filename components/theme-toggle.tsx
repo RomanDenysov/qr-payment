@@ -19,8 +19,8 @@ export function ThemeToggle() {
       aria-label={t("toggleTheme")}
       id="theme-toggle"
       onClick={handleThemeToggle}
-      size="icon-sm"
-      variant="ghost"
+      size="icon"
+      variant="outline"
     >
       <IconMoon className="size-4 opacity-100 transition-[opacity,transform] duration-300 dark:pointer-events-none dark:hidden dark:opacity-0" />
       <IconSun className="pointer-events-auto hidden size-4 opacity-0 transition-[opacity,transform] duration-300 dark:block dark:opacity-100" />

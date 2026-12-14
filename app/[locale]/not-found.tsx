@@ -19,7 +19,7 @@ export default function NotFoundPage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
       <IconMoodSad className="text-muted-foreground size-12" />
-      <h1 className="font-pixel text-xl font-bold tracking-wide">
+      <h1 className="text-foreground text-[28px] leading-9 font-semibold">
         {t("title")}
       </h1>
       <p className="text-muted-foreground max-w-md text-sm">

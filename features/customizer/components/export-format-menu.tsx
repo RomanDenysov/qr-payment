@@ -40,6 +40,7 @@ interface ExportFormatMenuProps<T extends ExportTarget> {
    */
   resolve?: () => Promise<T | null>;
   source: "home" | "studio";
+  variant?: "default" | "ghost" | "outline";
 }
 
 export function ExportFormatMenu<T extends ExportTarget>({
@@ -51,6 +52,7 @@ export function ExportFormatMenu<T extends ExportTarget>({
   payment,
   resolve,
   source,
+  variant = "ghost",
 }: ExportFormatMenuProps<T>) {
   const t = useTranslations("QRPreview.export");
   const [pending, startExport] = useTransition();
@@ -90,7 +92,7 @@ export function ExportFormatMenu<T extends ExportTarget>({
         aria-label={t("menuAria")}
         disabled={disabled || !payment}
         render={
-          <Button className={className} isPending={pending} variant="ghost">
+          <Button className={className} isPending={pending} variant={variant}>
             {pending ? null : <IconChevronDown />}
           </Button>
         }

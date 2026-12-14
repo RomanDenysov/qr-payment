@@ -32,7 +32,9 @@
     "changelogTitle": "Changelog",
     "changelogDescription": "Chronological log of new features, improvements, and API changes in QR Platby. Stay up to date with the latest releases.",
     "readerTitle": "Payment QR Code Reader - Decode PAY by square, SPAYD and EPC",
-    "readerDescription": "Upload or paste a payment QR code and see the IBAN, amount and symbols inside. Reads PAY by square, SPAYD and EPC QR in your browser. Free, no signup."
+    "readerDescription": "Upload or paste a payment QR code and see the IBAN, amount and symbols inside. Reads PAY by square, SPAYD and EPC QR in your browser. Free, no signup.",
+    "historyTitle": "QR payment history",
+    "historyDescription": "Payment QR codes saved in this browser: search, CSV export and pinning."
   },
   "Nav": {
     "home": "Home",
@@ -45,7 +47,12 @@
     "openMenu": "Open menu",
     "toggleTheme": "Toggle theme",
     "skipToContent": "Skip to content",
-    "guides": "Guides"
+    "guides": "Guides",
+    "generator": "Generator",
+    "bulkShort": "Bulk",
+    "studio": "Studio",
+    "privacyNote": "Your data stays on your device",
+    "mainNav": "Main navigation"
   },
   "Footer": {
     "privacy": "We don't need your payment data. It is stored in your browser and never leaves it.",
@@ -146,7 +153,31 @@
       "epc": "European SEPA standard",
       "spayd": "Czech banking standard (SPAYD)"
     },
-    "draftHint": "Your draft is saved as you type. Ctrl+Z undoes a change."
+    "draftHint": "Your draft is saved as you type. Ctrl+Z undoes a change.",
+    "heading": "Payment QR code",
+    "intro": "Fill in the details and the QR code appears by itself. A banking app reads it as a payment order.",
+    "ibanOrAccount": "IBAN or account number",
+    "optional": "optional",
+    "specificSymbol": "Specific symbol",
+    "constantSymbol": "Constant symbol",
+    "variableSymbol": "Variable symbol",
+    "message": "Message for the recipient",
+    "moreFields": "More details",
+    "removeField": "Remove the {field} field",
+    "clearForm": "Clear form",
+    "format": {
+      "label": "Format:",
+      "change": "Change",
+      "group": "QR payment format",
+      "fromIban": "(from the {country} IBAN)",
+      "chosen": "(changed by you)",
+      "sub": {
+        "bysquare": "Slovakia",
+        "spayd": "Czechia",
+        "epc": "SEPA, whole EU"
+      }
+    },
+    "constantSymbolPlaceholder": "e.g. 0308"
   },
   "Undo": {
     "undo": "Undo",
@@ -216,7 +247,27 @@
     "hiddenInvalid": "We hid the QR code so it cannot be scanned with wrong details.",
     "liveHint": "The QR code updates as you type.",
     "payloadTooLarge": "The details do not fit in a QR code. Shorten the message for the payee.",
-    "designAtRisk": "This design may be hard to scan. Edit"
+    "designAtRisk": "This design may be hard to scan. Edit",
+    "downloadPng": "Download PNG",
+    "panelLabel": "Payment QR code",
+    "validHint": "The QR is valid and updates as you type.",
+    "design": "Design",
+    "designEdit": "Edit",
+    "advancedStudio": "Advanced in the Studio",
+    "mobile": {
+      "needIban": "Start with the recipient's IBAN",
+      "needName": "Now the recipient's name",
+      "enterIban": "Enter IBAN",
+      "enterName": "Enter recipient",
+      "hidden": "QR code is hidden",
+      "errors": "{count, plural, one {# error} other {# errors}} in the form",
+      "showError": "Show error",
+      "waitingTitle": "The QR code appears by itself",
+      "waitingHint": "The recipient's IBAN is enough. Amount and VS are optional.",
+      "validTap": "Valid · tap to enlarge",
+      "enlarge": "Show the QR code large",
+      "label": "QR code: next step"
+    }
   },
   "History": {
     "title": "History",
@@ -234,10 +285,50 @@
     "deleteRecord": "Delete record",
     "deleteRecordConfirm": "Delete record?",
     "deleteRecordDescription": "This action cannot be undone. The record will be removed from history.",
-    "pin": "Name entry",
-    "unpin": "Remove name",
+    "pin": "Pin",
+    "unpin": "Unpin",
     "namePlaceholder": "Name...",
-    "save": "Save"
+    "save": "Save",
+    "page": {
+      "title": "History",
+      "count": "{count, plural, one {# entry} other {# entries}}. Stored only in this browser.",
+      "notice": "History is stored only in this browser. The browser may delete it, Safari for example after 7 days without a visit. Download the QR codes that matter.",
+      "noticeClose": "Hide notice",
+      "search": "Recipient, IBAN, VS",
+      "formatLabel": "Format",
+      "formatAll": "all",
+      "selected": "{count} selected",
+      "exportCsv": "Export CSV",
+      "exported": "CSV downloaded",
+      "exportFailed": "CSV export failed",
+      "deleteSelected": "Delete",
+      "deleteSelectedConfirm": "Delete {count, plural, one {# entry} other {# entries}}?",
+      "clearSelection": "Clear selection",
+      "selectAll": "Select all",
+      "selectRow": "Select {name}",
+      "pinned": "Pinned",
+      "colDate": "Date",
+      "colType": "Type",
+      "colRecipient": "Recipient",
+      "colIban": "IBAN",
+      "colVs": "VS",
+      "colAmount": "Amount",
+      "open": "Open",
+      "more": "More actions",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "standingOrder": "standing order",
+      "copyHint": "click to copy",
+      "ibanCopied": "IBAN copied",
+      "shown": "Showing {shown} of {total}",
+      "noMatch": "No entry matches the search.",
+      "emptyTitle": "No history yet",
+      "emptyText": "A QR code is saved here by itself once it stays valid for 2 seconds or when you download, copy or share it.",
+      "emptyCta": "Create a QR code",
+      "note": "History is not bookkeeping: it does not track payment status or invoice numbering.",
+      "clearAll": "Clear all history",
+      "showAll": "Full history"
+    }
   },
   "Branding": {
     "edit": "Customize",
@@ -292,8 +383,8 @@
     "showLess": "Show less"
   },
   "Studio": {
-    "title": "Make it look like your brand",
-    "intro": "Custom colors and gradients, your own logo, a frame with title, and precise overlay positioning. Advanced QR code editor that runs entirely in your browser.",
+    "title": "Studio",
+    "intro": "Colors, logo and frame for your payment QR code. It works with the same payment as the generator and shows changes at once.",
     "section": {
       "payment": "Payment",
       "colors": "Colors and gradients",
@@ -358,7 +449,10 @@
       "tooltipMismatch": "Decoded text doesn't match. Reduce logo size, raise contrast, or simplify gradients.",
       "tooltipDecodeFailed": "Couldn't decode the QR. Reduce logo size or raise contrast."
     },
-    "samplePayment": "Sample"
+    "samplePayment": "Sample",
+    "editInGenerator": "Edit in the generator",
+    "enterInGenerator": "Enter a payment in the generator",
+    "undoHint": "Every change can be undone, also with Ctrl+Z."
   },
   "Bulk": {
     "title": "Bulk QR Code Generation",
@@ -629,7 +723,15 @@
     "section4GuideLink": "How to create a payment QR code",
     "section4SepaLink": "SEPA QR code generator",
     "section4StudioLink": "Advanced QR editor",
-    "section4BulkLink": "Bulk generation"
+    "section4BulkLink": "Bulk generation",
+    "anchors": {
+      "label": "On this page",
+      "how": "How it works",
+      "formats": "QR payment formats",
+      "faq": "FAQ",
+      "guides": "Guides",
+      "api": "API for developers"
+    }
   },
   "Sepa": {
     "h1": "SEPA QR Code Generator (EPC QR) - Free, No Signup",
@@ -829,10 +931,6 @@
     }
   },
   "Okfaktura": {
-    "hint": {
-      "title": "Need an invoice with this QR code?",
-      "text": "okfaktura issues PDF invoices with PAY by square. Free for up to 5 clients."
-    },
     "banner": {
       "eyebrow": "From the maker of QR Platby",
       "title": "okfaktura makes invoices with a QR code",
@@ -848,6 +946,14 @@
         }
       },
       "cta": "Visit okfaktura.sk (in Slovak)"
+    },
+    "panel": {
+      "eyebrow": "OKfaktura · online invoicing",
+      "title": "VAT payer in Slovakia? From 1 Jan 2027 you invoice businesses with e-invoices",
+      "text": "It issues an invoice with this QR code as a PDF and as an e-invoice over Peppol, finds the customer by company ID and matches payments from your bank statement.",
+      "cta": "Try 30 days free",
+      "note": "then €4.99 a month",
+      "dismiss": "Hide offer"
     }
   }
 }

@@ -12,6 +12,7 @@ export type StoredPayment = Omit<PaymentRecord, "qrDataUrl"> & {
 /** The payment being edited. A row written before the draft store (December 2026) has only `payment`, a history record. */
 export interface StoredDraft {
   draftId?: string;
+  formatChosen?: boolean;
   historyId?: string;
   id: "current";
   payment: PaymentFormData | Omit<PaymentRecord, "qrDataUrl">;

@@ -21,8 +21,7 @@ import {
 
 const GUIDE_PATH = "/ako-vytvorit-qr-kod-na-platbu";
 
-const SECTION_HEADING_CLASS =
-  "font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl";
+const SECTION_HEADING_CLASS = "text-foreground text-xl font-semibold";
 
 interface GuideStep {
   name: string;
@@ -105,7 +104,7 @@ export default async function GuidePage({ params }: Props) {
                 className="bg-card ring-foreground/10 flex gap-3 p-4 ring-1"
                 key={step.name}
               >
-                <span className="font-pixel text-muted-foreground/50 text-base font-bold tabular-nums">
+                <span className="text-link font-mono text-sm tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="text-sm/relaxed">

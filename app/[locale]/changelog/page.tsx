@@ -99,7 +99,7 @@ export default async function ChangelogPage({ params }: Props) {
     <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
       <div className="mx-auto max-w-2xl space-y-6 px-4 pb-12 sm:px-0">
         <header className="space-y-2">
-          <h1 className="font-pixel text-foreground text-lg font-bold tracking-wide sm:text-xl">
+          <h1 className="text-foreground text-[28px] leading-9 font-semibold">
             {tMeta("changelogTitle")}
           </h1>
           <p className="text-muted-foreground text-sm">{t("subtitle")}</p>

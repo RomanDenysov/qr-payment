@@ -130,11 +130,9 @@ export function IBANAutocomplete({
         aria-invalid={hasError}
         className={cn(
           inputVariants(),
-          "h-8!",
-          hasError && "border-destructive focus-visible:ring-destructive",
-          isValid &&
-            !hasError &&
-            "border-success ring-success/40 focus-visible:border-success focus-visible:ring-success/50 ring-1",
+          "font-mono",
+          hasError && "border-destructive",
+          isValid && !hasError && "border-success",
           className
         )}
         id={id}

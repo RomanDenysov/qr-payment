@@ -18,10 +18,12 @@ function swatchStyle(fill: Fill): CSSProperties {
 }
 
 interface PresetButtonsProps {
-  source: "sheet" | "studio";
+  /** Swatches only, names in their labels: the design row under the home QR. */
+  compact?: boolean;
+  source: "sheet" | "studio" | "home";
 }
 
-export function PresetButtons({ source }: PresetButtonsProps) {
+export function PresetButtons({ compact = false, source }: PresetButtonsProps) {
   const { replace } = useCustomizerActions();
   const t = useTranslations("Branding.presets");
 
@@ -33,6 +35,29 @@ export function PresetButtons({ source }: PresetButtonsProps) {
     replace(config);
     track("customizer_preset_applied", { preset: id, source });
   };
+
+  if (compact) {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {PRESET_IDS.map((id) => (
+          <button
+            aria-label={t(`names.${id}`)}
+            className="border-input hover:border-foreground size-10 border p-1.5 transition-colors"
+            key={id}
+            onClick={() => handleApply(id)}
+            title={t(`names.${id}`)}
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              className="block size-full"
+              style={swatchStyle(PRESET_SWATCH[id])}
+            />
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">

@@ -171,10 +171,10 @@
       "source": "features/customizer/components/dot-style-selector.tsx"
     },
     "customizer_preset_applied": {
-      "description": "User applied a starter preset (Classic / Bold / Sunset / Framed) from the home sheet or studio",
+      "description": "User applied a starter preset (Classic / Bold / Sunset / Framed) from the swatches under the home QR, the home sheet or studio",
       "properties": {
         "preset": "classic | bold | sunset | framed",
-        "source": "sheet | studio"
+        "source": "home | sheet | studio"
       },
       "source": "features/customizer/components/preset-buttons.tsx"
     },
@@ -186,20 +186,25 @@
   },
 
   "history": {
-    "history_entry_named": {
-      "description": "User assigned a custom name to a payment history entry",
+    "history_entry_pinned": {
+      "description": "User pinned a history entry so it stays on top and is never trimmed",
       "properties": null,
-      "source": "components/history-sheet.tsx"
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
     },
-    "history_entry_unnamed": {
-      "description": "User removed the custom name from a history entry",
+    "history_entry_unpinned": {
+      "description": "User unpinned a history entry",
       "properties": null,
-      "source": "components/history-sheet.tsx"
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
     },
     "history_item_selected": {
       "description": "User loaded a previous payment from history into the form",
-      "properties": null,
-      "source": "components/history-sheet.tsx"
+      "properties": { "source": "sheet | page" },
+      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+    },
+    "history_exported": {
+      "description": "User exported the selected history entries to CSV on the history page",
+      "properties": { "count": "number of entries" },
+      "source": "features/history/components/history-table.tsx"
     }
   },
 
@@ -282,7 +287,7 @@
       "description": "User clicked an okfaktura promo link (carries UTM parameters)",
       "properties": {
         "placement": "qr-preview | home-banner | home-banner-contractors | home-banner-agencies",
-        "locale": "sk (the promo shows on the sk locale only)"
+        "locale": "sk | cs (no promo on en)"
       },
       "source": "features/promo/components/"
     },

@@ -4,6 +4,7 @@ import {
   currencyForFormat,
   emptyDraft,
   filledFields,
+  formatForIban,
   toPaymentData,
 } from "./draft";
 import type { PaymentFormat } from "./format";
@@ -14,6 +15,11 @@ type Touched = Partial<Record<DraftField, true>>;
 
 interface DraftState {
   actions: {
+    /**
+     * The user picks the format (or a link does): it stops following the
+     * IBAN. With `remember` false the saved preference stays as it was.
+     */
+    chooseFormat: (format: PaymentFormat, remember?: boolean) => void;
     /** Empties the form for a new payment; format and currency stay. */
     clear: () => void;
     /**
@@ -34,6 +40,8 @@ interface DraftState {
       value: PaymentFormData[K]
     ) => void;
     setFields: (fields: Partial<PaymentFormData>) => void;
+    /** Sets the IBAN; a valid one also picks the format, unless the user chose one. */
+    setIban: (iban: string) => void;
     /**
      * The user removed history entries: one by id, or all of them. A draft
      * that owned a removed entry lets go of it, and its payment stays out of
@@ -67,6 +75,18 @@ function touchedFor(data: PaymentFormData): Touched {
   ) as Touched;
 }
 
+/** The draft in another format, with the currency that format forces. */
+function withFormat(draft: Draft, format: PaymentFormat): Draft {
+  return {
+    ...draft,
+    data: {
+      ...draft.data,
+      currency: currencyForFormat(format, draft.data.currency ?? "EUR"),
+      format,
+    },
+  };
+}
+
 function newDraft(): Draft {
   const { preferredFormat, preferredCurrency } = paymentStore.getState();
   return emptyDraft(preferredFormat, preferredCurrency);
@@ -80,22 +100,43 @@ export const draftStore = create<DraftState>()((set, get) => ({
   ready: false,
   touched: {},
   actions: {
+    chooseFormat: (format, remember = true) => {
+      rememberFormat = remember;
+      try {
+        set((state) => ({
+          draft: { ...withFormat(state.draft, format), formatChosen: true },
+        }));
+      } finally {
+        rememberFormat = true;
+      }
+    },
     clear: () => {
       const { format, currency } = get().draft.data;
+      // A fresh start: the next IBAN picks the format again.
       set({ draft: emptyDraft(format, currency ?? "EUR"), touched: {} });
     },
     load: (payment, options) => {
       const data = toPaymentData(payment);
-      set({
-        draft: {
-          data,
-          id: crypto.randomUUID(),
-          savedFingerprint: options?.fromHistory
-            ? getPaymentFingerprint(data)
-            : undefined,
-        },
-        touched: touchedFor(data),
-      });
+      const suggested = formatForIban(data.iban);
+      // Opening a payment is no preference for the next one.
+      rememberFormat = false;
+      try {
+        set({
+          draft: {
+            data,
+            // A payment whose format differs from what its IBAN suggests
+            // keeps that format when the IBAN is edited; any other follows it.
+            formatChosen: suggested !== null && suggested !== data.format,
+            id: crypto.randomUUID(),
+            savedFingerprint: options?.fromHistory
+              ? getPaymentFingerprint(data)
+              : undefined,
+          },
+          touched: touchedFor(data),
+        });
+      } finally {
+        rememberFormat = true;
+      }
     },
     markReachedValid: (draftId) =>
       set((state) =>
@@ -116,22 +157,37 @@ export const draftStore = create<DraftState>()((set, get) => ({
         draft: { ...state.draft, data: { ...state.draft.data, ...fields } },
         touched: { ...state.touched, ...touchedFor(toPaymentData(fields)) },
       })),
+    setIban: (iban) => {
+      const { data, formatChosen } = get().draft;
+      const format = formatChosen ? null : formatForIban(iban);
+      if (!format || format === data.format) {
+        set((state) => ({
+          draft: { ...state.draft, data: { ...state.draft.data, iban } },
+        }));
+        return;
+      }
+      // The IBAN picked the format, not the user: it is no preference.
+      rememberFormat = false;
+      try {
+        set((state) => {
+          const draft = withFormat(
+            { ...state.draft, data: { ...state.draft.data, iban } },
+            format
+          );
+          // SPAYD forced CZK; a Slovak account is in euro. A currency the
+          // user set for PAY by square is never touched here.
+          return format === "bysquare" && state.draft.data.format === "spayd"
+            ? { draft: { ...draft, data: { ...draft.data, currency: "EUR" } } }
+            : { draft };
+        });
+      } finally {
+        rememberFormat = true;
+      }
+    },
     setFormat: (format, remember = true) => {
       rememberFormat = remember;
       try {
-        set((state) => ({
-          draft: {
-            ...state.draft,
-            data: {
-              ...state.draft.data,
-              format,
-              currency: currencyForFormat(
-                format,
-                state.draft.data.currency ?? "EUR"
-              ),
-            },
-          },
-        }));
+        set((state) => ({ draft: withFormat(state.draft, format) }));
       } finally {
         rememberFormat = true;
       }

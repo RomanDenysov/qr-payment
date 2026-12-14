@@ -1,57 +1,37 @@
-import { IconApi, IconHelp, IconNotes, IconScan } from "@tabler/icons-react";
+import { IconDeviceDesktop } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import { AppLogo } from "./app-logo";
 import { HistorySheet } from "./history-sheet";
 import { LocaleSwitcher } from "./locale-switcher";
 import { MobileNav } from "./mobile-nav";
+import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
-import { buttonVariants } from "./ui/button";
 
 export function Header() {
   const t = useTranslations("Nav");
 
   return (
-    <header className="sticky top-0 z-40">
-      <div className="bg-card ring-foreground/10 relative my-2 flex h-12 items-center justify-between rounded-none p-2 ring-1">
-        <Link className="transition-opacity hover:opacity-80" href="/">
-          <AppLogo />
-        </Link>
-        <div className="hidden items-center gap-1 md:flex">
-          <Link
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-            href="/bulk"
-          >
-            <IconNotes />
-            {t("bulk")}
+    <header className="bg-card relative z-40 border-b lg:sticky lg:top-0">
+      <div className="flex h-14 items-center justify-between gap-4 px-4 md:px-8">
+        <div className="flex h-full items-center gap-8">
+          <Link className="transition-opacity hover:opacity-80" href="/">
+            <AppLogo />
           </Link>
-          <Link
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-            href="/citacka-qr-platby"
-          >
-            <IconScan />
-            {t("reader")}
-          </Link>
-          <Link
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-            href="/docs"
-          >
-            <IconApi />
-            {t("apiDocs")}
-          </Link>
-          <Link
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-            href="/navody"
-          >
-            <IconHelp />
-            {t("guides")}
-          </Link>
-          <HistorySheet />
-          <LocaleSwitcher />
-          <ThemeToggle />
+          <NavLinks />
         </div>
-        <MobileNav />
+        <div className="flex items-center gap-2 md:gap-4">
+          <span className="text-link hidden items-center gap-1.5 text-xs lg:flex">
+            <IconDeviceDesktop aria-hidden className="size-3.5" />
+            {t("privacyNote")}
+          </span>
+          <HistorySheet />
+          <div className="hidden items-center gap-2 md:flex">
+            <LocaleSwitcher />
+            <ThemeToggle />
+          </div>
+          <MobileNav />
+        </div>
       </div>
     </header>
   );

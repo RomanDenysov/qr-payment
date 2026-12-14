@@ -115,7 +115,7 @@
       "category": "core",
       "i18nNamespace": "History",
       "clientSide": true,
-      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Supports naming, pinning, restoring, and deleting entries."
+      "description": "Saves payments locally (max 50) in IndexedDB through features/storage, without the QR image: a draft whose QR stays valid for 2 s or leaves the page is saved, and keeps updating its own entry while it changes. Loading an entry starts a new draft from it. Pinning (one toggle) keeps an entry on top and out of the trim, plus restoring and deleting entries. The header sheet is quick access; /historia is the full table with search, a format filter, selection, CSV export and bulk delete (features/history/)."
     },
     {
       "name": "Share Payment Link",
@@ -331,7 +331,16 @@
       "category": "ui",
       "i18nNamespace": "Okfaktura",
       "clientSide": false,
-      "description": "Promotes okfaktura, the author's invoicing app with PAY by square PDF invoices. A one-line link under a generated PAY by square QR code, and a homepage banner in the okfaktura brand color with grain, one question per audience (contractors, agencies). Both show on the sk locale only, since okfaktura and its site are Slovak only. Links carry UTM parameters."
+      "description": "Promotes okfaktura, the author's invoicing app. A dismissible card under a valid QR in the panel: on sk with PAY by square it leads with the e-invoice duty for VAT payers from 1. 1. 2027 and the 30-day trial; on cs with SPAYD it signs up for the Czech launch. A homepage banner below the tool asks one question per audience (contractors, agencies) on sk and links to the Czech sign-up on cs. Links carry UTM parameters."
+    },
+    {
+      "name": "Phone QR Strip and Bar",
+      "source": "features/payment/components/mobile-qr.tsx",
+      "route": "/",
+      "category": "ui",
+      "i18nNamespace": "QRPreview",
+      "clientSide": true,
+      "description": "Below the lg breakpoint the QR panel sits under the form. A strip at the top shows the live QR (or what is missing, or that it is hidden by an error) and scrolls to the panel on tap; a fixed bar at the bottom leads to the missing field, the first error, or Design / Copy / Download. Both hide while the panel is on screen or the form is scrolled away."
     },
     {
       "name": "Community Banner",
@@ -349,7 +358,7 @@
       "category": "ui",
       "i18nNamespace": "HomeContent",
       "clientSide": true,
-      "description": "Format tiles in the homepage explainer select that format in the payment form and scroll to it (features/seo/format-tile-action.tsx, via the qr:select-format window event). The how-to steps fade in once with a stagger when scrolled into view (components/reveal-list.tsx)."
+      "description": "Format tiles in the homepage explainer select that format in the payment form and scroll to it (features/seo/format-tile-action.tsx, via the qr:select-format window event)."
     },
     {
       "name": "Guides Index",

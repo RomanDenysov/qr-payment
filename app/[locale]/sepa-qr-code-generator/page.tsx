@@ -25,8 +25,7 @@ const EPC_GENERATOR_HREF = {
   query: { format: "epc" },
 } as const;
 
-const SECTION_HEADING_CLASS =
-  "font-bold font-pixel text-foreground text-lg tracking-wide sm:text-xl";
+const SECTION_HEADING_CLASS = "text-foreground text-xl font-semibold";
 
 interface Props {
   params: Promise<{ locale: string }>;
