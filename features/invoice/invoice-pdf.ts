@@ -9,7 +9,6 @@ const MM_PER_PT = 25.4 / 72;
 const LINE = 1.4;
 const QR_W = 38;
 /** Room the payment block needs at the bottom of the last page. */
-const PAYMENT_BLOCK_H = 58;
 const FOOT = PAGE_H - MARGIN;
 
 const INK: [number, number, number] = [10, 10, 10];
@@ -82,13 +81,19 @@ class Writer {
   }
 }
 
+/** Labels in one column, values after the widest label: bilingual labels run past 40 mm. */
 function drawRows(w: Writer, rows: Row[], x: number, y: number): number {
+  w.style(8.5, false, MUTED);
+  const labelW = Math.max(
+    38,
+    ...rows.map((row) => w.doc.getTextWidth(row.label) + 4)
+  );
   let top = y;
   for (const row of rows) {
     w.style(8.5, false, MUTED);
     w.doc.text(row.label, x, top, { baseline: "top" });
     w.style(8.5);
-    w.doc.text(row.value, x + 38, top, { baseline: "top" });
+    w.doc.text(row.value, x + labelW, top, { baseline: "top" });
     top += lineHeight(8.5);
   }
   return top - y;
@@ -158,6 +163,9 @@ function drawItems(w: Writer, doc: InvoiceDocument): void {
     w.rule(w.y);
     w.y += 2;
   }
+  if (w.y + lineHeight(12) + 1 > FOOT) {
+    w.newPage();
+  }
   w.style(12, true);
   w.y += 1;
   w.doc.text(doc.total.label, MARGIN, w.y, { baseline: "top" });
@@ -173,16 +181,33 @@ function drawPayment(
   doc: InvoiceDocument,
   qr: { dataUrl: string; ratio: number } | null
 ): void {
-  if (w.y + PAYMENT_BLOCK_H > FOOT) {
+  const qrHeight = qr ? QR_W * qr.ratio : 0;
+  const notesW = CONTENT_W - QR_W - 10;
+  w.style(7);
+  const hintLines = (w.doc.splitTextToSize(doc.scanHint, QR_W + 8) as string[])
+    .length;
+  const qrBlockH = qr ? qrHeight + 4.5 + hintLines * lineHeight(7) : 0;
+  w.style(8.5, true);
+  const notesH = doc.notes.reduce(
+    (sum, note) =>
+      sum +
+      (w.doc.splitTextToSize(note, notesW) as string[]).length *
+        lineHeight(8.5),
+    0
+  );
+  const textH = doc.payment.length * lineHeight(8.5) + 3 + notesH;
+  // The block sits at the bottom of the last page, on a new page if the
+  // items leave no room for it (a framed QR is taller).
+  const blockH = Math.max(qrBlockH, textH) + 4;
+  if (w.y + blockH > FOOT) {
     w.newPage();
   }
-  const qrHeight = qr ? QR_W * qr.ratio : 0;
-  const top = Math.max(w.y, FOOT - Math.max(qrHeight + 8, 40));
+  const top = Math.max(w.y + 4, FOOT - Math.max(qrBlockH, textH));
   w.rule(top - 4);
   let y = top + drawRows(w, doc.payment, MARGIN, top) + 3;
   for (const note of doc.notes) {
     w.style(8.5, true);
-    y += w.block(note, MARGIN, y, CONTENT_W - QR_W - 10, 8.5);
+    y += w.block(note, MARGIN, y, notesW, 8.5);
   }
   if (qr) {
     const x = MARGIN + CONTENT_W - QR_W;

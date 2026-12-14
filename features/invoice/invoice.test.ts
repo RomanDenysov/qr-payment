@@ -7,7 +7,9 @@ import {
   invoiceTotal,
   invoiceVs,
   isCrossBorder,
+  lineTotal,
   newInvoice,
+  newItem,
   nextInvoiceNumber,
   vatBlock,
 } from "./invoice";
@@ -72,6 +74,12 @@ describe("nextInvoiceNumber", () => {
     expect(nextInvoiceNumber("20201", "2026-01-02")).toBe("20202");
   });
 
+  test("a year at the end stays the year", () => {
+    expect(nextInvoiceNumber("13/2026", "2026-12-14")).toBe("14/2026");
+    expect(nextInvoiceNumber("FV-013-2026", "2026-12-14")).toBe("FV-014-2026");
+    expect(nextInvoiceNumber("13/2026", "2027-01-02")).toBe("01/2027");
+  });
+
   test("without an earlier invoice, or one with no digits", () => {
     expect(nextInvoiceNumber(undefined, "2026-12-14")).toBe("2026-0001");
     expect(nextInvoiceNumber("faktúra", "2026-12-14")).toBe("2026-0001");
@@ -98,6 +106,9 @@ describe("invoice payment", () => {
       unitPrice,
     }));
     expect(invoiceTotal(items)).toBe(0.9);
+    expect(lineTotal({ ...newItem(), quantity: 0.5, unitPrice: 2.01 })).toBe(
+      1.01
+    );
   });
 
   test("a typed VS wins; a long number keeps its last 10 digits", () => {

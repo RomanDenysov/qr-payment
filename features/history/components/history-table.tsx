@@ -48,6 +48,12 @@ import {
 import { useCustomizerConfig } from "@/features/customizer/store";
 import { ChoiceGroup } from "@/features/invoice/components/choice-group";
 import { downloadInvoicePdf } from "@/features/invoice/download-invoice";
+import {
+  invoicePayment,
+  invoiceProblems,
+  vatBlock,
+} from "@/features/invoice/invoice";
+import type { Invoice } from "@/features/invoice/types";
 import { toPaymentData } from "@/features/payment/draft";
 import { useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentFormat } from "@/features/payment/format";
@@ -69,6 +75,11 @@ const FORMATS: PaymentFormat[] = ["bysquare", "spayd", "epc"];
 
 type FormatFilter = PaymentFormat | "all";
 type KindFilter = "all" | "qr" | "invoice";
+
+/** What the generator itself would print: nothing missing and no VAT payer. */
+function printable(invoice: Invoice): boolean {
+  return !vatBlock(invoice) && invoiceProblems(invoice).length === 0;
+}
 
 /** Pinned entries first, then the newest. */
 function ordered(history: PaymentRecord[]): PaymentRecord[] {
@@ -311,11 +322,15 @@ export function HistoryTable() {
   };
 
   const downloadPdf = async (entry: PaymentRecord) => {
-    if (!entry.invoice) {
+    if (!(entry.invoice && printable(entry.invoice))) {
       return;
     }
     try {
-      const payment = toPaymentData(entry);
+      // Derived again from the invoice, so the QR always pays what it prints.
+      const payment = invoicePayment(
+        entry.invoice,
+        toPaymentData(entry).format
+      );
       const doc = await downloadInvoicePdf(entry.invoice, payment, customizer);
       track("invoice_pdf_downloaded", {
         bilingual: entry.invoice.bilingual,
@@ -608,12 +623,14 @@ export function HistoryTable() {
                             <DropdownMenuContent align="end">
                               {entry.invoice ? (
                                 <>
-                                  <DropdownMenuItem
-                                    onClick={() => downloadPdf(entry)}
-                                  >
-                                    <IconDownload />
-                                    {t("downloadPdf")}
-                                  </DropdownMenuItem>
+                                  {printable(entry.invoice) ? (
+                                    <DropdownMenuItem
+                                      onClick={() => downloadPdf(entry)}
+                                    >
+                                      <IconDownload />
+                                      {t("downloadPdf")}
+                                    </DropdownMenuItem>
+                                  ) : null}
                                   <DropdownMenuItem onClick={() => copy(entry)}>
                                     <IconCopyPlus />
                                     {t("copyInvoice")}

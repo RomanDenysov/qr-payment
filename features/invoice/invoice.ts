@@ -57,6 +57,9 @@ const NAME_LIMIT: Record<PaymentFormat, number> = {
 const NUMBER_RE = /^(?<head>.*?)(?<digits>\d+)(?<tail>\D*)$/u;
 const YEAR_NUMBER_RE =
   /^(?<head>\D*)(?<year>20\d{2})(?<sep>\D?)(?<count>\d+)(?<tail>\D*)$/u;
+/** "13/2026", "FV-13-2026": the counter before a year at the end. */
+const TRAILING_YEAR_RE =
+  /^(?<head>.*?)(?<count>\d+)(?<sep>\D+)(?<year>20\d{2})(?<tail>\D*)$/u;
 /** How far back a year in a number may be before it reads as a plain counter. */
 const YEAR_RESET_SPAN = 5;
 const NON_DIGITS_RE = /\D/gu;
@@ -128,23 +131,47 @@ function newYearNumber(previous: string, year: string): string | null {
   return `${groups.head}${year}${groups.sep}${first}${groups.tail}`;
 }
 
+/** "13/2026" → "14/2026", and in a later year "1/2027": the year at the end stays a year. */
+function trailingYearNumber(previous: string, year: string): string | null {
+  const groups = TRAILING_YEAR_RE.exec(previous)?.groups;
+  if (!groups) {
+    return null;
+  }
+  const age = Number(year) - Number(groups.year);
+  const renew = age >= 1 && age <= YEAR_RESET_SPAN;
+  const count = renew ? 1 : Number(groups.count) + 1;
+  return `${groups.head}${String(count).padStart(groups.count.length, "0")}${groups.sep}${renew ? year : groups.year}${groups.tail}`;
+}
+
 /**
  * The number after the last one: its trailing digits go up by one and keep
  * their width ("2026-0013" → "2026-0014", "FA9" → "FA10"). A number with an
  * earlier year in it starts the new year at 1 ("2026-0013" in 2027 →
- * "2027-0001"). Without a previous invoice: "<year>-0001".
+ * "2027-0001"); a year at the end is not the counter ("13/2026" →
+ * "14/2026"). Without a previous invoice: "<year>-0001".
  */
 export function nextInvoiceNumber(
   last: string | undefined,
-  today: string
+  today: string,
+  /** Numbers already issued: the suggestion skips them, so it never repeats one. */
+  used: ReadonlySet<string> = new Set()
 ): string {
+  let next = followingNumber(last, today);
+  for (let tries = 0; used.has(next) && tries < 1000; tries += 1) {
+    next = followingNumber(next, today);
+  }
+  return next;
+}
+
+function followingNumber(last: string | undefined, today: string): string {
   const year = today.slice(0, 4);
   const previous = last?.trim();
   const match = previous ? NUMBER_RE.exec(previous) : null;
   if (!(previous && match?.groups)) {
     return `${year}-0001`;
   }
-  const renewed = newYearNumber(previous, year);
+  const renewed =
+    newYearNumber(previous, year) ?? trailingYearNumber(previous, year);
   if (renewed) {
     return renewed;
   }
@@ -158,8 +185,10 @@ function cents(value: number): number {
   return Math.round(value * 100);
 }
 
+/** Quantity in thousandths times price in cents, so 0,5 × 2,01 is 1,01 and not 1,00. */
 export function lineTotal(item: InvoiceItem): number {
-  return cents(item.quantity * item.unitPrice) / 100;
+  const thousandths = Math.round(item.quantity * 1000);
+  return Math.round((thousandths * cents(item.unitPrice)) / 1000) / 100;
 }
 
 export function invoiceTotal(items: InvoiceItem[]): number {
@@ -259,10 +288,12 @@ export function newInvoice({
   lastNumber,
   supplier,
   today,
+  used,
 }: {
   lastNumber: string | undefined;
   supplier: Supplier;
   today: string;
+  used?: ReadonlySet<string>;
 }): Invoice {
   return {
     bilingual: false,
@@ -272,7 +303,7 @@ export function newInvoice({
     dueDays: DEFAULT_DUE_DAYS,
     issueDate: today,
     items: [newItem()],
-    number: nextInvoiceNumber(lastNumber, today),
+    number: nextInvoiceNumber(lastNumber, today, used),
     supplier,
     vsOverride: "",
   };

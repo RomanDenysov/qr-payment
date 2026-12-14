@@ -995,7 +995,8 @@
       "vatNo": "No",
       "vatYes": "Yes",
       "vatHint": "The generator issues invoices for suppliers who are not VAT payers. The invoice will say so.",
-      "vatYesHint": "You can't issue an invoice with VAT here yet. You can still download the QR code."
+      "vatYesHint": "You can't issue an invoice with VAT here yet. You can still download the QR code.",
+      "clear": "Clear supplier details"
     },
     "customer": {
       "title": "Customer",
@@ -1047,7 +1048,11 @@
       "total": "Total",
       "add": "Add item",
       "remove": "Remove item {index}",
-      "totalDue": "Amount due"
+      "totalDue": "Amount due",
+      "quantityOf": "Quantity, item {index}",
+      "unitOf": "Unit, item {index}",
+      "unitPriceOf": "Unit price in {currency}, item {index}",
+      "epcEuro": "EUR: EPC QR works in euros only"
     },
     "payment": {
       "title": "Payment in the QR code",

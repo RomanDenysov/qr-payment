@@ -995,7 +995,8 @@
       "vatNo": "Nie",
       "vatYes": "Áno",
       "vatHint": "Generátor vystavuje faktúry neplatiteľov DPH. Na faktúre bude veta, že nie ste platiteľ.",
-      "vatYesHint": "Faktúru s DPH tu zatiaľ nevystavíte. QR kód na úhradu si stiahnete aj tak."
+      "vatYesHint": "Faktúru s DPH tu zatiaľ nevystavíte. QR kód na úhradu si stiahnete aj tak.",
+      "clear": "Vymazať údaje dodávateľa"
     },
     "customer": {
       "title": "Odberateľ",
@@ -1047,7 +1048,11 @@
       "total": "Spolu",
       "add": "Pridať položku",
       "remove": "Odstrániť položku {index}",
-      "totalDue": "Na úhradu"
+      "totalDue": "Na úhradu",
+      "quantityOf": "Množstvo, položka {index}",
+      "unitOf": "Merná jednotka, položka {index}",
+      "unitPriceOf": "Cena za MJ v {currency}, položka {index}",
+      "epcEuro": "EUR: EPC QR platí len v eurách"
     },
     "payment": {
       "title": "Platba v QR kóde",

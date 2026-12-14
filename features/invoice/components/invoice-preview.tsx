@@ -9,7 +9,7 @@ import type { InvoiceDocument, PartyBlock, Row } from "../invoice-document";
 
 function Rows({ rows }: { rows: Row[] }) {
   return (
-    <dl className="grid grid-cols-[18cqw_1fr] gap-x-[1cqw]">
+    <dl className="grid grid-cols-[minmax(18cqw,auto)_1fr] gap-x-[2cqw]">
       {rows.map((row) => (
         <div className="contents" key={row.label}>
           <dt className="text-[#525252]">{row.label}</dt>

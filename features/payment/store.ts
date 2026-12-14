@@ -181,22 +181,29 @@ function isKept(entry: PaymentRecord): boolean {
 }
 
 /**
- * Trims history to MAX_HISTORY_SIZE, but never evicts pinned entries or
- * invoices; the oldest plain payments go first.
+ * Keeps the newest MAX_HISTORY_SIZE plain payments. Pinned entries and
+ * invoices don't count and are never evicted, so many invoices cannot
+ * crowd new payments out.
  */
 function trimHistory(history: PaymentRecord[]): PaymentRecord[] {
-  if (history.length <= MAX_HISTORY_SIZE) {
-    return history;
-  }
-  const kept = history.filter(isKept).length;
-  let room = Math.max(MAX_HISTORY_SIZE - kept, 0);
+  let plain = 0;
   return history.filter((entry) => {
     if (isKept(entry)) {
       return true;
     }
-    room -= 1;
-    return room >= 0;
+    plain += 1;
+    return plain <= MAX_HISTORY_SIZE;
   });
+}
+
+/**
+ * A draft rewrites its own entry only with the same kind of record: a plain
+ * payment, or the invoice with the same number. An issued invoice is never
+ * turned into a payment (an undo across the mode switch) or into another
+ * invoice (a new number typed into the same form).
+ */
+function sameRecord(entry: PaymentRecord, payment: HistoryPayment): boolean {
+  return entry.invoice?.number === payment.invoice?.number;
 }
 
 /** The format and currency saved by the release before IndexedDB, so they survive the move to the new key. */
@@ -252,7 +259,8 @@ export const paymentStore = create<PaymentHistoryStore>()(
           const { history } = get();
           const fingerprint = getPaymentFingerprint(payment);
           const owned = history.find(
-            (entry) => entry.id === ownedId && !entry.name
+            (entry) =>
+              entry.id === ownedId && !entry.name && sameRecord(entry, payment)
           );
           const duplicate = history.find(
             (entry) =>

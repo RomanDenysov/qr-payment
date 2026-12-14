@@ -82,6 +82,11 @@
       "properties": { "count": "number of lines after adding" },
       "source": "features/invoice/components/invoice-form.tsx"
     },
+    "invoice_profile_cleared": {
+      "description": "User cleared the supplier details remembered in this browser",
+      "properties": null,
+      "source": "features/invoice/components/invoice-form.tsx"
+    },
     "invoice_pdf_downloaded": {
       "description": "An invoice PDF was built and downloaded, from the generator or again from history",
       "properties": {

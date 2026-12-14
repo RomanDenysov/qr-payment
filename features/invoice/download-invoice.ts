@@ -11,7 +11,8 @@ const PRINT_QR_PX = 600;
 
 /**
  * Builds the invoice PDF with its payment QR in the given design and saves
- * it. Used by the generator and by history, so a re-download prints the same.
+ * it. Used by the generator and by history; a re-download prints the same
+ * invoice and payment, with the QR in the design picked now.
  */
 export async function downloadInvoicePdf(
   invoice: Invoice,

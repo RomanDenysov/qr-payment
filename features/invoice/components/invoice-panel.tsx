@@ -26,6 +26,8 @@ import {
   useDraftData,
   useDraftInvoice,
 } from "@/features/payment/draft-store";
+import type { PaymentFormData } from "@/features/payment/schema";
+import { getPaymentFingerprint } from "@/features/payment/store";
 import { useUndoShortcuts } from "@/features/payment/undo";
 import type { LiveQr } from "@/features/payment/use-live-qr";
 import { useLiveQr } from "@/features/payment/use-live-qr";
@@ -102,7 +104,7 @@ function useIssues(invoice: Invoice, state: LiveQr): Issue[] {
 function MissingList({ issues }: { issues: Issue[] }) {
   const t = useTranslations("Invoice.missing");
   return (
-    <div className="bg-card border p-4 text-sm" role="status">
+    <div className="bg-card border p-4 text-sm">
       <p className="font-medium">{t("title")}</p>
       <p className="text-muted-foreground mt-1">
         {issues.map((issue, index) => (
@@ -214,6 +216,13 @@ function InvoiceBar({
   );
 }
 
+function samePayment(payment: PaymentFormData): boolean {
+  return (
+    getPaymentFingerprint(payment) ===
+    getPaymentFingerprint(draftStore.getState().draft.data)
+  );
+}
+
 function useInvoiceDownload(actions: QrActionsState) {
   const config = useCustomizerConfig();
   const t = useTranslations("Invoice.actions");
@@ -222,14 +231,18 @@ function useInvoiceDownload(actions: QrActionsState) {
   const download = () =>
     startDownload(async () => {
       try {
-        const rendered = await actions.freshQr();
-        // The invoice as it is at the click, like the QR.
+        // The QR and the invoice of one moment: typing while the QR was
+        // drawn changes the draft, so draw again for the draft as it is now.
+        let rendered = await actions.freshQr();
+        if (!samePayment(rendered.payment)) {
+          rendered = await actions.freshQr();
+        }
         const { invoice } = draftStore.getState().draft;
-        if (!invoice) {
-          throw new Error("The draft holds no invoice");
+        if (!(invoice && samePayment(rendered.payment))) {
+          throw new Error("The invoice changed while its QR was drawn");
         }
         const doc = await downloadInvoicePdf(invoice, rendered.payment, config);
-        actions.delivered("invoice", rendered);
+        actions.delivered("invoice", rendered, invoice);
         track("invoice_pdf_downloaded", {
           bilingual: invoice.bilingual,
           customer: invoice.customer.kind,

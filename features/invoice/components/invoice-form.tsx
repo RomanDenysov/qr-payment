@@ -39,6 +39,7 @@ import {
   DUE_DAYS,
   dueDate,
   EU_COUNTRIES,
+  emptySupplier,
   formatForPayer,
   invoiceTotal,
   invoiceVs,
@@ -330,16 +331,30 @@ function SupplierFields({
           />
         </Field>
       </div>
-      {onDone ? (
-        <Button
-          className="h-9 self-start"
-          onClick={onDone}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {onDone ? (
+          <Button
+            className="h-9"
+            onClick={onDone}
+            type="button"
+            variant="outline"
+          >
+            {t("done")}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <button
+          className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-2"
+          onClick={() => {
+            updateSupplier(emptySupplier(supplier.country));
+            track("invoice_profile_cleared");
+          }}
           type="button"
-          variant="outline"
         >
-          {t("done")}
-        </Button>
-      ) : null}
+          {t("clear")}
+        </button>
+      </div>
     </div>
   );
 }
@@ -734,13 +749,13 @@ function ItemRow({
       />
       <div className="[grid-area:q]">
         <QuantityInput
-          aria-label={t("quantity")}
+          aria-label={t("quantityOf", { index: index + 1 })}
           onChange={(quantity) => updateItem(item.id, { quantity })}
           value={item.quantity}
         />
       </div>
       <Input
-        aria-label={t("unit")}
+        aria-label={t("unitOf", { index: index + 1 })}
         className="px-2 [grid-area:u]"
         maxLength={8}
         onChange={(event) => updateItem(item.id, { unit: event.target.value })}
@@ -749,7 +764,7 @@ function ItemRow({
       />
       <div className="[grid-area:p]">
         <CurrencyInput
-          aria-label={`${t("unitPrice")} (${currency})`}
+          aria-label={t("unitPriceOf", { currency, index: index + 1 })}
           className="px-2 text-right font-mono"
           currency={null}
           id={`item-${index}-price`}
@@ -793,7 +808,9 @@ function ItemsSection({
     <section aria-labelledby="inv-items" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle id="inv-items">{t("title")}</SectionTitle>
-        {format === "epc" ? null : (
+        {format === "epc" ? (
+          <span className="text-muted-foreground text-sm">{t("epcEuro")}</span>
+        ) : (
           <ChoiceGroup
             className="w-32"
             label={t("currency")}
@@ -952,7 +969,7 @@ export function InvoiceForm() {
   const invoice = useDraftInvoice();
   const draft = useDraft();
   const { clear } = useDraftActions();
-  const { visibleErrors } = useDraftStatus();
+  const { errors } = useDraftStatus();
   const { canRedo, canUndo, redo, undo } = useUndo();
   const t = useTranslations("Invoice");
   const tUndo = useTranslations("Undo");
@@ -960,8 +977,10 @@ export function InvoiceForm() {
   if (!invoice) {
     return null;
   }
+  // Any payment error in the supplier's fields, shown or not: the missing
+  // list links to them, so they must be on screen.
   const supplierNeedsAttention =
-    Boolean(visibleErrors.iban || visibleErrors.recipientName) ||
+    Boolean(errors.iban || errors.recipientName || errors.bic) ||
     (isCrossBorder(invoice) && !invoice.supplier.vatId.trim());
 
   return (

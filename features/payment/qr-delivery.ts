@@ -4,6 +4,7 @@ import {
   DEFAULT_CUSTOMIZER_CONFIG,
   fillPrimaryColor,
 } from "@/features/customizer/types";
+import type { Invoice } from "@/features/invoice/types";
 import { pingStats } from "@/lib/stats-ping";
 import { draftStore } from "./draft-store";
 import type { HistoryPayment, PaymentFormData } from "./schema";
@@ -93,19 +94,17 @@ function recordValid(qr: RenderedQr): void {
 /**
  * Saves the payment to history under the draft that produced it: the first
  * save creates an entry, later ones update it while the draft keeps changing.
- * In invoice mode the entry carries the invoice as it is now.
+ * An invoice comes only with its PDF, exactly as printed; its QR alone saves
+ * a plain payment.
  */
 export function saveDraftToHistory(
   draftId: string,
-  payment: PaymentFormData
+  payment: PaymentFormData,
+  invoice?: Invoice
 ): void {
   const { draft, actions } = draftStore.getState();
-  const own = draft.id === draftId;
-  const record: HistoryPayment =
-    own && draft.mode === "invoice" && draft.invoice
-      ? { ...payment, invoice: draft.invoice }
-      : payment;
-  const ownedId = own ? draft.historyId : undefined;
+  const record: HistoryPayment = invoice ? { ...payment, invoice } : payment;
+  const ownedId = draft.id === draftId ? draft.historyId : undefined;
   const historyId = paymentStore
     .getState()
     .actions.saveToHistory(record, ownedId);
@@ -139,7 +138,12 @@ const deliveredKeys = new Set<string>();
  * The first time per QR it counts as generated (analytics and the public
  * counter), and the payment goes to history.
  */
-export function recordDelivery(action: DeliveryAction, qr: RenderedQr): void {
+export function recordDelivery(
+  action: DeliveryAction,
+  qr: RenderedQr,
+  /** The invoice printed with this QR, for the "invoice" action. */
+  invoice?: Invoice
+): void {
   recordValid(qr);
   if (!deliveredKeys.has(qr.key)) {
     deliveredKeys.add(qr.key);
@@ -154,6 +158,6 @@ export function recordDelivery(action: DeliveryAction, qr: RenderedQr): void {
     pingStats();
   }
   if (qr.draftId) {
-    saveDraftToHistory(qr.draftId, qr.payment);
+    saveDraftToHistory(qr.draftId, qr.payment, invoice);
   }
 }

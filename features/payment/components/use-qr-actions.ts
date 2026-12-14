@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { useCustomizerConfig } from "@/features/customizer/store";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
+import type { Invoice } from "@/features/invoice/types";
 import type { DeliveryAction, RenderedQr } from "../qr-delivery";
 import { recordDelivery } from "../qr-delivery";
 import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
@@ -13,7 +14,11 @@ import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
 export interface QrActionsState {
   copy: () => void;
   copyPending: boolean;
-  delivered: (action: DeliveryAction, rendered: RenderedQr) => void;
+  delivered: (
+    action: DeliveryAction,
+    rendered: RenderedQr,
+    invoice?: Invoice
+  ) => void;
   download: () => void;
   downloadPending: boolean;
   /** The QR as the draft is right now, so a click right after typing never sends the previous one. */
@@ -43,8 +48,11 @@ export function useQrActions(
     return latest;
   };
 
-  const delivered = (action: DeliveryAction, rendered: RenderedQr) =>
-    recordDelivery(action, rendered);
+  const delivered = (
+    action: DeliveryAction,
+    rendered: RenderedQr,
+    invoice?: Invoice
+  ) => recordDelivery(action, rendered, invoice);
 
   const download = () => {
     const size = customizer.downloadSize;

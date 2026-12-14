@@ -141,7 +141,7 @@ export function HistorySheet({ onOpen }: { onOpen?: () => void } = {}) {
               return (
                 <li className="flex items-center border-b" key={entry.id}>
                   <button
-                    aria-label={`${t("fillForm")}: ${entry.recipientName || entry.iban}`}
+                    aria-label={`${t("fillForm")}: ${label(entry)}`}
                     className="hover:bg-muted flex min-w-0 grow flex-col gap-0.5 px-4 py-3 text-left"
                     onClick={() => {
                       load(entry, { fromHistory: true });

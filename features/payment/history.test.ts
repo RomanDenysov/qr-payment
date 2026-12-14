@@ -177,7 +177,7 @@ describe("invoices in history", () => {
 
   test("the PDF saves the invoice, and the next one continues its number", () => {
     fillInvoice("2026-0013");
-    recordDelivery("invoice", rendered());
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
     expect(history()).toHaveLength(1);
     expect(history()[0]?.invoice?.number).toBe("2026-0013");
     expect(history()[0]?.amount).toBe(120);
@@ -187,7 +187,7 @@ describe("invoices in history", () => {
 
   test("going back to a plain QR does not rewrite the invoice entry", () => {
     fillInvoice("2026-0013");
-    recordDelivery("invoice", rendered());
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
     const [invoice] = history();
     actions().setMode("qr");
     actions().setField("amount", 5);
@@ -199,11 +199,46 @@ describe("invoices in history", () => {
 
   test("invoices are kept when old payments are trimmed", () => {
     fillInvoice("2026-0013");
-    recordDelivery("invoice", rendered());
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
     for (let index = 0; index < 60; index += 1) {
       save(data({ amount: index + 1 }));
     }
-    expect(history()).toHaveLength(50);
+    expect(history().filter((p) => !p.invoice)).toHaveLength(50);
     expect(history().some((p) => p.invoice?.number === "2026-0013")).toBe(true);
+  });
+
+  test("an invoice entry is never rewritten by a plain payment or another number", () => {
+    fillInvoice("2026-0013");
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
+    const [issued] = history();
+    const owned = draftStore.getState().draft.historyId;
+    // An undo back across the mode switch, or a plain save, with its link.
+    save(data({ amount: 10 }), owned);
+    // The same form with a new number and customer.
+    fillInvoice("2026-0014");
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
+    expect(history().find((p) => p.id === issued?.id)).toBe(issued);
+    expect(history().map((p) => p.invoice?.number)).toEqual([
+      "2026-0014",
+      undefined,
+      "2026-0013",
+    ]);
+  });
+
+  test("the QR alone does not save an invoice", () => {
+    fillInvoice("2026-0013");
+    recordDelivery("download", rendered());
+    expect(history()).toHaveLength(1);
+    expect(history()[0]?.invoice).toBeUndefined();
+  });
+
+  test("the suggested number skips numbers already issued", () => {
+    fillInvoice("2026-0011");
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
+    actions().clear();
+    fillInvoice("2026-0010");
+    recordDelivery("invoice", rendered(), draftStore.getState().draft.invoice);
+    actions().clear();
+    expect(draftStore.getState().draft.invoice?.number).toBe("2026-0012");
   });
 });
