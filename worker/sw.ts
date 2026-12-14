@@ -3,7 +3,7 @@ import type {
   SerwistGlobalConfig,
   SerwistPlugin,
 } from "serwist";
-import { ExpirationPlugin, NetworkFirst, Serwist } from "serwist";
+import { NetworkFirst, Serwist } from "serwist";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -22,26 +22,22 @@ declare const self: ServiceWorkerGlobalScope;
 /**
  * Pages are not precached: Serwist serves its precache before any other
  * route, so the locale redirect in proxy.ts and a new deploy would never
- * reach a visitor who is online. Instead the pages go to a cache of this
- * build, filled at install, that a navigation reads only when the network
- * fails or takes longer than 4 s. The cache is per build because a page
- * links the chunks of its own build, and only those are precached.
+ * reach a visitor who is online. Instead the pages of the languages in use
+ * go to a cache of this build, which a navigation reads only when the
+ * network fails or takes longer than 4 s. Only pages whose scripts this
+ * worker precached are kept: a page from a newer deploy would load chunks
+ * that are nowhere offline.
  */
 const PAGES_CACHE = `pages-${__SW_VERSION__}`;
 
-/** The language the page that registered the worker was in; its pages are cached. */
-const LOCALE = new URL(self.location.href).searchParams.get("locale") ?? "";
-const PAGES = __SW_PAGES__[LOCALE] ?? __SW_PAGES__.sk ?? [];
+const localeOf = (pathname: string) =>
+  ["cs", "en"].find(
+    (locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)
+  ) ?? "sk";
 
-/**
- * Only a page itself is cached. A redirect (the locale redirect on "/") is
- * an opaque response a later visit must not replay under a query-less key.
- */
-const onlyPages: SerwistPlugin = {
-  cacheWillUpdate: ({ response }) =>
-    Promise.resolve(
-      response.status === 200 && response.type === "basic" ? response : null
-    ),
+/** Navigations never write the cache: it holds only pages checked against this build. */
+const readOnly: SerwistPlugin = {
+  cacheWillUpdate: () => Promise.resolve(null),
 };
 
 /** One cache entry per page, whatever query a share link or campaign adds. */
@@ -86,11 +82,7 @@ const serwist = new Serwist({
       handler: new NetworkFirst({
         cacheName: PAGES_CACHE,
         networkTimeoutSeconds: 4,
-        plugins: [
-          withoutQuery,
-          onlyPages,
-          new ExpirationPlugin({ maxEntries: 60 }),
-        ],
+        plugins: [withoutQuery, readOnly],
       }),
       matcher: ({ request, sameOrigin, url }) =>
         sameOrigin &&
@@ -101,28 +93,76 @@ const serwist = new Serwist({
   skipWaiting: true,
 });
 
-/** The pages that must open offline, fetched fresh for this build. */
-const cachePages = async () => {
+const SCRIPT_RE = /\/_next\/static\/[^"'\s\\]+\.(?:js|css)/gu;
+
+/** Every script and style the page loads is in this worker's precache. */
+const ofThisBuild = (html: string) =>
+  [...html.matchAll(SCRIPT_RE)].every(
+    ([url]) => serwist.getPrecacheKeyForUrl(url) !== undefined
+  );
+
+/** Caches the offline pages of a language, fresh or only the missing ones. */
+const cachePages = async (locale: string, missingOnly: boolean) => {
   const cache = await caches.open(PAGES_CACHE);
   await Promise.all(
-    PAGES.map(async (page) => {
+    (__SW_PAGES__[locale] ?? []).map(async (page) => {
+      if (missingOnly && (await cache.match(page))) {
+        return;
+      }
       const response = await fetch(page, { cache: "reload" });
       if (!response.ok) {
         return;
       }
-      // A followed redirect can't answer a navigation. proxy.ts sends a
-      // Czech or English visitor from "/" to "/cs" or "/en", cached as pages
-      // of their own, so "/" is kept as that redirect.
-      await cache.put(
-        page,
-        response.redirected ? Response.redirect(response.url, 302) : response
-      );
+      if (response.redirected) {
+        // A followed redirect can't answer a navigation. proxy.ts sends a
+        // Czech or English visitor from "/" to /cs or /en, cached as pages
+        // of their own, so "/" is kept as that redirect.
+        await cache.put(page, Response.redirect(response.url, 302));
+      } else if (ofThisBuild(await response.clone().text())) {
+        await cache.put(page, response);
+      }
     })
   );
 };
 
+/** The languages of open tabs and of the pages older builds kept offline. */
+const localesInUse = async () => {
+  const windows = await self.clients.matchAll({
+    includeUncontrolled: true,
+    type: "window",
+  });
+  const cached = await Promise.all(
+    (await caches.keys())
+      .filter((key) => key.startsWith("pages-"))
+      .map(async (key) => (await caches.open(key)).keys())
+  );
+  const paths = [
+    ...windows.map((client) => new URL(client.url).pathname),
+    // "/" is in every language's list, so it says nothing.
+    ...cached
+      .flat()
+      .map((request) => new URL(request.url).pathname)
+      .filter((path) => path !== "/"),
+  ];
+  const locales = new Set(paths.map(localeOf));
+  return locales.size > 0 ? [...locales] : ["sk"];
+};
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(cachePages());
+  event.waitUntil(
+    localesInUse().then((locales) =>
+      Promise.all(locales.map((locale) => cachePages(locale, false)))
+    )
+  );
+});
+
+// A page tells the worker its language on every load, so switching
+// language also keeps the new one offline.
+self.addEventListener("message", (event) => {
+  const data = event.data as { locale?: unknown; type?: unknown } | null;
+  if (data?.type === "cache-pages" && typeof data.locale === "string") {
+    event.waitUntil(cachePages(data.locale, true));
+  }
 });
 
 self.addEventListener("activate", (event) => {

@@ -1121,6 +1121,8 @@
     "restored": "Backup restored. Added payments: {payments}, invoices: {invoices}, designs: {designs}.",
     "restoredNothing": "Backup restored. Everything in it was already here.",
     "notABackup": "This file is not a QR Platby backup.",
+    "nothingValid": "The backup has no entry that could be read.",
+    "settings": "Settings and pins from the backup were taken over too.",
     "restoreFailed": "Could not restore the backup",
     "fileName": "backup",
     "tooLarge": "This file is too large to be a QR Platby backup.",

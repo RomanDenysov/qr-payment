@@ -157,8 +157,8 @@ export default async function LocaleLayout({ children, params }: Props) {
             // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline service worker registration
             dangerouslySetInnerHTML={{
               __html:
-                // The page's language picks the pages the worker keeps offline.
-                'if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/serwist/sw.js?locale="+document.documentElement.lang,{scope:"/"}).catch(function(){})})',
+                // The page's language tells the worker which pages to keep offline.
+                'if("serviceWorker"in navigator)addEventListener("load",function(){var w=navigator.serviceWorker;w.register("/serwist/sw.js",{scope:"/"}).then(function(){return w.ready}).then(function(r){r.active&&r.active.postMessage({type:"cache-pages",locale:document.documentElement.lang})}).catch(function(){})})',
             }}
           />
         )}

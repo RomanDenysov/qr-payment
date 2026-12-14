@@ -354,10 +354,11 @@ describe("history rows", () => {
     await savePayments(tabA, { history: [payment("1")] });
     adoptPayments(tabB, await loadPayments(tabB));
     await savePayments(tabB, { history: [payment("2"), payment("1")] });
-    // Tab A never saw "2": clearing its own history removes only "1".
-    await savePayments(tabA, { history: [] });
+    // Tab A never saw "2": deleting its own entry removes only "1".
+    const stale = await savePayments(tabA, { history: [payment("3")] });
+    expect(stale).toBe(true);
     const left = await loadPayments(tabB);
-    expect(left?.history.map((entry) => entry.id)).toEqual(["2"]);
+    expect(left?.history.map((entry) => entry.id).sort()).toEqual(["2", "3"]);
   });
 });
 
@@ -448,5 +449,55 @@ describe("syncing tabs", () => {
       true
     );
     expect((await loadProfile(db))?.lastIssued).toEqual(later);
+  });
+
+  test("a stale tab's save keeps another tab's pin and logo", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const config = structuredClone(DEFAULT_CUSTOMIZER_CONFIG);
+    await savePayments(tabA, { history: [payment("1"), payment("2")] });
+    await saveDesigns(tabA, { config, templates: [] });
+    adoptPayments(tabB, await loadPayments(tabB));
+    adoptDesigns(tabB, await loadDesigns(tabB));
+    adoptPayments(tabA, await loadPayments(tabA));
+    adoptDesigns(tabA, await loadDesigns(tabA));
+    await savePayments(tabA, {
+      history: [payment("1", { name: "Nájom" }), payment("2")],
+    });
+    await saveDesigns(tabA, {
+      config: { ...config, logo: LOGO },
+      templates: [],
+    });
+    // Tab B has not read either change and saves one of its own.
+    expect(
+      await savePayments(tabB, {
+        history: [payment("3"), payment("1"), payment("2")],
+      })
+    ).toBe(true);
+    expect(
+      await saveDesigns(tabB, {
+        config,
+        templates: [{ config, id: "t", name: "B" }],
+      })
+    ).toBe(true);
+    const history = await loadPayments(tabA);
+    expect(history?.history.find((entry) => entry.id === "1")?.name).toBe(
+      "Nájom"
+    );
+    expect(history?.history.map((entry) => entry.id)).toEqual(["3", "1", "2"]);
+    const designs = await loadDesigns(tabA);
+    expect(designs?.config.logo).toBe(LOGO);
+    expect(designs?.templates.map((template) => template.id)).toEqual(["t"]);
+  });
+
+  test("Clear history removes entries this tab never saw", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const tabA = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    const tabB = new QrPlatbyDb(name, { IDBKeyRange, indexedDB });
+    adoptPayments(tabB, await loadPayments(tabB));
+    await savePayments(tabA, { history: [payment("2")] });
+    await savePayments(tabB, { history: [] });
+    expect(await loadPayments(tabA)).toBeNull();
   });
 });

@@ -131,11 +131,22 @@ function start(): void {
       // Another tab changed the design. Undo here must not bring the old one
       // back, so every step keeps the new design and undoes only the payment.
       const rebase = (step: Snapshot) => ({ ...step, config: state.config });
-      undoStore.setState(({ future, past }) => ({
-        future: future.map(rebase),
-        past: past.map(rebase),
-      }));
       current = current && rebase(current);
+      // A step that only changed the design is now no step at all.
+      const differs = (step: Snapshot, next: Snapshot | null | undefined) =>
+        !next ||
+        step.draft.id !== next.draft.id ||
+        changedDraftKeys(step.draft, next.draft).length > 0;
+      const distinct = (steps: Snapshot[]) =>
+        steps
+          .map(rebase)
+          .filter((step, index, all) =>
+            differs(step, all[index + 1] ?? current)
+          );
+      undoStore.setState(({ future, past }) => ({
+        future: distinct(future),
+        past: distinct(past),
+      }));
       return;
     }
     record(

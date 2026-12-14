@@ -210,7 +210,7 @@ const templateSchema = z.object({
   name: text(),
 });
 
-const issuedSchema = z.object({ issueDate: text(), number: text() });
+const issuedSchema = z.object({ issueDate: z.iso.date(), number: text() });
 
 /** Larger than any real backup: thousands of invoices and 30 designs with logos. */
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -298,6 +298,8 @@ export interface RestoreCounts {
   /** Plain payments older than the history limit allows next to the ones here. */
   overLimit: number;
   payments: number;
+  /** Entries here that took a pin or a later invoice copy, and settings taken from the file: the design in use, the supplier, the invoice numbering. */
+  settings: number;
   skipped: number;
 }
 
@@ -315,7 +317,7 @@ function combine(kept: PaymentRecord, entry: PaymentRecord): PaymentRecord {
     entry.invoice && entry.createdAt > kept.createdAt
       ? { ...entry, id: kept.id }
       : kept;
-  return name ? { ...base, name } : base;
+  return name && base.name !== name ? { ...base, name } : base;
 }
 
 /**
@@ -350,19 +352,19 @@ function mergeHistory(
     byKey.set(entryKey(entry), merged.length - 1);
   };
 
-  const candidates: PaymentRecord[] = [];
+  const candidates = new Map<string, PaymentRecord>();
   for (const entry of incoming) {
-    const index = byKey.get(entryKey(entry));
+    const key = entryKey(entry);
+    const index = byKey.get(key);
     const kept = index === undefined ? undefined : merged[index];
     if (index !== undefined && kept) {
       merged[index] = combine(kept, entry);
+      counts.settings += merged[index] === kept ? 0 : 1;
     } else if (entry.invoice) {
       add(entry);
       counts.invoices += 1;
-    } else if (
-      !candidates.some((other) => entryKey(other) === entryKey(entry))
-    ) {
-      candidates.push(entry);
+    } else if (!candidates.has(key)) {
+      candidates.set(key, entry);
     }
   }
 
@@ -370,7 +372,7 @@ function mergeHistory(
     0,
     MAX_HISTORY_SIZE - current.filter((entry) => !isKept(entry)).length
   );
-  for (const entry of candidates.sort(newestFirst)) {
+  for (const entry of [...candidates.values()].sort(newestFirst)) {
     const pinned = isKept(entry);
     if (!(pinned || room > 0)) {
       counts.overLimit += 1;
@@ -416,7 +418,10 @@ function mergeDesigns(
   }
   const config = structuredClone(incoming.config);
   migrateConfig(config);
-  return { config, templates };
+  return {
+    config: sameConfig(config, current.config) ? current.config : config,
+    templates,
+  };
 }
 
 /** Merges a backup into what this browser holds; nothing here is deleted or overwritten by older data. */
@@ -429,6 +434,7 @@ export function mergeBackup(
     invoices: 0,
     overLimit: 0,
     payments: 0,
+    settings: 0,
     skipped: backup.skipped,
   };
   const history = mergeHistory(current.history, backup.history, counts);
@@ -442,12 +448,14 @@ export function mergeBackup(
     (backup.invoiceProfile.supplier
       ? normalizeSupplier(backup.invoiceProfile.supplier)
       : null);
+  const lastIssued = latestIssued(issued) ?? null;
+  counts.settings += [
+    designs.config !== current.designs.config,
+    supplier !== current.invoiceProfile.supplier,
+    lastIssued !== current.invoiceProfile.lastIssued,
+  ].filter(Boolean).length;
   return {
     counts,
-    state: {
-      designs,
-      history,
-      invoiceProfile: { lastIssued: latestIssued(issued) ?? null, supplier },
-    },
+    state: { designs, history, invoiceProfile: { lastIssued, supplier } },
   };
 }

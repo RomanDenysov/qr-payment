@@ -1121,6 +1121,8 @@
     "restored": "Záloha načítaná. Pribudli platby: {payments}, faktúry: {invoices}, dizajny: {designs}.",
     "restoredNothing": "Záloha načítaná. Všetko z nej tu už bolo.",
     "notABackup": "Tento súbor nie je záloha z QR Platby.",
+    "nothingValid": "V zálohe nie je žiadny záznam, ktorý by sa dal načítať.",
+    "settings": "Prevzali sa aj nastavenia a pripnutia zo zálohy.",
     "restoreFailed": "Zálohu sa nepodarilo načítať",
     "fileName": "zaloha",
     "tooLarge": "Súbor je príliš veľký na zálohu z QR Platby.",

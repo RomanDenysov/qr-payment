@@ -40,8 +40,8 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     ].map((url) => ({ revision: version, url })),
     esbuildOptions: {
       define: {
-        // Per locale: the worker caches the pages of the language it was
-        // registered from (?locale=), not all three.
+        // Per locale: the worker caches the pages of the languages in use,
+        // not all three.
         __SW_PAGES__: JSON.stringify(
           Object.fromEntries(
             routing.locales.map((locale) => [locale, pagesOf(locale)])

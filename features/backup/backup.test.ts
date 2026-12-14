@@ -150,6 +150,8 @@ describe("mergeBackup", () => {
       invoices: 1,
       overLimit: 0,
       payments: 1,
+      // the design in use, the supplier and the invoice numbering
+      settings: 3,
       skipped: 0,
     });
     expect(state.history.map((entry) => entry.id)).toEqual(["1", "2"]);
@@ -168,24 +170,35 @@ describe("mergeBackup", () => {
     });
     const { counts, state } = mergeBackup(here, backup);
     expect(counts.payments).toBe(0);
+    expect(counts.settings).toBe(1);
     expect(state.history).toHaveLength(1);
     expect(state.history[0]).toMatchObject({ id: "1", name: "Nájom" });
   });
 
   test("restoring the same backup twice adds nothing", () => {
     const backup = backupOf({
-      ...empty,
+      designs: {
+        config: design("#112233"),
+        templates: [{ config: design("#445566"), id: "t1", name: "Modrý" }],
+      },
       history: [
-        payment("1"),
+        payment("1", { name: "Nájom" }),
         payment("2", { invoice: invoice("2026-0001", "Kaviareň") }),
       ],
+      invoiceProfile: {
+        lastIssued: { issueDate: "2026-12-10", number: "2026-0001" },
+        supplier: emptySupplier("SK"),
+      },
     });
     const once = mergeBackup(empty, backup).state;
     const twice = mergeBackup(once, backup);
-    expect(twice.counts).toMatchObject({
+    expect(twice.counts).toEqual({
       designs: 0,
       invoices: 0,
+      overLimit: 0,
       payments: 0,
+      settings: 0,
+      skipped: 0,
     });
     expect(twice.state.history).toEqual(once.history);
   });

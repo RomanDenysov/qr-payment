@@ -8,8 +8,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   customizerStore,
+  sameConfig,
   useCustomizerReady,
 } from "@/features/customizer/store";
+import { DEFAULT_CUSTOMIZER_CONFIG } from "@/features/customizer/types";
 import { profileStore } from "@/features/invoice/profile-store";
 import { paymentStore, useHistoryReady } from "@/features/payment/store";
 import { requestPersistentStorage } from "@/features/storage/persist";
@@ -59,10 +61,16 @@ export function BackupActions() {
   const profileReady = profileStore((state) => state.ready);
   const ready = historyReady && designsReady && profileReady;
   const hasData = paymentStore((state) => state.history.length > 0);
-  const hasTemplates = customizerStore((state) => state.templates.length > 0);
-  const hasSupplier = profileStore((state) => state.supplier !== null);
+  const hasDesigns = customizerStore(
+    (state) =>
+      state.templates.length > 0 ||
+      !sameConfig(state.config, DEFAULT_CUSTOMIZER_CONFIG)
+  );
+  const hasProfile = profileStore(
+    (state) => state.supplier !== null || state.lastIssued !== null
+  );
   // An empty file would only overwrite the date of a real backup.
-  const empty = !(hasData || hasTemplates || hasSupplier);
+  const empty = !(hasData || hasDesigns || hasProfile);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -110,16 +118,29 @@ export function BackupActions() {
         return;
       }
       const backup = parseBackup(await file.text());
+      const nothingValid =
+        backup.skipped > 0 &&
+        backup.history.length === 0 &&
+        backup.designs.templates.length === 0;
+      if (nothingValid) {
+        track("backup_restore_failed", { reason: "nothing_valid" });
+        toast.error(t("nothingValid"), {
+          description: t("skipped", { count: backup.skipped }),
+        });
+        return;
+      }
       const { counts, state } = mergeBackup(currentState(), backup);
       applyState(state);
       track("backup_restored", { ...counts });
       const added = counts.payments + counts.invoices + counts.designs;
       const notes = [
+        counts.settings > 0 && t("settings"),
         counts.overLimit > 0 && t("overLimit", { count: counts.overLimit }),
         counts.skipped > 0 && t("skipped", { count: counts.skipped }),
       ].filter(Boolean);
+      const changed = added + counts.settings + counts.overLimit > 0;
       toast.success(
-        added > 0 ? t("restored", { ...counts }) : t("restoredNothing"),
+        changed ? t("restored", { ...counts }) : t("restoredNothing"),
         notes.length > 0 ? { description: notes.join(" ") } : undefined
       );
       requestPersistentStorage();
