@@ -70,7 +70,7 @@
     "reader": "Čtečka QR plateb"
   },
   "Announcement": {
-    "message": "Novinky: volitelná pole platby (datum splatnosti, číslo faktury, BIC a další) a jméno příjemce je u PAY by square povinné.",
+    "message": "Novinky: faktura s QR platbou pro neplátce DPH, historie se zálohou do souboru a generátor funguje i offline.",
     "close": "Zavřít",
     "readMore": "Zobrazit změny"
   },

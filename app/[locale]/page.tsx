@@ -44,8 +44,8 @@ export default async function Page({ params }: Props) {
           className="sticky top-0 z-30 -mx-4 md:-mx-8 lg:hidden"
           id={MOBILE_QR_SLOT_ID}
         />
-        <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,600px)_400px] lg:justify-between lg:gap-14">
-          <div className="flex min-w-0 flex-col gap-6">
+        <div className="grid gap-12 pt-10 lg:grid-cols-[minmax(0,600px)_400px] lg:justify-between lg:gap-16">
+          <div className="flex min-w-0 flex-col gap-10">
             <GeneratorHeading />
             <GeneratorForm />
           </div>
@@ -54,7 +54,7 @@ export default async function Page({ params }: Props) {
       </section>
       <nav
         aria-label={ta("label")}
-        className="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t pt-6 pb-8 text-sm"
+        className="mt-24 flex flex-wrap gap-x-6 gap-y-2 border-t pt-8 pb-12 text-sm"
       >
         <a
           className="text-link underline underline-offset-2"
@@ -79,11 +79,11 @@ export default async function Page({ params }: Props) {
       <UsageStats />
       {/* okfaktura has a Slovak and a Czech site; en has none of its own. */}
       {locale === "sk" || locale === "cs" ? (
-        <OkfakturaBanner className="mt-16" czech={locale === "cs"} />
+        <OkfakturaBanner className="mt-20" czech={locale === "cs"} />
       ) : null}
-      <CommunityBanner className={locale === "en" ? "mt-16" : "mt-6"} />
-      <FaqSection className="mt-16" locale={locale} />
-      <section className="mt-16 scroll-mt-20 space-y-6" id="api">
+      <CommunityBanner className={locale === "en" ? "mt-20" : "mt-6"} />
+      <FaqSection className="mt-20" locale={locale} />
+      <section className="mt-20 scroll-mt-20 space-y-6" id="api">
         <h2 className="text-foreground text-xl font-semibold">
           {tm("sectionApi")}
         </h2>

@@ -70,7 +70,7 @@
     "reader": "Payment QR reader"
   },
   "Announcement": {
-    "message": "New: optional payment fields (due date, invoice number, BIC and more), and the recipient name is now required for PAY by square.",
+    "message": "New: invoices with a QR payment for non-VAT payers, a history page with a backup file, and the generator works offline.",
     "close": "Close",
     "readMore": "Read changelog"
   },

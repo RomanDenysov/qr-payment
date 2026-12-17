@@ -72,14 +72,14 @@ export default async function GuidesPage({ params }: Props) {
   ];
 
   return (
-    <div className="flex-1 pt-5 sm:pt-8 md:pt-16">
+    <div className="flex-1 pt-10">
       <JsonLdScript
         data={breadcrumbJsonLd(locale, tNav("home"), {
           name: t("h1"),
           path: GUIDES_PATH,
         })}
       />
-      <div className="mx-auto max-w-4xl">
+      <div className="max-w-4xl">
         <h1 className="text-foreground text-[28px] leading-9 font-semibold">
           {t("h1")}
         </h1>

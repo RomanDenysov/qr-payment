@@ -65,7 +65,7 @@ export async function HomeContentSections() {
         </ol>
       </section>
 
-      <section className="mt-16 scroll-mt-20 space-y-6" id="formats">
+      <section className="mt-20 scroll-mt-20 space-y-6" id="formats">
         <h2 className={SECTION_HEADING_CLASS}>{t("section1Title")}</h2>
         <p className="text-muted-foreground max-w-prose">
           {t("section1Para1")}
@@ -100,7 +100,7 @@ export async function HomeContentSections() {
         </div>
       </section>
 
-      <section className="mt-16 space-y-6">
+      <section className="mt-20 space-y-6">
         <h2 className={SECTION_HEADING_CLASS}>{t("section3Title")}</h2>
         <div className="grid gap-8 sm:grid-cols-2">
           <BankColumn banks={banksSlovak} title={t("section3Col1")} />

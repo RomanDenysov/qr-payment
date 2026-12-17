@@ -43,6 +43,9 @@
   --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-in-out-quad: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  /* Emil Kowalski: a strong ease-out for what enters, ease-in-out for what moves on screen. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
   --animate-qr-reveal: qr-reveal 300ms cubic-bezier(0.215, 0.61, 0.355, 1);
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-shake: shake 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -216,13 +219,35 @@
   }
 }
 
+/*
+ * Switching between "QR kód" and "QR kód + faktúra": what the new mode
+ * brings in rises 2 px and fades in (200 ms, strong ease-out; the panel
+ * 40 ms later through --mode-enter-delay); what it replaces leaves at once.
+ * Set by features/invoice/components/generator.tsx only after the user
+ * switches, never on page load. Fill "backwards" only, so nothing holds a
+ * transform afterwards.
+ */
+[data-mode-enter] > * {
+  animation: mode-enter 200ms var(--ease-out-strong)
+    var(--mode-enter-delay, 0ms) backwards;
+}
+
+@keyframes mode-enter {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

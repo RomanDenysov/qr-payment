@@ -59,7 +59,7 @@ export function UsageStats() {
 
   if (stats === undefined) {
     return (
-      <section aria-hidden className="mt-16">
+      <section aria-hidden className="mt-20">
         <div className="grid gap-4 sm:grid-cols-3">
           {SKELETON_CARDS.map((key) => (
             <Skeleton className="h-[6.5rem] sm:h-[6.95rem]" key={key} />
@@ -77,7 +77,7 @@ export function UsageStats() {
   const format = new Intl.NumberFormat(locale);
 
   return (
-    <section className="fade-in-0 animate-in ease-out-quad mt-16 duration-200">
+    <section className="fade-in-0 animate-in ease-out-quad mt-20 duration-200">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label={t("totalLabel")} value={format.format(stats.total)} />
         <StatCard

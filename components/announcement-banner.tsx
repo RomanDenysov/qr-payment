@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 
-const ANNOUNCEMENT_ID = "optional-fields-payee-name";
+const ANNOUNCEMENT_ID = "invoice-history-offline";
 const STORAGE_PREFIX = "announcement-dismissed-";
 
 export function AnnouncementBanner() {

@@ -211,7 +211,7 @@ export function OptionalFields({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {keys.map((key) => {
         const config = OPTIONAL_FIELDS[key];
         const id = `opt-${key}`;
@@ -234,7 +234,7 @@ export function OptionalFields({
                   <IconX />
                 </Button>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
                 <StandingOrderFields
                   errors={errors}
                   onBlur={onBlur}

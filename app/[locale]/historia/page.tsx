@@ -25,7 +25,7 @@ export default async function HistoryPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: "History.page" });
 
   return (
-    <div className="flex flex-1 flex-col gap-6 pt-8 pb-16">
+    <div className="flex flex-1 flex-col gap-6 pt-10 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-foreground text-[28px] leading-9 font-semibold">
