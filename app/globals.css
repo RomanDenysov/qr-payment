@@ -266,3 +266,8 @@
     outline-offset: 2px;
   }
 }
+
+/* A dismissed announcement, hidden before paint (components/announcement.ts). */
+html[data-announcement-dismissed] [data-announcement] {
+  display: none;
+}

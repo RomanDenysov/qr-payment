@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Analytics } from "@/components/analytics";
+import { ANNOUNCEMENT_SCRIPT } from "@/components/announcement";
 import { AnnouncementBanner } from "@/components/announcement-banner";
-import { ConsentBanner } from "@/components/consent-banner";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -128,6 +128,10 @@ export default async function LocaleLayout({ children, params }: Props) {
       <head>
         <link href="https://va.vercel-scripts.com" rel="dns-prefetch" />
         <link href="/openapi.json" rel="describedby" type="application/json" />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script that hides a dismissed announcement before paint
+          dangerouslySetInnerHTML={{ __html: ANNOUNCEMENT_SCRIPT }}
+        />
       </head>
       <body className="relative flex min-h-screen flex-col">
         <SkipLink />
@@ -148,7 +152,6 @@ export default async function LocaleLayout({ children, params }: Props) {
             </div>
             <JsonLd />
             <Toaster />
-            <ConsentBanner />
             <Analytics />
             <WebMcpProvider />
           </ThemeProvider>

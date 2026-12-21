@@ -8,6 +8,7 @@ import { getMessages } from "next-intl/server";
 const SERVER_ONLY = new Set([
   "Changelog",
   "Community",
+  "Consent",
   "Footer",
   "Guide",
   "Guides",

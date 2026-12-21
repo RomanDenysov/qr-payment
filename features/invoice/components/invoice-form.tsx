@@ -181,6 +181,7 @@ function SupplierFields({
   supplier: Supplier;
 }) {
   const t = useTranslations("Invoice.supplier");
+  const tInvoice = useTranslations("Invoice");
   const { update, updateSupplier } = useInvoiceUpdates();
   const { touch } = useDraftActions();
   const { visibleErrors } = useDraftStatus();
@@ -236,7 +237,9 @@ function SupplierFields({
           <Input
             id="sup-city"
             onChange={(event) => updateSupplier({ city: event.target.value })}
-            placeholder={czech ? "120 00 Praha 2" : "040 01 Košice"}
+            placeholder={tInvoice("example", {
+              value: czech ? "120 00 Praha 2" : "040 01 Košice",
+            })}
             value={supplier.city}
           />
         </Field>
@@ -282,7 +285,9 @@ function SupplierFields({
             onChange={(event) =>
               updateSupplier({ vatId: event.target.value.toUpperCase() })
             }
-            placeholder={czech ? "CZ12345678" : "SK2023456789"}
+            placeholder={tInvoice("example", {
+              value: czech ? "CZ12345678" : "SK2023456789",
+            })}
             value={supplier.vatId}
           />
         </Field>

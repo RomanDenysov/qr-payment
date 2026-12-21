@@ -7,8 +7,6 @@ import {
   IconLoader2,
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
-import { CurrencyCode } from "bysquare/pay";
-import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import { useTranslations } from "next-intl";
 import { useDeferredValue, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,15 +14,13 @@ import { PageSpinner } from "@/components/page-spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ExportFormatMenu } from "@/features/customizer/components/export-format-menu";
-import { renderCustomizerQR } from "@/features/customizer/renderer";
-import { validateScannability } from "@/features/customizer/scannability";
 import type { CustomizerConfig } from "@/features/customizer/types";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
 import type { DeliveryAction } from "@/features/payment/qr-delivery";
 import { qrKey, recordDelivery } from "@/features/payment/qr-delivery";
-import { buildQrPayload } from "@/features/payment/qr-payload";
 import { resizePngDataUrl } from "@/features/payment/resize-qr";
 import type { PaymentFormData } from "@/features/payment/schema";
+import type { ScanState } from "../render-and-scan";
 
 interface Props {
   config: CustomizerConfig;
@@ -38,37 +34,9 @@ interface Drawing {
   url: string;
 }
 
-type ScanState =
-  | { status: "idle" }
-  | { status: "checking" }
-  | { status: "ok" }
-  | { status: "at-risk"; reason: "decode_failed" | "payload_mismatch" };
-
-function buildExpectedPayload(data: PaymentFormData): string | null {
-  const cleanIban = electronicFormatIBAN(data.iban);
-  if (!(cleanIban && isValidIBAN(cleanIban))) {
-    return null;
-  }
-  const currency =
-    data.currency === "CZK" ? CurrencyCode.CZK : CurrencyCode.EUR;
-  const { payload } = buildQrPayload(data, cleanIban, currency);
-  return payload;
-}
-
-async function runRenderAndScan(
-  payment: PaymentFormData,
-  config: CustomizerConfig
-): Promise<{ url: string; scan: ScanState }> {
-  const url = await renderCustomizerQR(payment, config);
-  const expected = buildExpectedPayload(payment);
-  if (!expected) {
-    return { url, scan: { status: "idle" } };
-  }
-  const result = await validateScannability(url, expected);
-  const scan: ScanState = result.ok
-    ? { status: "ok" }
-    : { status: "at-risk", reason: result.reason };
-  return { url, scan };
+/** The renderer, the encoders and the scan check load after the page, in parallel with hydration. */
+function loadRenderAndScan() {
+  return import("../render-and-scan");
 }
 
 export function StudioPreview({ config, draftId, payment }: Props) {
@@ -92,7 +60,10 @@ export function StudioPreview({ config, draftId, payment }: Props) {
     let cancelled = false;
     setScan({ status: "checking" });
 
-    runRenderAndScan(deferredPayment, deferredConfig)
+    loadRenderAndScan()
+      .then(({ runRenderAndScan }) =>
+        runRenderAndScan(deferredPayment, deferredConfig)
+      )
       .then(({ url, scan: nextScan }) => {
         if (cancelled) {
           return;
@@ -144,7 +115,7 @@ export function StudioPreview({ config, draftId, payment }: Props) {
       const url =
         drawing?.key === qrKey(payment, config)
           ? drawing.url
-          : await renderCustomizerQR(payment, config);
+          : await (await loadRenderAndScan()).renderQr(payment, config);
       const resized = await resizePngDataUrl(url, targetPx);
       const link = document.createElement("a");
       link.href = resized;
