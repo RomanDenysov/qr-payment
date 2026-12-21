@@ -54,7 +54,7 @@ features/payment/         # Payment feature module
   draft.ts                # Draft type, empty payment, helpers (toPaymentData, currencyForFormat)
   draft-store.ts          # The payment being edited: one draft read by the form, the QR preview and /studio, saved to IndexedDB
   use-draft-status.ts     # Zod validation of the draft: errors, errors to show (touched fields), missing required fields
-  use-live-qr.ts          # Draws the QR from the draft and the design as they change; hides it while the draft is invalid
+  use-live-qr.ts          # Draws the QR from the draft and the design as they change; hides it while the draft is invalid. Loads the renderer and encoders (bysquare, lzma, SPAYD) lazily, on idle
   qr-delivery.ts          # qr_generated + stats ping when a QR leaves the page, qr_valid, saving the draft to history
   undo.ts                 # Undo/redo stack over the draft and the design, Ctrl+Z shortcuts
   qr-generator.ts         # QR code generation with canvas overlay
@@ -85,6 +85,7 @@ features/customizer/      # Unified QR customizer (home sheet + /studio page)
   guardrails.ts           # checkGuardrails (logo cap, low contrast, weak gradient) for live customizer feedback
   scannability.ts         # validateScannability (jsQR round-trip; jsqr is dynamic-imported)
   components/             # Shared customizer UI (color/dot/text/logo/frame controls + sheet + templates)
+features/studio/          # /studio page; render-and-scan.ts holds the renderer and the jsQR scan check, loaded after the page
 features/reader/          # Payment QR reader page (/citacka-qr-platby)
   decode-payload.ts       # QR text -> PaymentFormData for bysquare, SPAYD, EPC, with warnings (bun test alongside)
   read-qr-image.ts        # Image file -> QR text via jsQR (dynamic import)
@@ -98,13 +99,14 @@ features/storage/         # IndexedDB persistence (Dexie)
   design-storage.ts       # Current design and templates through row-merge (adoptDesigns), logos moved to assets and dropped when no stored design uses them
   draft-storage.ts        # The draft row; reads rows from before the draft store as unlinked drafts
   profile-storage.ts      # The invoice supplier profile (one row) and the last issued invoice number (meta, only moves forward)
-features/invoice/         # "QR kód + faktúra": the generator's invoice mode (non-VAT-payers, SK/CZ)
+features/invoice/         # "Vystaviť faktúru": the generator's invoice mode (non-VAT-payers, SK/CZ)
   types.ts                # Invoice, Supplier, Customer, InvoiceItem
   invoice.ts              # Pure rules: numbering, totals in cents, VS, format by payer country, the payment an invoice derives, vatBlock, invoiceProblems (bun test alongside)
   labels.ts               # Printed labels in sk/cs/en (the invoice's language, not the UI's) and number/date formatting
   invoice-document.ts     # What the invoice says, laid out once for both the preview and the PDF
   invoice-pdf.ts          # jsPDF A4 with embedded Geist and the QR at 38 mm
   download-invoice.ts     # Builds and saves the PDF (generator and history re-download)
+  sample.ts               # A made-up complete invoice for "Pozrieť vzorovú faktúru": never touches the draft, history or the profile
   profile-store.ts        # Zustand store of the supplier profile, persisted in IndexedDB
   components/             # generator.tsx (mode switch, heading, form/panel switch), invoice-form, invoice-panel, invoice-preview
 features/history/         # Full history page (/historia, cs /historie, en /history), not indexed
@@ -119,6 +121,7 @@ features/faq/             # FAQ data (translated)
 features/docs/            # API docs page components
 features/webmcp/          # Web MCP server provider
 i18n/                     # next-intl config (routing, navigation, request)
+  client-messages.ts      # Which message namespaces reach the client provider: server-only ones stay out, page-only ones (Docs, Backup) go in a nested provider on their page
 lib/api/                  # API utilities
   rate-limiter.ts         # Upstash Redis rate limiting (sliding window)
   qr-schema.ts            # Zod schema + TypeScript types for API
@@ -187,7 +190,7 @@ Hooks (lefthook, installed by `bun install`):
 - **Biome suppression in JSX props**: Use `// biome-ignore` inline comment on the prop line, not `{/* */}` JSX comment
 - **No `client-zip`**: ZIP export uses a zero-dependency manual implementation (STORE method) because Turbopack can't chunk the ESM-only `client-zip` package. Don't re-add it.
 - **`ultracite fix` touches unrelated files**: Auto-fix may reformat files you didn't change (trailing newlines, commas). This is normal - include them in the commit.
-- **Announcement banner**: Change `ANNOUNCEMENT_ID` in `components/announcement-banner.tsx` and update `Announcement.message` in translation files. Old dismissed banners won't block new ones.
+- **Announcement banner**: Change `ANNOUNCEMENT_ID` in `components/announcement.ts` and update `Announcement.message` in translation files. Old dismissed banners won't block new ones. The banner renders on the server; a dismissed one is hidden before paint by `ANNOUNCEMENT_SCRIPT` in the layout `<head>`, so it never appears after hydration and shifts the page.
 - **No analytics on navigation Links**: Don't add `track()` to `onClick` of `<Link>` for route navigation. Track real interactions (form submits, dialog actions, downloads) instead.
 - **IndexedDB data arrives after mount**: history, the draft and designs load a few milliseconds after the first render (`hydratePayments`, `hydrateDraft`, `hydrateCustomizer`). Read them through the store hooks, never copy them into component state at mount. Anything that should apply to the restored draft (URL `?format=`, Czech first-visit defaults) waits for `useDraftReady()`.
 - **The QR is derived, never stored**: `useLiveQr` draws it from the draft and the design. There is no generate button and no `current` payment with an image. Don't cache a data URL in a store; actions call `ensure()` so a click right after typing sends the payment as it is now.
@@ -253,7 +256,7 @@ When modifying the `/api/v1/qr` endpoint, keep these files in sync:
 When changing formats, rate limits, or parameters, also update:
 
 - `packages/mcp-server/src/tools.ts` - MCP server tool schemas, FORMATS_INFO, getSuggestion
-- `features/webmcp/use-webmcp-qr.ts` - browser WebMCP tool schema + format validation
+- `features/webmcp/register-webmcp-qr.ts` - browser WebMCP tool schema + format validation
 - `public/llms.txt` and `public/llms-full.txt` - LLM-optimized documentation
 - `docs/chatgpt-gpt/gpt-config.md` - ChatGPT Custom GPT system prompt
 - `features/docs/data/parameters.ts` - docs page parameter table

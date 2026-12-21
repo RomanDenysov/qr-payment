@@ -12,6 +12,7 @@ import {
 } from "@/features/payment/qr-shared";
 import type { PaymentFormData } from "@/features/payment/schema";
 import { resolveErrorCorrectionLevel } from "./ecc";
+import { QR_SIZE } from "./qr-size";
 import type {
   CenterTextFont,
   CenterTextSize,
@@ -22,7 +23,7 @@ import type {
 } from "./types";
 import { fillPrimaryColor } from "./types";
 
-export const QR_SIZE = 480;
+export { QR_SIZE } from "./qr-size";
 export const FRAME_SIDE_PADDING = 24;
 export const FRAME_TEXT_GAP = 14;
 const MAX_OUTPUT_WIDTH = 1024;

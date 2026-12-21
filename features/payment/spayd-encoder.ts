@@ -1,12 +1,9 @@
 import { createShortPaymentDescriptor } from "@spayd/core";
 import { electronicFormatIBAN } from "ibantools";
 
-export class SpaydPayloadTooLargeError extends Error {
-  constructor(byteLength: number) {
-    super(`SPAYD payload too large: ${byteLength} bytes`);
-    this.name = "SpaydPayloadTooLargeError";
-  }
-}
+import { SpaydPayloadTooLargeError } from "./spayd-payload-error";
+
+export { SpaydPayloadTooLargeError } from "./spayd-payload-error";
 
 interface SpaydInput {
   amount?: number;

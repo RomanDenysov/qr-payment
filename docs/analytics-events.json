@@ -92,6 +92,13 @@
       "properties": null,
       "source": "features/invoice/components/invoice-form.tsx"
     },
+    "invoice_sample_downloaded": {
+      "description": "A filled-in sample invoice PDF was downloaded from the invoice panel, before the user's own invoice was complete. Takes no number and saves nothing",
+      "properties": {
+        "country": "SK | CZ (the supplier country picked in the form)"
+      },
+      "source": "features/invoice/components/invoice-panel.tsx"
+    },
     "invoice_pdf_downloaded": {
       "description": "An invoice PDF was built and downloaded, from the generator or again from history",
       "properties": {
@@ -229,17 +236,17 @@
     "history_entry_pinned": {
       "description": "User pinned a history entry so it stays on top and is never trimmed",
       "properties": null,
-      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
     },
     "history_entry_unpinned": {
       "description": "User unpinned a history entry",
       "properties": null,
-      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
     },
     "history_item_selected": {
       "description": "User loaded a previous payment from history into the form",
       "properties": { "source": "sheet | page" },
-      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
     },
     "history_exported": {
       "description": "User exported the selected history entries to CSV on the history page",
@@ -337,11 +344,6 @@
   },
 
   "misc": {
-    "consent_banner_dismissed": {
-      "description": "User dismissed the cookie/analytics consent banner",
-      "properties": null,
-      "source": "components/consent-banner.tsx"
-    },
     "support_link_clicked": {
       "description": "User clicked the Buy me a coffee link",
       "properties": { "placement": "footer | home", "locale": "sk | en | cs" },

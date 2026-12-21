@@ -36,6 +36,7 @@ export function Footer() {
   const tHome = useTranslations("HomeContent");
   const tCommunity = useTranslations("Community");
   const tFeedback = useTranslations("Feedback");
+  const tConsent = useTranslations("Consent");
 
   return (
     <footer className="text-muted-foreground mt-auto pt-20 pb-6 text-sm">
@@ -45,6 +46,7 @@ export function Footer() {
             <AppLogo />
           </Link>
           <p className="text-xs/relaxed">{t("privacy")}</p>
+          <p className="text-xs/relaxed">{tConsent("message")}</p>
           <p className="text-xs/relaxed">{t("hobbyNotice")}</p>
         </div>
 

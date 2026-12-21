@@ -5,6 +5,7 @@ import {
   IconArrowUpRight,
   IconCheck,
   IconDownload,
+  IconFileText,
 } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useLocale, useTranslations } from "next-intl";
@@ -36,6 +37,7 @@ import { downloadInvoicePdf } from "../download-invoice";
 import type { InvoiceProblem, VatBlock } from "../invoice";
 import { invoiceProblems, vatBlock } from "../invoice";
 import { invoiceDocument } from "../invoice-document";
+import { sampleInvoice } from "../sample";
 import type { Invoice, SupplierCountry } from "../types";
 import { InvoicePreview } from "./invoice-preview";
 
@@ -101,10 +103,18 @@ function useIssues(invoice: Invoice, state: LiveQr): Issue[] {
   return issues;
 }
 
-function MissingList({ issues }: { issues: Issue[] }) {
+function MissingList({
+  issues,
+  onSample,
+  samplePending,
+}: {
+  issues: Issue[];
+  onSample: () => void;
+  samplePending: boolean;
+}) {
   const t = useTranslations("Invoice.missing");
   return (
-    <div className="bg-card border p-4 text-sm">
+    <div className="bg-card flex flex-col gap-3 border p-4 text-sm">
       <p className="font-medium">{t("title")}</p>
       <p className="text-muted-foreground mt-1">
         {issues.map((issue, index) => (
@@ -120,6 +130,15 @@ function MissingList({ issues }: { issues: Issue[] }) {
           </span>
         ))}
       </p>
+      <button
+        className="text-link hover:text-foreground inline-flex items-center gap-1.5 self-start text-sm underline underline-offset-2 disabled:opacity-60"
+        disabled={samplePending}
+        onClick={onSample}
+        type="button"
+      >
+        <IconFileText aria-hidden className="size-4" />
+        {t("sample")}
+      </button>
     </div>
   );
 }
@@ -242,7 +261,7 @@ function useInvoiceDownload(actions: QrActionsState) {
           throw new Error("The invoice changed while its QR was drawn");
         }
         const doc = await downloadInvoicePdf(invoice, rendered.payment, config);
-        actions.delivered("invoice", rendered, invoice);
+        // Counted first: the PDF is saved even if history fails below.
         track("invoice_pdf_downloaded", {
           bilingual: invoice.bilingual,
           customer: invoice.customer.kind,
@@ -252,6 +271,7 @@ function useInvoiceDownload(actions: QrActionsState) {
           source: "generator",
         });
         toast.success(t("downloaded"));
+        actions.delivered("invoice", rendered, invoice);
       } catch (error) {
         console.error("[InvoicePanel] Failed to build the invoice PDF:", error);
         toast.error(t("downloadFailed"));
@@ -259,6 +279,28 @@ function useInvoiceDownload(actions: QrActionsState) {
     });
 
   return { download, pending };
+}
+
+/** A filled-in sample PDF, so the result is visible before anything is typed. */
+function useSampleDownload(invoice: Invoice) {
+  const config = useCustomizerConfig();
+  const t = useTranslations("Invoice.actions");
+  const [pending, startSample] = useTransition();
+  const { country } = invoice.supplier;
+
+  const downloadSample = () =>
+    startSample(async () => {
+      try {
+        const sample = sampleInvoice(country);
+        await downloadInvoicePdf(sample.invoice, sample.payment, config);
+        track("invoice_sample_downloaded", { country });
+      } catch (error) {
+        console.error("[InvoicePanel] Failed to build the sample PDF:", error);
+        toast.error(t("downloadFailed"));
+      }
+    });
+
+  return { downloadSample, samplePending: pending };
 }
 
 /**
@@ -275,6 +317,7 @@ function InvoicePanelBody({ invoice }: { invoice: Invoice }) {
   const { ensure, state } = useLiveQr();
   const actions = useQrActions(ensure);
   const { download, pending } = useInvoiceDownload(actions);
+  const { downloadSample, samplePending } = useSampleDownload(invoice);
   const t = useTranslations("Invoice");
   const locale = useLocale();
   const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -286,6 +329,7 @@ function InvoicePanelBody({ invoice }: { invoice: Invoice }) {
   const doc = invoiceDocument(invoice, format);
   const block = vatBlock(invoice);
   const ready = !block && issues.length === 0 && state.status === "valid";
+  const firstIssue = issues[0] ?? { target: "#iban" };
   const showPanel = () =>
     panel?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -303,40 +347,47 @@ function InvoicePanelBody({ invoice }: { invoice: Invoice }) {
           {t("preview.live")}
         </span>
       </div>
-      <div className="bg-muted p-3">
-        <InvoicePreview doc={doc} qr={qr?.dataUrl ?? null} />
-      </div>
       {block ? (
         <VatBlockCard block={block} country={invoice.supplier.country} />
+      ) : (
+        <div className="flex gap-2">
+          <Button
+            className="h-10 flex-1"
+            isPending={pending}
+            // Not disabled: until the invoice is complete, the button takes
+            // the user to the first thing it still needs.
+            onClick={ready ? download : () => focusField(firstIssue.target)}
+          >
+            {pending ? null : <IconDownload />}
+            {t("actions.downloadPdf")}
+          </Button>
+          {qr ? (
+            <Button
+              className="h-10"
+              isPending={actions.downloadPending}
+              onClick={actions.download}
+              variant="outline"
+            >
+              {t("actions.qrOnly")}
+            </Button>
+          ) : null}
+        </div>
+      )}
+      {!block && issues.length > 0 ? (
+        <MissingList
+          issues={issues}
+          onSample={downloadSample}
+          samplePending={samplePending}
+        />
       ) : null}
-      {!block && issues.length > 0 ? <MissingList issues={issues} /> : null}
       {block && state.status === "invalid" ? (
         <p className="text-destructive flex items-center gap-1 text-xs">
           <IconAlertTriangle aria-hidden className="size-3.5" />
           {state.message}
         </p>
       ) : null}
-      <div className="flex gap-2">
-        {ready ? (
-          <Button
-            className="h-10 flex-1"
-            isPending={pending}
-            onClick={download}
-          >
-            {pending ? null : <IconDownload />}
-            {t("actions.downloadPdf")}
-          </Button>
-        ) : null}
-        {qr ? (
-          <Button
-            className={ready ? "h-10" : "h-10 flex-1"}
-            isPending={actions.downloadPending}
-            onClick={actions.download}
-            variant="outline"
-          >
-            {t("actions.qrOnly")}
-          </Button>
-        ) : null}
+      <div className="bg-muted p-3">
+        <InvoicePreview doc={doc} qr={qr?.dataUrl ?? null} />
       </div>
       <p className="text-muted-foreground text-xs">
         {t.rich("actions.footer", {

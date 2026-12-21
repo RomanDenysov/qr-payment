@@ -82,9 +82,7 @@
     "categoryImprovement": "Improvement"
   },
   "Consent": {
-    "message": "This site uses localStorage to save your settings and one cookie for the language. We don't collect tracking cookies or personal data.",
-    "privacyPolicy": "Privacy Policy",
-    "accept": "Got it"
+    "message": "This site uses localStorage to save your settings and one cookie for the language. We don't collect tracking cookies or personal data."
   },
   "PaymentForm": {
     "title": "Payment Details",
@@ -967,11 +965,11 @@
   },
   "Invoice": {
     "heading": "Invoice with a QR payment",
-    "intro": "An invoice for a supplier who is not a VAT payer, with a QR code to pay it. Your details stay in this browser.",
+    "intro": "For sole traders and firms that are not VAT payers: an invoice with a QR code to pay it. Your details stay in this browser.",
     "modes": {
       "label": "What you make",
       "qr": "QR code only",
-      "invoice": "QR code + invoice"
+      "invoice": "Issue an invoice"
     },
     "newInvoice": "New invoice",
     "supplier": {
@@ -1091,7 +1089,8 @@
       "number": "invoice number",
       "issueDate": "issue date",
       "items": "a description for each item",
-      "total": "an amount for the items"
+      "total": "an amount for the items",
+      "sample": "See a sample invoice (PDF)"
     },
     "vat": {
       "einvoiceTitle": "From 1 Jan 2027 you invoice Slovak businesses with e-invoices",
@@ -1109,7 +1108,8 @@
       "why": "Why",
       "preview": "Preview",
       "download": "Download PDF"
-    }
+    },
+    "example": "e.g. {value}"
   },
   "Backup": {
     "lastBackup": "Last backup: {date}",

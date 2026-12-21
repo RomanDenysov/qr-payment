@@ -40,8 +40,10 @@ export default async function Page({ params }: Props) {
         className="scroll-mt-20"
         id="generator"
       >
+        {/* Holds the strip's height (89 px) from the first paint, so the strip
+            arriving after hydration does not push the form down. */}
         <div
-          className="sticky top-0 z-30 -mx-4 md:-mx-8 lg:hidden"
+          className="sticky top-0 z-30 -mx-4 min-h-[89px] data-idle:min-h-0 md:-mx-8 lg:hidden"
           id={MOBILE_QR_SLOT_ID}
         />
         <div className="grid gap-12 pt-10 lg:grid-cols-[minmax(0,600px)_400px] lg:justify-between lg:gap-16">

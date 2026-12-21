@@ -16,7 +16,7 @@
       "category": "core",
       "i18nNamespace": "Invoice",
       "clientSide": true,
-      "description": "The home generator's second mode, QR code + invoice: an A4 invoice for suppliers who are not VAT payers (SK and CZ), with a live preview and a PDF (jsPDF with embedded Geist) that prints the payment QR. The supplier profile stays in IndexedDB; the payment (account, amount, VS from the invoice number) follows the invoice, in the format of the customer's country. A VAT payer gets no PDF and a link to OKfaktura. Invoices go to history when their PDF or QR leaves the page and can be downloaded again or copied into a new one."
+      "description": "The home generator's second mode, Issue an invoice (Vystaviť faktúru): an A4 invoice for suppliers who are not VAT payers (SK and CZ), with a live preview and a PDF (jsPDF with embedded Geist) that prints the payment QR. The supplier profile stays in IndexedDB; the payment (account, amount, VS from the invoice number) follows the invoice, in the format of the customer's country. A VAT payer gets no PDF and a link to OKfaktura. Invoices go to history when their PDF or QR leaves the page and can be downloaded again or copied into a new one."
     },
     {
       "name": "QR Code Generation API",
@@ -242,15 +242,6 @@
       "i18nNamespace": null,
       "clientSide": true,
       "description": "Toggle between light and dark mode with OS preference detection and persistence."
-    },
-    {
-      "name": "Consent Banner",
-      "source": "components/consent-banner.tsx",
-      "route": null,
-      "category": "ui",
-      "i18nNamespace": "Consent",
-      "clientSide": true,
-      "description": "One-time banner informing users about localStorage usage and the single language cookie."
     },
     {
       "name": "Offline Support",

@@ -3,39 +3,32 @@
 import { IconX } from "@tabler/icons-react";
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { ANNOUNCEMENT_ID, ANNOUNCEMENT_STORAGE_KEY } from "./announcement";
 
-const ANNOUNCEMENT_ID = "invoice-history-offline";
-const STORAGE_PREFIX = "announcement-dismissed-";
-
+/**
+ * Rendered on the server, so it takes its place before the first paint. A
+ * banner dismissed earlier is hidden by the script in the layout's <head>
+ * (ANNOUNCEMENT_SCRIPT), never added after hydration: that pushed every page
+ * down (layout shift).
+ */
 export function AnnouncementBanner() {
-  const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const t = useTranslations("Announcement");
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(`${STORAGE_PREFIX}${ANNOUNCEMENT_ID}`)) {
-        return;
-      }
-    } catch {
-      // localStorage unavailable (private browsing) - show banner anyway
-    }
-    setVisible(true);
-  }, []);
-
-  if (!visible) {
+  if (dismissed) {
     return null;
   }
 
   const handleDismiss = () => {
     try {
-      localStorage.setItem(`${STORAGE_PREFIX}${ANNOUNCEMENT_ID}`, "1");
+      localStorage.setItem(ANNOUNCEMENT_STORAGE_KEY, "1");
     } catch {
       // localStorage unavailable - dismiss visually anyway
     }
     track("announcement_dismissed", { id: ANNOUNCEMENT_ID });
-    setVisible(false);
+    setDismissed(true);
   };
 
   const handleChangelogClick = () => {
@@ -43,7 +36,7 @@ export function AnnouncementBanner() {
   };
 
   return (
-    <div className="motion-safe:fade-in-0 motion-safe:animate-in bg-card mt-4 border px-4 py-2 duration-200 ease-out">
+    <div className="bg-card mt-4 border px-4 py-2" data-announcement>
       <div className="flex items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {t("message")}{" "}

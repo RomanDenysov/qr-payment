@@ -82,9 +82,7 @@
     "categoryImprovement": "Vylepšenie"
   },
   "Consent": {
-    "message": "Táto stránka používa localStorage na uloženie vašich nastavení a jednu cookie pre jazyk. Sledovacie cookies ani osobné údaje nezbierame.",
-    "privacyPolicy": "Ochrana údajov",
-    "accept": "Rozumiem"
+    "message": "Táto stránka používa localStorage na uloženie vašich nastavení a jednu cookie pre jazyk. Sledovacie cookies ani osobné údaje nezbierame."
   },
   "PaymentForm": {
     "title": "Platobné údaje",
@@ -967,11 +965,11 @@
   },
   "Invoice": {
     "heading": "Faktúra s QR platbou",
-    "intro": "Faktúra pre neplatiteľa DPH s QR kódom na úhradu. Údaje zostávajú v tomto prehliadači.",
+    "intro": "Pre živnostníkov a firmy, ktoré nie sú platiteľmi DPH: faktúra s QR kódom na úhradu. Údaje zostávajú v tomto prehliadači.",
     "modes": {
       "label": "Čo vytvárate",
       "qr": "Len QR kód",
-      "invoice": "QR kód + faktúra"
+      "invoice": "Vystaviť faktúru"
     },
     "newInvoice": "Nová faktúra",
     "supplier": {
@@ -1091,7 +1089,8 @@
       "number": "číslo faktúry",
       "issueDate": "dátum vystavenia",
       "items": "popis každej položky",
-      "total": "sumu položiek"
+      "total": "sumu položiek",
+      "sample": "Pozrieť vzorovú faktúru (PDF)"
     },
     "vat": {
       "einvoiceTitle": "Od 1. 1. 2027 fakturujete firmám v SR e-faktúrou",
@@ -1109,7 +1108,8 @@
       "why": "Prečo",
       "preview": "Náhľad",
       "download": "Stiahnuť PDF"
-    }
+    },
+    "example": "napr. {value}"
   },
   "Backup": {
     "lastBackup": "Posledná záloha: {date}",

@@ -8,18 +8,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { renderCustomizerQR } from "@/features/customizer/renderer";
 import {
   useCustomizerConfig,
   useCustomizerReady,
 } from "@/features/customizer/store";
 import type { DraftField } from "./draft";
 import { useDraft } from "./draft-store";
-import { EpcPayloadTooLargeError } from "./epc-encoder";
+import { EpcPayloadTooLargeError } from "./epc-payload-error";
+import { InvalidIBANError } from "./invalid-iban-error";
 import type { RenderedQr } from "./qr-delivery";
 import { qrKey, settleDraft } from "./qr-delivery";
-import { InvalidIBANError } from "./qr-generator";
-import { SpaydPayloadTooLargeError } from "./spayd-encoder";
+import { SpaydPayloadTooLargeError } from "./spayd-payload-error";
 import { useDraftStatus } from "./use-draft-status";
 
 /** Typing pause before the QR is drawn again. */
@@ -58,6 +57,33 @@ function isSameTarget(a: Target, b: Target): boolean {
  */
 let lastDrawing: RenderedQr | null = null;
 
+type Renderer = typeof import("@/features/customizer/renderer");
+let rendererPromise: Promise<Renderer> | null = null;
+
+/**
+ * The renderer and the encoders behind it (bysquare with lzma, SPAYD, EPC)
+ * stay out of the page's first load; they are fetched once the page is idle,
+ * or by the first drawing if that comes sooner.
+ */
+function loadRenderer(): Promise<Renderer> {
+  rendererPromise ??= import("@/features/customizer/renderer");
+  return rendererPromise;
+}
+
+function usePreloadRenderer() {
+  useEffect(() => {
+    const preload = () => {
+      loadRenderer().catch(console.error);
+    };
+    if (!window.requestIdleCallback) {
+      const timer = window.setTimeout(preload, 200);
+      return () => window.clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(preload, { timeout: 1500 });
+    return () => window.cancelIdleCallback(idle);
+  }, []);
+}
+
 export interface LiveQrResult {
   /** The QR of the draft as it is now, drawn at once if the last drawing is behind. */
   ensure: () => Promise<RenderedQr | null>;
@@ -76,6 +102,7 @@ export function useLiveQr(): LiveQrResult {
   const { payment, missing, visibleErrors } = useDraftStatus();
   const t = useTranslations("QRPreview");
   const tv = useTranslations("Validation");
+  usePreloadRenderer();
   const key = payment && designReady ? qrKey(payment, config) : null;
   const [rendered, setRendered] = useState<RenderedQr | null>(() =>
     lastDrawing && isSameTarget(lastDrawing, { draftId: draft.id, key })
@@ -112,6 +139,7 @@ export function useLiveQr(): LiveQrResult {
         return null;
       }
       try {
+        const { renderCustomizerQR } = await loadRenderer();
         const dataUrl = await renderCustomizerQR(target.payment, target.config);
         const qr: RenderedQr = {
           config: target.config,

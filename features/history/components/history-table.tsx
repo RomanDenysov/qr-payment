@@ -47,7 +47,6 @@ import {
 } from "@/components/ui/tooltip";
 import { useCustomizerConfig } from "@/features/customizer/store";
 import { ChoiceGroup } from "@/features/invoice/components/choice-group";
-import { downloadInvoicePdf } from "@/features/invoice/download-invoice";
 import {
   invoicePayment,
   invoiceProblems,
@@ -330,6 +329,10 @@ export function HistoryTable() {
       const payment = invoicePayment(
         entry.invoice,
         toPaymentData(entry).format
+      );
+      // The PDF builder and the QR encoders load on the first re-download only.
+      const { downloadInvoicePdf } = await import(
+        "@/features/invoice/download-invoice"
       );
       const doc = await downloadInvoicePdf(entry.invoice, payment, customizer);
       track("invoice_pdf_downloaded", {

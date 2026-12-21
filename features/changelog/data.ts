@@ -15,7 +15,7 @@ const changelogData: Record<string, ChangelogEntry[]> = {
       category: "feature",
       title: "Faktúra s QR platbou",
       summary:
-        "Prepnite na QR kód + faktúra a stiahnite PDF faktúru s QR kódom na úhradu. Pre dodávateľov zo Slovenska a Česka, ktorí nie sú platiteľmi DPH.",
+        "Prepnite na Vystaviť faktúru a stiahnite PDF faktúru s QR kódom na úhradu. Pre dodávateľov zo Slovenska a Česka, ktorí nie sú platiteľmi DPH.",
       highlights: [
         "Formát QR podľa krajiny odberateľa: PAY by square, SPAYD alebo EPC QR",
         "Údaje dodávateľa si prehliadač zapamätá a číslo ďalšej faktúry navrhne sám",
@@ -218,7 +218,7 @@ const changelogData: Record<string, ChangelogEntry[]> = {
       category: "feature",
       title: "Invoices with a QR payment",
       summary:
-        "Switch to QR code + invoice and download a PDF invoice with a QR code to pay it. For suppliers in Slovakia and Czechia who are not VAT payers.",
+        "Switch to Issue an invoice and download a PDF invoice with a QR code to pay it. For suppliers in Slovakia and Czechia who are not VAT payers.",
       highlights: [
         "QR format by the customer's country: PAY by square, SPAYD or EPC QR",
         "Your supplier details stay in the browser and the next invoice number is suggested",
@@ -421,7 +421,7 @@ const changelogData: Record<string, ChangelogEntry[]> = {
       category: "feature",
       title: "Faktura s QR platbou",
       summary:
-        "Přepněte na QR kód + faktura a stáhněte PDF fakturu s QR kódem k úhradě. Pro dodavatele ze Slovenska a Česka, kteří nejsou plátci DPH.",
+        "Přepněte na Vystavit fakturu a stáhněte PDF fakturu s QR kódem k úhradě. Pro dodavatele ze Slovenska a Česka, kteří nejsou plátci DPH.",
       highlights: [
         "Formát QR podle země odběratele: PAY by square, SPAYD nebo EPC QR",
         "Údaje dodavatele si prohlížeč zapamatuje a číslo další faktury navrhne sám",
