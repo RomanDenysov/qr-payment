@@ -12,10 +12,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { invoiceProblems, vatBlock } from "@/features/invoice/invoice";
 import { PaymentFormCard } from "@/features/payment/components/payment-form-card";
 import { QRPreviewCard } from "@/features/payment/components/qr-preview-card";
 import type { DraftMode } from "@/features/payment/draft";
 import {
+  draftStore,
   useDraftActions,
   useDraftMode,
   useDraftReady,
@@ -180,6 +182,24 @@ function useActiveTabClip(
   return clip;
 }
 
+/**
+ * Leaving the invoice, also say what it still lacked (the names of the
+ * missing parts, never what was typed) and whether VAT rules refused its PDF.
+ * That is where an invoice was given up.
+ */
+function modeChangeEvent(mode: DraftMode) {
+  const { invoice } = draftStore.getState().draft;
+  if (mode !== "qr" || !invoice) {
+    return { mode };
+  }
+  const missing = invoiceProblems(invoice);
+  return {
+    invoice_blocked: vatBlock(invoice) ?? "none",
+    invoice_missing: missing.length > 0 ? missing.sort().join(",") : "none",
+    mode,
+  };
+}
+
 function ModeSwitch() {
   const mode = useDraftMode();
   const { setMode } = useDraftActions();
@@ -204,8 +224,8 @@ function ModeSwitch() {
               if (mode === value) {
                 return;
               }
+              track("generator_mode_changed", modeChangeEvent(value));
               setMode(value);
-              track("generator_mode_changed", { mode: value });
             }}
             onFocus={value === "invoice" ? preloadInvoiceParts : undefined}
             onPointerEnter={
