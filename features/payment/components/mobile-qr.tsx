@@ -21,9 +21,12 @@ import type { QrActionsState } from "./use-qr-actions";
 /** Where the page keeps room for the phone strip, above the form. */
 export const MOBILE_QR_SLOT_ID = "mobile-qr-slot";
 
-/** Whether an element is on screen, for hiding the phone copies of the QR panel. */
-export function useInView(element: Element | null, threshold = 0.25): boolean {
-  const [inView, setInView] = useState(false);
+/** Whether an element is on screen, or null until the first observation. */
+function useInViewState(
+  element: Element | null,
+  threshold: number
+): boolean | null {
+  const [inView, setInView] = useState<boolean | null>(null);
   useEffect(() => {
     if (!element) {
       return;
@@ -36,6 +39,11 @@ export function useInView(element: Element | null, threshold = 0.25): boolean {
     return () => observer.disconnect();
   }, [element, threshold]);
   return inView;
+}
+
+/** Whether an element is on screen, for hiding the phone copies of the QR panel. */
+export function useInView(element: Element | null, threshold = 0.25): boolean {
+  return useInViewState(element, threshold) === true;
 }
 
 /** Input ids of the form fields; optional fields are `opt-<field>`. */
@@ -279,12 +287,24 @@ export function MobileQr({
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [generator, setGenerator] = useState<HTMLElement | null>(null);
   // The bar belongs to the form: below it, the guides and FAQ get the screen back.
-  const formInView = useInView(generator, 0);
+  const formInView = useInViewState(generator, 0);
+  const stripWanted = !(stripOnlyWhenValid && state.status !== "valid");
+  // Before the first observation the strip's room stays reserved: the page
+  // renders the slot with the strip's height, so its arrival shifts nothing.
+  const stripIdle = hidden || formInView === false || !stripWanted;
 
   useEffect(() => {
     setSlot(document.querySelector<HTMLElement>(`#${MOBILE_QR_SLOT_ID}`));
     setGenerator(document.querySelector<HTMLElement>("#generator"));
   }, []);
+
+  useEffect(() => {
+    if (!slot) {
+      return;
+    }
+    slot.toggleAttribute("data-idle", stripIdle);
+    return () => slot.setAttribute("data-idle", "");
+  }, [slot, stripIdle]);
 
   if (hidden || !formInView) {
     return null;
@@ -292,7 +312,7 @@ export function MobileQr({
 
   return (
     <>
-      {slot && !(stripOnlyWhenValid && state.status !== "valid")
+      {slot && stripWanted
         ? createPortal(
             <div className="bg-card border-b px-4 py-3 md:px-8">
               <Strip onShowPanel={onShowPanel} state={state} />
