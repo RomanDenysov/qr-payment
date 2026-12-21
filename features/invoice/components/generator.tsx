@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@/components/ui/button";
-import { invoiceProblems } from "@/features/invoice/invoice";
+import { invoiceProblems, vatBlock } from "@/features/invoice/invoice";
 import { PaymentFormCard } from "@/features/payment/components/payment-form-card";
 import { QRPreviewCard } from "@/features/payment/components/qr-preview-card";
 import type { DraftMode } from "@/features/payment/draft";
@@ -183,8 +183,9 @@ function useActiveTabClip(
 }
 
 /**
- * Leaving the invoice, also say what it still lacked: the names of the
- * missing parts, never what was typed. That is where an invoice was given up.
+ * Leaving the invoice, also say what it still lacked (the names of the
+ * missing parts, never what was typed) and whether VAT rules refused its PDF.
+ * That is where an invoice was given up.
  */
 function modeChangeEvent(mode: DraftMode) {
   const { invoice } = draftStore.getState().draft;
@@ -193,6 +194,7 @@ function modeChangeEvent(mode: DraftMode) {
   }
   const missing = invoiceProblems(invoice);
   return {
+    invoice_blocked: vatBlock(invoice) ?? "none",
     invoice_missing: missing.length > 0 ? missing.sort().join(",") : "none",
     mode,
   };

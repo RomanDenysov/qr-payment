@@ -155,6 +155,7 @@ export function recordDelivery(
   recordValid(qr);
   if (!deliveredKeys.has(qr.key)) {
     deliveredKeys.add(qr.key);
+    const { draft } = draftStore.getState();
     track("qr_generated", {
       action,
       currency: qr.payment.currency ?? "EUR",
@@ -162,7 +163,8 @@ export function recordDelivery(
       format: qr.payment.format,
       has_branding: hasBranding(qr.config),
       has_logo: qr.config.logo !== null,
-      mode: draftStore.getState().draft.mode ?? "qr",
+      // The mode of the draft that drew this QR; an older draft's QR says qr.
+      mode: draft.id === qr.draftId ? (draft.mode ?? "qr") : "qr",
     });
     pingStats();
   }

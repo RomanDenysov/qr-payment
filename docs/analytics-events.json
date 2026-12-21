@@ -72,7 +72,8 @@
       "description": "User switched the generator between plain QR and QR + invoice",
       "properties": {
         "mode": "qr | invoice (the mode switched to)",
-        "invoice_missing": "only when leaving the invoice for qr: comma-separated sorted names of what the invoice still lacked (invoiceProblems, e.g. customerName,items,supplierIco), or none if it was ready to print. Values are never sent"
+        "invoice_missing": "only when leaving the invoice for qr: comma-separated sorted names of what the invoice still lacked (invoiceProblems, e.g. customerName,items,supplierIco), or none. Values are never sent",
+        "invoice_blocked": "only when leaving the invoice for qr: vatPayer | einvoice if VAT rules refuse its PDF (vatBlock), else none. Ready to print means invoice_missing and invoice_blocked are both none"
       },
       "source": "features/invoice/components/generator.tsx"
     },
