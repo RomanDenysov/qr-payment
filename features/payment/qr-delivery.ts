@@ -162,6 +162,7 @@ export function recordDelivery(
       format: qr.payment.format,
       has_branding: hasBranding(qr.config),
       has_logo: qr.config.logo !== null,
+      mode: draftStore.getState().draft.mode ?? "qr",
     });
     pingStats();
   }

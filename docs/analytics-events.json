@@ -8,7 +8,8 @@
         "currency": "EUR | CZK",
         "has_branding": "true if colors, gradients, center text or frame differ from defaults",
         "has_logo": "true if a logo is set",
-        "fields_filled": "count of optional fields filled (0-12)"
+        "fields_filled": "count of optional fields filled (0-12)",
+        "mode": "qr | invoice (the generator mode the draft was in; from December 2026)"
       },
       "source": "features/payment/qr-delivery.ts"
     },
@@ -69,7 +70,10 @@
   "invoice": {
     "generator_mode_changed": {
       "description": "User switched the generator between plain QR and QR + invoice",
-      "properties": { "mode": "qr | invoice" },
+      "properties": {
+        "mode": "qr | invoice (the mode switched to)",
+        "invoice_missing": "only when leaving the invoice for qr: comma-separated sorted names of what the invoice still lacked (invoiceProblems, e.g. customerName,items,supplierIco), or none if it was ready to print. Values are never sent"
+      },
       "source": "features/invoice/components/generator.tsx"
     },
     "invoice_started": {
