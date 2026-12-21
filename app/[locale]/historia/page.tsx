@@ -1,7 +1,9 @@
+import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { BackupActions } from "@/features/backup/components/backup-actions";
 import { HistoryCount } from "@/features/history/components/history-count";
 import { HistoryTable } from "@/features/history/components/history-table";
+import { pickMessages } from "@/i18n/client-messages";
 import { getAlternates } from "@/lib/seo";
 
 interface Props {
@@ -33,7 +35,9 @@ export default async function HistoryPage({ params }: Props) {
           </h1>
           <HistoryCount />
         </div>
-        <BackupActions />
+        <NextIntlClientProvider messages={await pickMessages(["Backup"])}>
+          <BackupActions />
+        </NextIntlClientProvider>
       </header>
       <HistoryTable />
     </div>

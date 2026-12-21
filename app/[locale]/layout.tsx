@@ -11,6 +11,7 @@ import { Header } from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { WebMcpProvider } from "@/features/webmcp/webmcp-provider";
+import { getClientMessages } from "@/i18n/client-messages";
 import { routing } from "@/i18n/routing";
 import {
   getAlternateOgLocales,
@@ -130,7 +131,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       </head>
       <body className="relative flex min-h-screen flex-col">
         <SkipLink />
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={await getClientMessages()}>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
