@@ -1,5 +1,6 @@
 import { CurrencyCode } from "bysquare/pay";
 import { electronicFormatIBAN, isValidIBAN } from "ibantools";
+import { InvalidIBANError } from "./invalid-iban-error";
 import { buildQrPayload } from "./qr-payload";
 import {
   FONT_SIZE_MAP,
@@ -9,12 +10,7 @@ import {
 } from "./qr-shared";
 import type { PaymentFormData } from "./schema";
 
-export class InvalidIBANError extends Error {
-  constructor(iban: string) {
-    super(`Invalid IBAN: ${iban}`);
-    this.name = "InvalidIBANError";
-  }
-}
+export { InvalidIBANError } from "./invalid-iban-error";
 
 export type DotStyle = "square" | "rounded" | "dots" | "classy-rounded";
 export type CenterTextSize = "small" | "medium" | "large";

@@ -5,7 +5,7 @@ import {
   getMaxLogoSizePct,
   resolveErrorCorrectionLevel,
 } from "./ecc";
-import { QR_SIZE } from "./renderer";
+import { QR_SIZE } from "./qr-size";
 import type { CustomizerConfig, Fill } from "./types";
 import { fillPrimaryColor } from "./types";
 

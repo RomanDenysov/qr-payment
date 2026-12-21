@@ -54,7 +54,7 @@ features/payment/         # Payment feature module
   draft.ts                # Draft type, empty payment, helpers (toPaymentData, currencyForFormat)
   draft-store.ts          # The payment being edited: one draft read by the form, the QR preview and /studio, saved to IndexedDB
   use-draft-status.ts     # Zod validation of the draft: errors, errors to show (touched fields), missing required fields
-  use-live-qr.ts          # Draws the QR from the draft and the design as they change; hides it while the draft is invalid
+  use-live-qr.ts          # Draws the QR from the draft and the design as they change; hides it while the draft is invalid. Loads the renderer and encoders (bysquare, lzma, SPAYD) lazily, on idle
   qr-delivery.ts          # qr_generated + stats ping when a QR leaves the page, qr_valid, saving the draft to history
   undo.ts                 # Undo/redo stack over the draft and the design, Ctrl+Z shortcuts
   qr-generator.ts         # QR code generation with canvas overlay
@@ -119,6 +119,7 @@ features/faq/             # FAQ data (translated)
 features/docs/            # API docs page components
 features/webmcp/          # Web MCP server provider
 i18n/                     # next-intl config (routing, navigation, request)
+  client-messages.ts      # Which message namespaces reach the client provider: server-only ones stay out, page-only ones (Docs, Backup) go in a nested provider on their page
 lib/api/                  # API utilities
   rate-limiter.ts         # Upstash Redis rate limiting (sliding window)
   qr-schema.ts            # Zod schema + TypeScript types for API
@@ -253,7 +254,7 @@ When modifying the `/api/v1/qr` endpoint, keep these files in sync:
 When changing formats, rate limits, or parameters, also update:
 
 - `packages/mcp-server/src/tools.ts` - MCP server tool schemas, FORMATS_INFO, getSuggestion
-- `features/webmcp/use-webmcp-qr.ts` - browser WebMCP tool schema + format validation
+- `features/webmcp/register-webmcp-qr.ts` - browser WebMCP tool schema + format validation
 - `public/llms.txt` and `public/llms-full.txt` - LLM-optimized documentation
 - `docs/chatgpt-gpt/gpt-config.md` - ChatGPT Custom GPT system prompt
 - `features/docs/data/parameters.ts` - docs page parameter table

@@ -1,5 +1,3 @@
-import { Periodicity as BysquarePeriodicity } from "bysquare/pay";
-
 /**
  * Standing order periodicity as the form, history and share links store it.
  * Only PAY by square can carry a standing order: SPAYD and EPC QR have no
@@ -23,15 +21,15 @@ export type Periodicity = (typeof PERIODICITIES)[number];
  * whatever string it gets into the payload, so passing "Monthly" would produce
  * a code no bank understands.
  */
-const BYSQUARE_CODES: Record<Periodicity, string> = {
-  daily: BysquarePeriodicity.Daily,
-  weekly: BysquarePeriodicity.Weekly,
-  biweekly: BysquarePeriodicity.Biweekly,
-  monthly: BysquarePeriodicity.Monthly,
-  bimonthly: BysquarePeriodicity.Bimonthly,
-  quarterly: BysquarePeriodicity.Quarterly,
-  semiannually: BysquarePeriodicity.Semiannually,
-  annually: BysquarePeriodicity.Annually,
+export const BYSQUARE_CODES: Record<Periodicity, string> = {
+  daily: "d",
+  weekly: "w",
+  biweekly: "b",
+  monthly: "m",
+  bimonthly: "B",
+  quarterly: "q",
+  semiannually: "s",
+  annually: "a",
 };
 
 export function isPeriodicity(value: unknown): value is Periodicity {

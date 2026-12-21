@@ -1,12 +1,9 @@
 import { electronicFormatIBAN } from "ibantools";
 import { sanitizeForEpc } from "@/lib/sanitize";
 
-export class EpcPayloadTooLargeError extends Error {
-  constructor(byteLength: number) {
-    super(`EPC QR payload too large: ${byteLength} bytes (max 331)`);
-    this.name = "EpcPayloadTooLargeError";
-  }
-}
+import { EpcPayloadTooLargeError } from "./epc-payload-error";
+
+export { EpcPayloadTooLargeError } from "./epc-payload-error";
 
 const EPC_MAX_BYTES = 331;
 
