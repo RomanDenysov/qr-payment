@@ -224,17 +224,17 @@
     "history_entry_pinned": {
       "description": "User pinned a history entry so it stays on top and is never trimmed",
       "properties": null,
-      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
     },
     "history_entry_unpinned": {
       "description": "User unpinned a history entry",
       "properties": null,
-      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
     },
     "history_item_selected": {
       "description": "User loaded a previous payment from history into the form",
       "properties": { "source": "sheet | page" },
-      "source": "components/history-sheet.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
     },
     "history_exported": {
       "description": "User exported the selected history entries to CSV on the history page",
