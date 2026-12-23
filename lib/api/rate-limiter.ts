@@ -15,6 +15,8 @@ interface Limiter {
 
 export const MINUTE_LIMIT = 20;
 export const DAILY_LIMIT = 100;
+/** Where a caller who needs more than the free limits writes to us. */
+export const HIGHER_LIMITS_CONTACT = "info@qr-platby.com";
 
 let minuteLimiter: Limiter | null = null;
 let dailyLimiter: Limiter | null = null;

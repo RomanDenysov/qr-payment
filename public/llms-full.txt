@@ -102,7 +102,10 @@ Returned when per-IP rate limits are exceeded.
   "success": false,
   "error": {
     "code": "RATE_LIMIT",
-    "message": "Rate limit exceeded. Limit is 20 requests/minute and 100 requests/day. Retry after 42 seconds."
+    "message": "Rate limit exceeded. Limit is 20 requests/minute and 100 requests/day. Retry after 42 seconds.",
+    "hint": "The GET endpoint (API docs) and OPTIONS (CORS preflight) are not rate-limited.",
+    "docs": "https://qr-platby.com/en/docs",
+    "contact": "Need higher limits? Write to info@qr-platby.com"
   }
 }
 ```
@@ -120,6 +123,7 @@ Returned when per-IP rate limits are exceeded.
 - **20 requests per minute** per IP address
 - **100 requests per day** per IP address
 - No authentication or API key required
+- Need higher limits? Write to info@qr-platby.com
 
 ## Response — Internal Error (500)
 

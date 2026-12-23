@@ -1,4 +1,8 @@
-import { DAILY_LIMIT, MINUTE_LIMIT } from "@/lib/api/rate-limiter";
+import {
+  DAILY_LIMIT,
+  HIGHER_LIMITS_CONTACT,
+  MINUTE_LIMIT,
+} from "@/lib/api/rate-limiter";
 
 export const apiDocs = {
   name: "QR Platby API",
@@ -140,12 +144,14 @@ export const apiDocs = {
         hint: "Actionable suggestion to fix the error (optional)",
         docs: "Link to API documentation (optional)",
         example: "Example of a correct request body (optional)",
+        contact: "Where to ask for higher limits (RATE_LIMIT only)",
       },
     },
   },
   rateLimits: {
     perMinute: MINUTE_LIMIT,
     perDay: DAILY_LIMIT,
+    higherLimits: `Need more? Write to ${HIGHER_LIMITS_CONTACT}`,
   },
   example: {
     curl: `curl -X POST https://qr-platby.com/api/v1/qr \\
