@@ -10,9 +10,14 @@ import { ParameterTable } from "@/features/docs/components/parameter-table";
 import { SectionHeading } from "@/features/docs/components/section-heading";
 import { Toc } from "@/features/docs/components/toc";
 import { TryItForm } from "@/features/docs/components/try-it-form";
+import { DynamicFeatureRequestDialog } from "@/features/feedback/components/feature-request-dialog-dynamic";
 import { pickMessages } from "@/i18n/client-messages";
 import { Link } from "@/i18n/navigation";
-import { DAILY_LIMIT, MINUTE_LIMIT } from "@/lib/api/rate-limiter";
+import {
+  DAILY_LIMIT,
+  HIGHER_LIMITS_CONTACT,
+  MINUTE_LIMIT,
+} from "@/lib/api/rate-limiter";
 import {
   breadcrumbJsonLd,
   getAlternates,
@@ -67,7 +72,7 @@ export default async function DocsPage({ params }: Props) {
   };
 
   return (
-    <NextIntlClientProvider messages={await pickMessages(["Docs"])}>
+    <NextIntlClientProvider messages={await pickMessages(["Docs", "Feedback"])}>
       <div className="flex-1 pt-10">
         <div className="max-w-5xl">
           {/* Title */}
@@ -313,6 +318,32 @@ Retry-After: 45  (only on 429)`}
                 />
                 <p className="text-muted-foreground text-sm">
                   {t("rateLimitTip")}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  {t.rich("rateLimitMore", {
+                    email: HIGHER_LIMITS_CONTACT,
+                    link: (chunks) => (
+                      <a
+                        className={linkVariants({ size: "sm" })}
+                        href={`mailto:${HIGHER_LIMITS_CONTACT}?subject=QR%20Platby%20API`}
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                    form: (chunks) => (
+                      <DynamicFeatureRequestDialog
+                        defaultMessage={t("rateLimitFormMessage")}
+                        trigger={
+                          <button
+                            className={linkVariants({ size: "sm" })}
+                            type="button"
+                          >
+                            {chunks}
+                          </button>
+                        }
+                      />
+                    ),
+                  })}
                 </p>
               </section>
 

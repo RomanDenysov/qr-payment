@@ -65,6 +65,7 @@ When you receive a successful response, display the QR code to the user using th
 ## Rate Limits
 - 20 requests per minute, 100 per day per IP
 - No authentication required
+- If the user needs more, they can write to info@qr-platby.com
 
 ## Important Notes
 - EPC QR (European SEPA) is available via the API with `"paymentFormat": "epc"` - requires EUR currency and recipientName

@@ -3,10 +3,11 @@
   "info": {
     "title": "QR Platby API",
     "version": "1.0.0",
-    "description": "Generate PAY by square, SPAYD, and EPC (EU SEPA) QR codes for bank payments. Free, no authentication required.",
+    "description": "Generate PAY by square, SPAYD, and EPC (EU SEPA) QR codes for bank payments. Free, no authentication required. Free limits: 20 requests/minute and 100 requests/day per IP. Need more? Write to info@qr-platby.com.",
     "contact": {
       "name": "QR Platby",
-      "url": "https://qr-platby.com"
+      "url": "https://qr-platby.com",
+      "email": "info@qr-platby.com"
     },
     "license": {
       "name": "Free to use",
@@ -177,7 +178,8 @@
                   "error": {
                     "code": "RATE_LIMIT",
                     "message": "Rate limit exceeded. Limit is 20 requests/minute and 100 requests/day. Retry after 45 seconds.",
-                    "hint": "The GET endpoint (API docs) and OPTIONS (CORS preflight) are not rate-limited."
+                    "hint": "The GET endpoint (API docs) and OPTIONS (CORS preflight) are not rate-limited.",
+                    "contact": "Need higher limits? Write to info@qr-platby.com"
                   }
                 }
               }
@@ -483,6 +485,11 @@
               "example": {
                 "type": "object",
                 "description": "Example of a correct request body"
+              },
+              "contact": {
+                "type": "string",
+                "description": "Where to ask for higher limits (only for RATE_LIMIT)",
+                "example": "Need higher limits? Write to info@qr-platby.com"
               }
             }
           }

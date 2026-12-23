@@ -61,6 +61,7 @@ curl -X POST https://qr-platby.com/api/v1/qr \
 - 20 requests per minute
 - 100 requests per day
 - Per IP address, no authentication
+- Need higher limits? Write to info@qr-platby.com
 
 ## Technical Details
 

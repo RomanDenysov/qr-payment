@@ -175,6 +175,8 @@ export interface QrErrorResponse {
     hint?: string;
     docs?: string;
     example?: Record<string, unknown>;
+    /** Only on RATE_LIMIT: where to ask for higher limits */
+    contact?: string;
   };
   success: false;
 }

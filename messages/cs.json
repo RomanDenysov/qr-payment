@@ -567,6 +567,8 @@
     "requestsPerMinute": "požadavků za minutu",
     "requestsPerDay": "požadavků za den",
     "rateLimitGetNote": "a OPTIONS endpointy nejsou omezeny",
+    "rateLimitMore": "Potřebujete vyšší limity? Napište na <link>{email}</link> nebo nám <form>pošlete zprávu</form> i s e-mailem a napište, co vyvíjíte a kolik požadavků denně zhruba potřebujete.",
+    "rateLimitFormMessage": "Potřebuji vyšší limit API. Projekt: … Požadavků denně: zhruba …",
     "rateLimitTip": "Implementujte exponenciální backoff při odpovědi 429. Cachujte QR kódy na vaší straně, když je to možné.",
     "codeExamples": "Příklady kódu",
     "tryIt": "Vyzkoušejte",

@@ -18,6 +18,7 @@ import {
   checkRateLimit,
   DAILY_LIMIT,
   getClientIp,
+  HIGHER_LIMITS_CONTACT,
   MINUTE_LIMIT,
 } from "@/lib/api/rate-limiter";
 import { incrementApiStats } from "@/lib/api/stats";
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
           message: `Rate limit exceeded. Limit is ${MINUTE_LIMIT} requests/minute and ${DAILY_LIMIT} requests/day. Retry after ${retryAfter} seconds.`,
           hint: "The GET endpoint (API docs) and OPTIONS (CORS preflight) are not rate-limited.",
           docs: DOCS_URL,
+          contact: `Need higher limits? Write to ${HIGHER_LIMITS_CONTACT}`,
         },
       } satisfies QrErrorResponse,
       {

@@ -567,6 +567,8 @@
     "requestsPerMinute": "requests per minute",
     "requestsPerDay": "requests per day",
     "rateLimitGetNote": "and OPTIONS endpoints are not rate-limited",
+    "rateLimitMore": "Need higher limits? Write to <link>{email}</link> or <form>send us a message</form> with your email, and tell us what you are building and roughly how many requests a day you need.",
+    "rateLimitFormMessage": "I need a higher API limit. My project: … Requests per day: about …",
     "rateLimitTip": "Implement exponential backoff when you receive a 429 response. Cache QR codes on your side when possible.",
     "codeExamples": "Code Examples",
     "tryIt": "Try It Out",
