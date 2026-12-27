@@ -204,7 +204,14 @@
     "epcMaxAmount": "Max suma pre EPC QR je 999 999 999,99 €",
     "digitsOnly": "Povolené sú len číslice",
     "epcEurOnly": "EPC QR podporuje len EUR",
-    "bysquareMaxAmount": "Suma je príliš veľká"
+    "bysquareMaxAmount": "Suma je príliš veľká",
+    "epcLatinOnly": "EPC QR podporuje len latinku. Prepíšte text latinkou.",
+    "amountUnreadable": "Sumu sa nepodarilo prečítať",
+    "amountAmbiguous": "Nejasná suma: tisíce alebo desatinné miesta? Napíšte ju napr. ako 1234,00",
+    "amountDecimals": "Suma môže mať najviac 2 desatinné miesta",
+    "amountCurrencyMismatch": "Mena pri sume sa líši od stĺpca currency",
+    "currencyUnsupported": "Podporované meny sú EUR a CZK",
+    "csvExtraColumns": "Počet stĺpcov v riadku nesedí s hlavičkou. Sumu s desatinnou čiarkou dajte do úvodzoviek."
   },
   "QRPreview": {
     "title": "QR kód",
@@ -1129,5 +1136,19 @@
     "overLimit": "{count, plural, one {# staršia platba sa nezmestila} few {# staršie platby sa nezmestili} other {# starších platieb sa nezmestilo}} do histórie (najviac 50).",
     "designsOverLimit": "{count, plural, one {# dizajn sa nezmestil} few {# dizajny sa nezmestili} other {# dizajnov sa nezmestilo}} medzi uložené dizajny (najviac 30).",
     "skipped": "{count, plural, one {# poškodený záznam sa nenačítal} few {# poškodené záznamy sa nenačítali} other {# poškodených záznamov sa nenačítalo}}."
+  },
+  "SaveProblem": {
+    "quota": {
+      "title": "Zmeny sa neukladajú, v prehliadači došlo miesto",
+      "text": "Stiahnite si PDF alebo <backup>uložte zálohu</backup>, kým je stránka otvorená. Po uvoľnení miesta sa zmeny uložia samy."
+    },
+    "unavailable": {
+      "title": "Prehliadač nedovolí ukladať údaje",
+      "text": "História a faktúry zostanú len do zatvorenia stránky, napríklad v súkromnom okne. Stiahnite si PDF alebo <backup>uložte zálohu</backup>."
+    },
+    "error": {
+      "title": "Posledné zmeny sa nepodarilo uložiť",
+      "text": "Skúsime to znova pri ďalšej zmene. Pre istotu si stiahnite PDF alebo <backup>uložte zálohu</backup>."
+    }
   }
 }

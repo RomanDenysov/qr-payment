@@ -65,8 +65,9 @@ CORS is enabled for all origins. An `OPTIONS` preflight returns `204` with appro
 
 | Header | Description |
 |---|---|
-| `X-RateLimit-Limit` | Maximum requests per window |
-| `X-RateLimit-Remaining` | Remaining requests in current window |
+| `X-RateLimit-Limit` | Requests allowed in the window closest to its limit: 20 (per minute) or 100 (per day) |
+| `X-RateLimit-Remaining` | Requests left in the same window |
+| `X-RateLimit-Reset` | Unix time in seconds when that window ends |
 
 ## Response — Validation Error (400)
 
@@ -111,9 +112,10 @@ Returned when per-IP rate limits are exceeded.
 
 | Header | Description |
 |---|---|
-| `X-RateLimit-Limit` | Maximum requests per window |
+| `X-RateLimit-Limit` | Limit of the window that rejected the request: 20 (per minute) or 100 (per day) |
 | `X-RateLimit-Remaining` | Always `0` when rate limited |
-| `Retry-After` | Seconds until rate limit resets |
+| `X-RateLimit-Reset` | Unix time in seconds when that window ends |
+| `Retry-After` | Seconds until that window ends |
 
 ### Rate Limits
 

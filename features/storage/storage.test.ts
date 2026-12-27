@@ -10,8 +10,8 @@ import { adoptDesigns, loadDesigns, saveDesigns } from "./design-storage";
 import { loadDraft, saveDraft } from "./draft-storage";
 import { importFromLocalStorage } from "./import-local-storage";
 import { adoptPayments, loadPayments, savePayments } from "./payment-storage";
-import { createWriter } from "./persistence";
 import { loadProfile, saveProfile } from "./profile-storage";
+import { createWriter } from "./slice-sync";
 
 const LOGO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -125,6 +125,8 @@ describe("importFromLocalStorage", () => {
         "qrPayments.v1": { state: { history: [payment("1")] } },
       })
     );
+    // As at every start: the store takes what the import wrote.
+    adoptPayments(db, await loadPayments(db));
     await savePayments(db, { history: [] });
     await importFromLocalStorage(
       db,

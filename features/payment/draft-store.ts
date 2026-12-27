@@ -1,16 +1,5 @@
 import { create } from "zustand";
-import {
-  emptySupplier,
-  formatForPayer,
-  invoicePayment,
-  latestIssued,
-  newInvoice,
-  nextInvoiceNumber,
-  todayIso,
-} from "@/features/invoice/invoice";
-import { profileStore } from "@/features/invoice/profile-store";
-import type { Invoice, IssuedNumber, Supplier } from "@/features/invoice/types";
-import type { Draft, DraftField, DraftMode } from "./draft";
+import type { Draft, DraftField } from "./draft";
 import {
   currencyForFormat,
   emptyDraft,
@@ -19,7 +8,7 @@ import {
   toPaymentData,
 } from "./draft";
 import type { PaymentFormat } from "./format";
-import type { HistoryPayment, PaymentFormData, PaymentRecord } from "./schema";
+import type { PaymentFormData } from "./schema";
 import { getPaymentFingerprint, paymentStore } from "./store";
 
 type Touched = Partial<Record<DraftField, true>>;
@@ -31,17 +20,16 @@ interface DraftState {
      * IBAN. With `remember` false the saved preference stays as it was.
      */
     chooseFormat: (format: PaymentFormat, remember?: boolean) => void;
-    /** Empties the form for a new payment; format and currency stay. In invoice mode: a new invoice with the next number. */
+    /** Empties the form for a new payment; format and currency stay. */
     clear: () => void;
-    /** A new invoice like an issued one: same customer and items, the next number, today's date. */
-    copyInvoice: (record: PaymentRecord) => void;
     /**
      * Starts a new draft from a whole payment. Its filled fields show their
      * errors at once. A payment opened from history stays where it is in the
-     * list until it is edited or used.
+     * list until it is edited or used. An invoice does not come this way
+     * (openFromHistory in features/invoice), so the type refuses one.
      */
     load: (
-      payment: PaymentFormData | HistoryPayment | PaymentRecord,
+      payment: PaymentFormData & { invoice?: never },
       options?: { fromHistory?: boolean }
     ) => void;
     /** The draft reached a working QR and was counted. */
@@ -55,10 +43,6 @@ interface DraftState {
     setFields: (fields: Partial<PaymentFormData>) => void;
     /** Sets the IBAN; a valid one also picks the format, unless the user chose one. */
     setIban: (iban: string) => void;
-    /** Plain QR or QR with an invoice. The first switch to an invoice starts one. */
-    setMode: (mode: DraftMode) => void;
-    /** Changes the invoice; the payment (account, amount, VS) follows it. */
-    updateInvoice: (change: (invoice: Invoice) => Invoice) => void;
     /**
      * The user removed history entries: one by id, or all of them. A draft
      * that owned a removed entry lets go of it, and its payment stays out of
@@ -86,7 +70,8 @@ interface DraftState {
   touched: Touched;
 }
 
-function touchedFor(data: PaymentFormData): Touched {
+/** A payment that came filled shows the errors of its filled fields at once. */
+export function touchedFor(data: PaymentFormData): Touched {
   return Object.fromEntries(
     filledFields(data).map((field) => [field, true])
   ) as Touched;
@@ -109,88 +94,29 @@ function newDraft(): Draft {
   return emptyDraft(preferredFormat, preferredCurrency);
 }
 
-/** The supplier's own details from what the plain QR form holds: the account and name are theirs. */
-function supplierFromPayment(data: PaymentFormData): Supplier {
-  const country = data.iban.trim().toUpperCase().startsWith("CZ") ? "CZ" : "SK";
-  return {
-    ...emptySupplier(country),
-    bic: data.bic ?? "",
-    iban: data.iban,
-    name: data.recipientName ?? "",
-  };
-}
-
 /**
- * The number for a new invoice: after the one issued last (by issue date,
- * then number), skipping every number already in history. The last issued
- * number is also kept apart from history, so clearing history does not
- * start the series over.
+ * The user's own choice of format and currency seeds the next empty draft and
+ * the next visit. Only the actions that carry such a choice call this: a
+ * format that came from the IBAN, a link or an opened payment is no
+ * preference, and neither is an invoice's, which follows its customer.
  */
-export function suggestInvoiceNumber(
-  history: PaymentRecord[],
-  today: string,
-  lastIssued: IssuedNumber | null = null
-): string {
-  const issued = history.flatMap((entry) =>
-    entry.invoice
-      ? [
-          {
-            issueDate: entry.invoice.issueDate,
-            number: entry.invoice.number.trim(),
-          },
-        ]
-      : []
-  );
-  if (lastIssued) {
-    issued.push({ ...lastIssued, number: lastIssued.number.trim() });
+function rememberChoice(previous: Draft, next: Draft): void {
+  if (next.mode === "invoice") {
+    return;
   }
-  const used = new Set(issued.map((entry) => entry.number));
-  return nextInvoiceNumber(latestIssued(issued)?.number, today, used);
+  const { format, currency } = next.data;
+  const prefs = paymentStore.getState();
+  if (format !== previous.data.format && prefs.preferredFormat !== format) {
+    prefs.actions.setPreferredFormat(format);
+  }
+  if (
+    currency &&
+    currency !== previous.data.currency &&
+    prefs.preferredCurrency !== currency
+  ) {
+    prefs.actions.setPreferredCurrency(currency);
+  }
 }
-
-function suggestedNumber(today: string): string {
-  return suggestInvoiceNumber(
-    paymentStore.getState().history,
-    today,
-    profileStore.getState().lastIssued
-  );
-}
-
-function startInvoice(data: PaymentFormData): Invoice {
-  const today = todayIso();
-  return {
-    ...newInvoice({
-      lastNumber: undefined,
-      supplier: profileStore.getState().supplier ?? supplierFromPayment(data),
-      today,
-    }),
-    number: suggestedNumber(today),
-  };
-}
-
-/**
- * The draft with this invoice: the payment follows it, in the format the
- * payer's bank reads unless the user picked one. EPC is euro only, so a
- * customer that brings EPC brings the euro with it.
- */
-function withInvoice(draft: Draft, invoice: Invoice): Draft {
-  const format = draft.formatChosen
-    ? draft.data.format
-    : formatForPayer(invoice);
-  const next =
-    format === "epc" && invoice.currency !== "EUR"
-      ? { ...invoice, currency: "EUR" as const }
-      : invoice;
-  return {
-    ...draft,
-    data: invoicePayment(next, format),
-    invoice: next,
-    mode: "invoice",
-  };
-}
-
-/** False while a format change should not become the stored preference. */
-let rememberFormat = true;
 
 export const draftStore = create<DraftState>()((set, get) => ({
   draft: newDraft(),
@@ -199,97 +125,33 @@ export const draftStore = create<DraftState>()((set, get) => ({
   actions: {
     chooseFormat: (format, remember = true) => {
       const { draft } = get();
-      if (draft.mode === "invoice" && draft.invoice) {
-        // The invoice keeps its currency; only EPC insists on the euro.
-        set({
-          draft: withInvoice(
-            { ...draft, data: { ...draft.data, format }, formatChosen: true },
-            draft.invoice
-          ),
-        });
-        return;
-      }
-      rememberFormat = remember;
-      try {
-        set((state) => ({
-          draft: { ...withFormat(state.draft, format), formatChosen: true },
-        }));
-      } finally {
-        rememberFormat = true;
+      const next = { ...withFormat(draft, format), formatChosen: true };
+      set({ draft: next });
+      if (remember) {
+        rememberChoice(draft, next);
       }
     },
     clear: () => {
-      const { draft } = get();
-      const { format, currency } = draft.data;
+      const { format, currency } = get().draft.data;
       // A fresh start: the next IBAN picks the format again.
-      const fresh = emptyDraft(format, currency ?? "EUR");
-      set({
-        draft:
-          draft.mode === "invoice"
-            ? withInvoice(fresh, startInvoice(draft.data))
-            : fresh,
-        touched: {},
-      });
-    },
-    copyInvoice: (record) => {
-      const { invoice } = record;
-      if (!invoice) {
-        return;
-      }
-      const today = todayIso();
-      const fresh = emptyDraft(record.format, record.currency ?? "EUR");
-      set({
-        draft: withInvoice(fresh, {
-          ...invoice,
-          deliveryDate: "",
-          issueDate: today,
-          number: suggestedNumber(today),
-          supplier: profileStore.getState().supplier ?? invoice.supplier,
-          vsOverride: "",
-        }),
-        touched: {},
-      });
+      set({ draft: emptyDraft(format, currency ?? "EUR"), touched: {} });
     },
     load: (payment, options) => {
-      const invoice = "invoice" in payment ? payment.invoice : undefined;
-      if (invoice) {
-        // The payment as the invoice derives it, so the two cannot disagree.
-        // History keeps one entry per invoice number, so sending it again
-        // updates that entry without the draft owning it.
-        const data = invoicePayment(invoice, toPaymentData(payment).format);
-        set({
-          draft: {
-            data,
-            formatChosen: data.format !== formatForPayer(invoice),
-            id: crypto.randomUUID(),
-            invoice,
-            mode: "invoice",
-          },
-          touched: touchedFor(data),
-        });
-        return;
-      }
       const data = toPaymentData(payment);
       const suggested = formatForIban(data.iban);
-      // Opening a payment is no preference for the next one.
-      rememberFormat = false;
-      try {
-        set({
-          draft: {
-            data,
-            // A payment whose format differs from what its IBAN suggests
-            // keeps that format when the IBAN is edited; any other follows it.
-            formatChosen: suggested !== null && suggested !== data.format,
-            id: crypto.randomUUID(),
-            savedFingerprint: options?.fromHistory
-              ? getPaymentFingerprint(data)
-              : undefined,
-          },
-          touched: touchedFor(data),
-        });
-      } finally {
-        rememberFormat = true;
-      }
+      set({
+        draft: {
+          data,
+          // A payment whose format differs from what its IBAN suggests
+          // keeps that format when the IBAN is edited; any other follows it.
+          formatChosen: suggested !== null && suggested !== data.format,
+          id: crypto.randomUUID(),
+          savedFingerprint: options?.fromHistory
+            ? getPaymentFingerprint(data)
+            : undefined,
+        },
+        touched: touchedFor(data),
+      });
     },
     markReachedValid: (draftId) =>
       set((state) =>
@@ -298,100 +160,50 @@ export const draftStore = create<DraftState>()((set, get) => ({
           : {}
       ),
     restore: (draft) => {
-      const supplier = draft.invoice?.supplier;
-      if (
-        supplier &&
-        draft.id === get().draft.id &&
-        supplier !== get().draft.invoice?.supplier
-      ) {
-        // Undoing a change to the supplier undoes it for the next invoice too.
-        profileStore.getState().actions.setSupplier(supplier);
-      }
+      const previous = get().draft;
       set({ draft, touched: touchedFor(draft.data) });
+      rememberChoice(previous, draft);
     },
-    setField: (field, value) =>
-      set((state) => ({
-        draft: {
-          ...state.draft,
-          data: { ...state.draft.data, [field]: value },
-        },
-      })),
-    setFields: (fields) =>
-      set((state) => ({
-        draft: { ...state.draft, data: { ...state.draft.data, ...fields } },
-        touched: { ...state.touched, ...touchedFor(toPaymentData(fields)) },
-      })),
-    setIban: (iban) => {
-      const { data, formatChosen } = get().draft;
-      const format = formatChosen ? null : formatForIban(iban);
-      if (!format || format === data.format) {
-        set((state) => ({
-          draft: { ...state.draft, data: { ...state.draft.data, iban } },
-        }));
-        return;
-      }
-      // The IBAN picked the format, not the user: it is no preference.
-      rememberFormat = false;
-      try {
-        set((state) => {
-          const draft = withFormat(
-            { ...state.draft, data: { ...state.draft.data, iban } },
-            format
-          );
-          // SPAYD forced CZK; a Slovak account is in euro. A currency the
-          // user set for PAY by square is never touched here.
-          return format === "bysquare" && state.draft.data.format === "spayd"
-            ? { draft: { ...draft, data: { ...draft.data, currency: "EUR" } } }
-            : { draft };
-        });
-      } finally {
-        rememberFormat = true;
-      }
-    },
-    setFormat: (format, remember = true) => {
-      rememberFormat = remember;
-      try {
-        set((state) => ({ draft: withFormat(state.draft, format) }));
-      } finally {
-        rememberFormat = true;
-      }
-    },
-    setMode: (mode) => {
+    setField: (field, value) => {
       const { draft } = get();
-      if ((draft.mode ?? "qr") === mode) {
-        return;
-      }
-      // The entry the draft owns stays what it is: an invoice is not
-      // rewritten into a plain payment, nor a payment into an invoice.
-      const unlinked = { ...draft, historyId: undefined };
-      if (mode === "qr") {
-        set({
-          draft: {
-            ...unlinked,
-            mode: "qr",
-            // The invoice's payment is not saved again on its own until it changes.
-            savedFingerprint: getPaymentFingerprint(draft.data),
-          },
-        });
-        return;
-      }
+      const next = { ...draft, data: { ...draft.data, [field]: value } };
+      set({ draft: next });
+      rememberChoice(draft, next);
+    },
+    setFields: (fields) => {
+      const { draft, touched } = get();
+      const next = { ...draft, data: { ...draft.data, ...fields } };
       set({
-        draft: withInvoice(
-          { ...unlinked, formatChosen: false, savedFingerprint: undefined },
-          draft.invoice ?? startInvoice(draft.data)
-        ),
+        draft: next,
+        touched: { ...touched, ...touchedFor(toPaymentData(fields)) },
+      });
+      rememberChoice(draft, next);
+    },
+    setIban: (iban) => {
+      const { draft } = get();
+      const edited = { ...draft, data: { ...draft.data, iban } };
+      const format = draft.formatChosen ? null : formatForIban(iban);
+      if (!format || format === draft.data.format) {
+        set({ draft: edited });
+        return;
+      }
+      const next = withFormat(edited, format);
+      // SPAYD forced CZK; a Slovak account is in euro. A currency the
+      // user set for PAY by square is never touched here.
+      set({
+        draft:
+          format === "bysquare" && draft.data.format === "spayd"
+            ? { ...next, data: { ...next.data, currency: "EUR" } }
+            : next,
       });
     },
-    updateInvoice: (change) => {
+    setFormat: (format, remember = true) => {
       const { draft } = get();
-      if (!draft.invoice) {
-        return;
+      const next = withFormat(draft, format);
+      set({ draft: next });
+      if (remember) {
+        rememberChoice(draft, next);
       }
-      const next = change(draft.invoice);
-      if (next.supplier !== draft.invoice.supplier) {
-        profileStore.getState().actions.setSupplier(next.supplier);
-      }
-      set({ draft: withInvoice(draft, next) });
     },
     forgetHistory: (removedId) =>
       set((state) => {
@@ -428,8 +240,6 @@ export const draftStore = create<DraftState>()((set, get) => ({
   },
 }));
 
-const initialDraft = draftStore.getState().draft;
-
 /**
  * Takes the draft IndexedDB holds. A draft edited before it answered (typed
  * in the first milliseconds, opened from the reader on another page) wins.
@@ -437,40 +247,14 @@ const initialDraft = draftStore.getState().draft;
  */
 export function hydrateDraft(loaded: Draft | null): boolean {
   const state = draftStore.getState();
-  const dirty = state.draft !== initialDraft;
+  const dirty = state.draft !== draftStore.getInitialState().draft;
   if (loaded && !dirty) {
-    // The restored draft may hold a format a link asked for: not a choice.
-    rememberFormat = false;
-    try {
-      draftStore.setState({ draft: loaded, touched: touchedFor(loaded.data) });
-    } finally {
-      rememberFormat = true;
-    }
+    draftStore.setState({ draft: loaded, touched: touchedFor(loaded.data) });
   }
   return dirty;
 }
 
 if (typeof window !== "undefined") {
-  // The chosen format and currency seed the next empty draft and the next visit.
-  draftStore.subscribe((state, prev) => {
-    // An invoice's format follows its customer: no preference either.
-    if (!rememberFormat || state.draft.mode === "invoice") {
-      return;
-    }
-    const { format, currency } = state.draft.data;
-    const prefs = paymentStore.getState();
-    if (format !== prev.draft.data.format && prefs.preferredFormat !== format) {
-      prefs.actions.setPreferredFormat(format);
-    }
-    if (
-      currency &&
-      currency !== prev.draft.data.currency &&
-      prefs.preferredCurrency !== currency
-    ) {
-      prefs.actions.setPreferredCurrency(currency);
-    }
-  });
-
   import("@/features/storage/persistence")
     .then(({ persistDraft }) =>
       persistDraft({

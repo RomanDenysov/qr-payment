@@ -16,15 +16,11 @@ import { profileStore } from "@/features/invoice/profile-store";
 import { paymentStore, useHistoryReady } from "@/features/payment/store";
 import { requestPersistentStorage } from "@/features/storage/persist";
 import type { BackupState } from "../backup";
-import {
-  createBackup,
-  MAX_BACKUP_BYTES,
-  mergeBackup,
-  NotABackupError,
-  parseBackup,
-} from "../backup";
 
 const LAST_BACKUP_KEY = "qrPlatby.lastBackup.v1";
+
+/** The file format is a large schema, so it loads only when a file is saved or read. */
+const loadBackup = () => import("../backup");
 
 function currentState(): BackupState {
   const { config, templates } = customizerStore.getState();
@@ -79,8 +75,9 @@ export function BackupActions() {
     setLastBackup(window.localStorage.getItem(LAST_BACKUP_KEY));
   }, []);
 
-  const save = () => {
+  const save = async () => {
     try {
+      const { createBackup } = await loadBackup();
       const now = new Date();
       const state = currentState();
       const backup = createBackup(state, now);
@@ -112,20 +109,15 @@ export function BackupActions() {
   const restore = async (file: File) => {
     setBusy(true);
     try {
+      const { hasNothingValid, MAX_BACKUP_BYTES, mergeBackup, parseBackup } =
+        await loadBackup();
       if (file.size > MAX_BACKUP_BYTES) {
         track("backup_restore_failed", { reason: "too_large" });
         toast.error(t("tooLarge"));
         return;
       }
       const backup = parseBackup(await file.text());
-      const nothingValid =
-        backup.skipped > 0 &&
-        backup.history.length === 0 &&
-        backup.designs.templates.length === 0 &&
-        backup.designs.config === null &&
-        backup.invoiceProfile.supplier === null &&
-        backup.invoiceProfile.lastIssued === null;
-      if (nothingValid) {
+      if (hasNothingValid(backup)) {
         track("backup_restore_failed", { reason: "nothing_valid" });
         toast.error(t("nothingValid"), {
           description: t("skipped", { count: backup.skipped }),
@@ -152,7 +144,7 @@ export function BackupActions() {
       );
       requestPersistentStorage();
     } catch (error) {
-      if (error instanceof NotABackupError) {
+      if (error instanceof Error && error.name === "NotABackupError") {
         track("backup_restore_failed", { reason: "not_a_backup" });
         toast.error(t("notABackup"));
       } else {

@@ -1,18 +1,9 @@
 "use client";
 
-import {
-  IconArrowBackUp,
-  IconArrowForwardUp,
-  IconCheck,
-  IconEraser,
-  IconPlus,
-} from "@tabler/icons-react";
-import { track } from "@vercel/analytics";
-import { useLocale, useTranslations } from "next-intl";
+import { IconEraser, IconPlus } from "@tabler/icons-react";
+import { useTranslations } from "next-intl";
 import type { ChangeEvent } from "react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { CurrencyInput } from "@/components/currency-input";
-import { IBANAutocomplete } from "@/components/iban-autocomplete";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -23,29 +14,17 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { detectBank } from "@/lib/iban-bank";
 import type { DraftField } from "../draft";
-import { formatForIban, SUGGESTION_FIELDS, toPaymentData } from "../draft";
-import {
-  useDraft,
-  useDraftActions,
-  useDraftData,
-  useDraftReady,
-} from "../draft-store";
-import type { PaymentFormat } from "../format";
-import { FORMAT_LABELS, SELECT_FORMAT_EVENT } from "../format";
-import type { OptionalFieldKey } from "../optional-fields";
-import { OPTIONAL_FIELDS, OPTIONAL_FIELDS_BY_FORMAT } from "../optional-fields";
-import {
-  useEnabledOptionalFields,
-  useOptionalFieldsActions,
-} from "../optional-fields-store";
-import type { PaymentFormData, PaymentRecord } from "../schema";
-import { hasStoredPreferences } from "../store";
-import { useUndo, withoutUndo } from "../undo";
+import { useDraftActions, useDraftData } from "../draft-store";
+import { errorList } from "../form-fields";
+import { OPTIONAL_FIELDS } from "../optional-fields";
 import { useDraftStatus } from "../use-draft-status";
-import { FormatLine } from "./format-line";
+import { useEntryFormat } from "../use-entry-format";
+import { useErrorReport } from "../use-error-report";
+import { useOptionalExtras } from "../use-optional-extras";
+import { IbanField } from "./iban-field";
 import { OptionalFields } from "./optional-fields";
+import { UndoButtons } from "./undo-buttons";
 
 type TextField =
   | "variableSymbol"
@@ -65,12 +44,6 @@ type BindText = (field: TextField) => {
   value: string;
 };
 
-const WHITESPACE_RE = /\s/gu;
-
-function errorList(message: string | undefined) {
-  return message ? [{ message }] : undefined;
-}
-
 const CURRENCY_OPTIONS: { value: "EUR" | "CZK"; label: string }[] = [
   { value: "EUR", label: "EUR" },
   { value: "CZK", label: "CZK" },
@@ -87,14 +60,6 @@ function OptionalLabel({ htmlFor, label }: { htmlFor: string; label: string }) {
   );
 }
 
-/** Fields of the IBAN suggestion a user picks, the amount aside. */
-function suggestionFields(payment: PaymentRecord): Partial<PaymentFormData> {
-  const data = toPaymentData(payment);
-  return Object.fromEntries(
-    SUGGESTION_FIELDS.map((field) => [field, data[field]])
-  ) as Partial<PaymentFormData>;
-}
-
 /**
  * The payment form edits the draft directly: every keystroke goes to the
  * draft store, which the QR preview, the studio and IndexedDB read. There is
@@ -102,27 +67,12 @@ function suggestionFields(payment: PaymentRecord): Partial<PaymentFormData> {
  */
 export function PaymentFormCard() {
   const data = useDraftData();
-  const ready = useDraftReady();
-  const draft = useDraft();
-  const {
-    chooseFormat,
-    clear,
-    setField,
-    setFields,
-    setFormat,
-    setIban,
-    touch,
-  } = useDraftActions();
+  const { clear, setField, setFields, touch } = useDraftActions();
   const { visibleErrors: errors } = useDraftStatus();
-  const { canRedo, canUndo, redo, undo } = useUndo();
-  const locale = useLocale();
   const t = useTranslations("PaymentForm");
-  const tUndo = useTranslations("Undo");
-  const tFormat = useTranslations("PaymentForm.format");
 
   const { format } = data;
   const currency = data.currency ?? "EUR";
-  const detectedBank = useMemo(() => detectBank(data.iban), [data.iban]);
 
   const bind: BindText = (field) => ({
     "aria-invalid": errors[field] ? true : undefined,
@@ -131,166 +81,17 @@ export function PaymentFormCard() {
     value: data[field] ?? "",
   });
 
-  // Optional fields: visible when opted in (persisted per format) or when they
-  // already hold a value (e.g. filled from history). The persisted choice is
-  // applied after mount so server and first client render match.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  const enabledExtras = useEnabledOptionalFields(format);
-  const { enable, disable } = useOptionalFieldsActions();
-  const extraKeys = OPTIONAL_FIELDS_BY_FORMAT[format];
-  const isExtraVisible = (key: OptionalFieldKey) =>
-    (mounted && enabledExtras.includes(key)) || Boolean(data[key]);
-  const visibleExtras = extraKeys.filter(isExtraVisible);
-
-  // A shown standing order group always has a periodicity, so the select never
-  // displays one value while the draft holds none (after opting in, Clear or a
-  // reload with the group still opted in).
-  const isStandingOrder = visibleExtras.includes("periodicity");
-  // Waits for the saved draft: an edit before it is back would win over it.
-  useEffect(() => {
-    if (ready && isStandingOrder && !data.periodicity) {
-      withoutUndo(() => setField("periodicity", "monthly"));
-    }
-  }, [ready, isStandingOrder, data.periodicity, setField]);
-
-  const toggleExtra = (key: OptionalFieldKey) => {
-    const visible = isExtraVisible(key);
-    const { inputType } = OPTIONAL_FIELDS[key];
-    if (visible) {
-      disable(format, key);
-      setFields({
-        [key]: inputType === "checkbox" ? false : "",
-        ...(inputType === "standingOrder" && {
-          standingOrderDay: "",
-          standingOrderLastDate: "",
-        }),
-      });
-    } else {
-      enable(format, key);
-      if (inputType === "checkbox") {
-        setField(key, true);
-      }
-    }
-    track("optional_field_toggled", {
-      format,
-      field: key,
-      enabled: !visible,
-    });
-  };
-
-  const handleFormatChange = (next: PaymentFormat) => {
-    chooseFormat(next);
-    track("format_selected", { format: next });
-  };
-
-  // Format tiles further down the homepage switch the format from outside.
-  // They track their own click, so this path skips `format_selected`.
-  const onExternalFormat = useEffectEvent((event: Event) => {
-    chooseFormat((event as CustomEvent<PaymentFormat>).detail);
-  });
-  useEffect(() => {
-    window.addEventListener(SELECT_FORMAT_EVENT, onExternalFormat);
-    return () =>
-      window.removeEventListener(SELECT_FORMAT_EVENT, onExternalFormat);
-  }, []);
-
-  // Once the saved draft is back: Czech first-time defaults, then the format a
-  // landing page asked for with /?format=epc (read from window.location, since
-  // useSearchParams() would opt the homepage out of prerendering). Neither is
-  // a step the user could undo.
-  const appliedEntryDefaults = useRef(false);
-  useEffect(() => {
-    if (!ready || appliedEntryDefaults.current) {
-      return;
-    }
-    appliedEntryDefaults.current = true;
-    const requested = new URLSearchParams(window.location.search).get("format");
-    withoutUndo(() => {
-      if (locale === "cs" && !hasStoredPreferences()) {
-        setFormat("spayd");
-      }
-      // A link's format is for this visit; the user's own choice stays saved.
-      if (requested && requested in FORMAT_LABELS) {
-        chooseFormat(requested as PaymentFormat, false);
-      }
-    });
-  }, [ready, locale, chooseFormat, setFormat]);
-
-  // Which filled fields show an error, e.g. "iban,variableSymbol". Empty
-  // required fields are left out: a user tabbing past them has not failed
-  // anything yet. Analytics only gets field names and the format, never the
-  // values.
-  const shownErrorFields = (Object.keys(errors) as DraftField[])
-    .filter((field) => Boolean(data[field]))
-    .sort()
-    .join(",");
-  const reportedErrors = useRef(new Set<string>());
-  useEffect(() => {
-    if (!shownErrorFields || reportedErrors.current.has(shownErrorFields)) {
-      return;
-    }
-    reportedErrors.current.add(shownErrorFields);
-    track("qr_validation_failed", { format, fields: shownErrorFields });
-  }, [shownErrorFields, format]);
-
-  const handleSelectSuggestion = (payment: PaymentRecord) => {
-    setFields(suggestionFields(payment));
-  };
-
-  const extraLabel = (key: OptionalFieldKey) =>
-    t(OPTIONAL_FIELDS[key].labelKey);
-  const hiddenExtras = extraKeys.filter((key) => !isExtraVisible(key));
+  const { hiddenExtras, isStandingOrder, toggleExtra, visibleExtras } =
+    useOptionalExtras();
+  useEntryFormat();
+  useErrorReport(errors);
 
   return (
     <form
       className="flex min-w-0 flex-col gap-8"
       onSubmit={(event) => event.preventDefault()}
     >
-      <Field>
-        <FieldLabel htmlFor="iban">{t("ibanOrAccount")}</FieldLabel>
-        <div className="relative">
-          <IBANAutocomplete
-            className={detectedBank ? "pr-36" : undefined}
-            hasError={Boolean(errors.iban)}
-            id="iban"
-            isValid={Boolean(detectedBank)}
-            onBlur={() => touch("iban")}
-            onChange={setIban}
-            onSelectPayment={handleSelectSuggestion}
-            value={data.iban}
-          />
-          {detectedBank ? (
-            <output
-              aria-label={t("bankDetected", { name: detectedBank.name })}
-              className="fade-in-0 animate-in text-success pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-1 text-xs duration-200"
-            >
-              <IconCheck aria-hidden className="size-3.5 shrink-0" />
-              <span aria-hidden className="max-w-28 truncate">
-                {detectedBank.name}
-              </span>
-            </output>
-          ) : null}
-        </div>
-        <FieldError errors={errorList(errors.iban)} />
-        <FormatLine
-          chosen={Boolean(draft.formatChosen)}
-          format={format}
-          onChoose={handleFormatChange}
-          reason={
-            formatForIban(data.iban) === format
-              ? tFormat("fromIban", {
-                  country: data.iban
-                    .replace(WHITESPACE_RE, "")
-                    .slice(0, 2)
-                    .toUpperCase(),
-                })
-              : null
-          }
-        />
-      </Field>
+      <IbanField error={errors.iban} />
 
       <Field>
         {format === "spayd" ? (
@@ -403,7 +204,7 @@ export function PaymentFormCard() {
                 variant="outline"
               >
                 <IconPlus />
-                {extraLabel(key)}
+                {t(OPTIONAL_FIELDS[key].labelKey)}
               </Button>
             ))}
           </div>
@@ -420,33 +221,11 @@ export function PaymentFormCard() {
           <IconEraser />
           {t("clearForm")}
         </Button>
-        <div className="flex items-center gap-1">
+        <UndoButtons>
           <span className="text-muted-foreground mr-2 hidden text-xs sm:inline">
             {t("draftHint")}
           </span>
-          <Button
-            aria-label={tUndo("undo")}
-            disabled={!canUndo}
-            onClick={undo}
-            size="icon"
-            title={tUndo("undoTitle")}
-            type="button"
-            variant="ghost"
-          >
-            <IconArrowBackUp />
-          </Button>
-          <Button
-            aria-label={tUndo("redo")}
-            disabled={!canRedo}
-            onClick={redo}
-            size="icon"
-            title={tUndo("redoTitle")}
-            type="button"
-            variant="ghost"
-          >
-            <IconArrowForwardUp />
-          </Button>
-        </div>
+        </UndoButtons>
       </div>
     </form>
   );

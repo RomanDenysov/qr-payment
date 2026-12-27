@@ -41,7 +41,7 @@ export function BulkUploadSection() {
       setError(null);
       setResults(null);
       try {
-        const parsed = await parseCsv(file, schema);
+        const parsed = await parseCsv(file, schema, tv);
         setRows(parsed);
         if (parsed.length > 0) {
           setDetectedFormat(parsed[0].row.format);
@@ -59,7 +59,7 @@ export function BulkUploadSection() {
         }
       }
     },
-    [setRows, setDetectedFormat, setError, setResults, t, schema]
+    [setRows, setDetectedFormat, setError, setResults, t, tv, schema]
   );
 
   return (

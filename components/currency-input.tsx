@@ -56,7 +56,9 @@ export function CurrencyInput({
 
   const handleFocus = () => {
     setIsFocused(true);
-    setInputValue(value ? value.toString().replace(".", ",") : "");
+    // The same text as before the focus: a different one would drop the
+    // browser's select-all, and typing after Tab would mix into the old amount.
+    setInputValue(formatDisplay(value));
   };
 
   const handleBlur = () => {

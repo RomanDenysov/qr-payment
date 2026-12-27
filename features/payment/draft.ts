@@ -1,7 +1,17 @@
 import { electronicFormatIBAN, isValidIBAN } from "ibantools";
-import type { Invoice } from "@/features/invoice/types";
 import type { PaymentFormat } from "./format";
-import type { Currency, PaymentFormData, PaymentRecord } from "./schema";
+import type {
+  Currency,
+  HistoryPayment,
+  PaymentFormData,
+  PaymentRecord,
+} from "./schema";
+
+/**
+ * The invoice a payment can belong to. The payment feature only carries it;
+ * the rules that read and change it are in features/invoice.
+ */
+export type AttachedInvoice = NonNullable<HistoryPayment["invoice"]>;
 
 /** The payment being edited. The form, the QR preview and the studio all read this one object. */
 export interface Draft {
@@ -23,7 +33,7 @@ export interface Draft {
    * The invoice the payment belongs to. Kept while the user looks at the
    * plain QR form, so switching back does not lose it.
    */
-  invoice?: Invoice;
+  invoice?: AttachedInvoice;
   /** "invoice": the form edits `invoice` and the payment follows from it. */
   mode?: DraftMode;
   /** The draft reached a working QR once and was counted (qr_valid). */

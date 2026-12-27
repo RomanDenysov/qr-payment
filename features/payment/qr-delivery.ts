@@ -4,10 +4,9 @@ import {
   DEFAULT_CUSTOMIZER_CONFIG,
   fillPrimaryColor,
 } from "@/features/customizer/types";
-import { profileStore } from "@/features/invoice/profile-store";
-import type { Invoice } from "@/features/invoice/types";
 import { requestPersistentStorage } from "@/features/storage/persist";
 import { pingStats } from "@/lib/stats-ping";
+import type { AttachedInvoice } from "./draft";
 import { draftStore } from "./draft-store";
 import type { HistoryPayment, PaymentFormData } from "./schema";
 import { getPaymentFingerprint, paymentStore } from "./store";
@@ -102,16 +101,10 @@ function recordValid(qr: RenderedQr): void {
 export function saveDraftToHistory(
   draftId: string,
   payment: PaymentFormData,
-  invoice?: Invoice
+  invoice?: AttachedInvoice
 ): void {
   const { draft, actions } = draftStore.getState();
   const record: HistoryPayment = invoice ? { ...payment, invoice } : payment;
-  if (invoice) {
-    profileStore.getState().actions.recordIssued({
-      issueDate: invoice.issueDate,
-      number: invoice.number.trim(),
-    });
-  }
   const ownedId = draft.id === draftId ? draft.historyId : undefined;
   const historyId = paymentStore
     .getState()
@@ -149,8 +142,8 @@ const deliveredKeys = new Set<string>();
 export function recordDelivery(
   action: DeliveryAction,
   qr: RenderedQr,
-  /** The invoice printed with this QR, for the "invoice" action. */
-  invoice?: Invoice
+  /** The invoice printed with this QR, for the "invoice" action (issueInvoice in features/invoice). */
+  invoice?: AttachedInvoice
 ): void {
   recordValid(qr);
   if (!deliveredKeys.has(qr.key)) {

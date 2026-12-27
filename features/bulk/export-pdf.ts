@@ -1,4 +1,4 @@
-import { maskIban } from "@/lib/utils";
+import { formatAmount, maskIban } from "@/lib/utils";
 import type { GeneratedQR } from "./bulk-generator";
 
 const COLS = 2;
@@ -41,9 +41,11 @@ export async function exportPdf(items: GeneratedQR[]): Promise<void> {
     const centerX = cellX + CELL_W / 2;
 
     doc.text(maskIban(item.iban), centerX, labelY, { align: "center" });
-    doc.text(`${item.amount.toFixed(2)} EUR`, centerX, labelY + 5, {
-      align: "center",
-    });
+    if (item.amount) {
+      doc.text(formatAmount(item.amount, item.currency), centerX, labelY + 5, {
+        align: "center",
+      });
+    }
   }
 
   doc.save("qr-platby.pdf");

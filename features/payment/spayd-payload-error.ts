@@ -1,7 +1,7 @@
-/** The SPAYD payload is too long. Kept apart from the encoder (and @spayd/core) for the live preview. */
+/** The SPAYD payload, or one text in it, is too long. Kept apart from the encoder for the live preview. */
 export class SpaydPayloadTooLargeError extends Error {
-  constructor(byteLength: number) {
-    super(`SPAYD payload too large: ${byteLength} bytes`);
+  constructor(byteLength: number, field = "payload") {
+    super(`SPAYD ${field} too large: ${byteLength} bytes`);
     this.name = "SpaydPayloadTooLargeError";
   }
 }

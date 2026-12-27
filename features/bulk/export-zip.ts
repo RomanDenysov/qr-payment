@@ -51,7 +51,7 @@ function concat(arrays: Uint8Array[]): Uint8Array {
  * Creates a ZIP using STORE method (no compression).
  * PNGs are already compressed so STORE is optimal.
  */
-function createZip(files: { name: string; data: Uint8Array }[]): Blob {
+export function createZip(files: { name: string; data: Uint8Array }[]): Blob {
   const encoder = new TextEncoder();
   const parts: Uint8Array[] = [];
   const centralEntries: Uint8Array[] = [];

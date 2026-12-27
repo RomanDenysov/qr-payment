@@ -15,6 +15,7 @@ import { Input, inputVariants } from "@/components/ui/input";
 import type { OptionalFieldKey } from "@/features/payment/optional-fields";
 import { OPTIONAL_FIELDS } from "@/features/payment/optional-fields";
 import type { DraftField } from "../draft";
+import { errorList } from "../form-fields";
 import type { PaymentFormData } from "../schema";
 import type { Periodicity } from "../standing-order";
 import {
@@ -25,10 +26,6 @@ import {
 import type { FieldErrors } from "../use-draft-status";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-
-function errorList(message: string | undefined) {
-  return message ? [{ message }] : undefined;
-}
 
 /** An opted-in field with the button that takes it out of the form again. */
 function Removable({

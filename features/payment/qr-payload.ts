@@ -1,7 +1,9 @@
 import { Version } from "bysquare";
 import { CurrencyCode, encode, PaymentOptions } from "bysquare/pay";
 import { encodeEpcQr } from "./epc-encoder";
+import { MAX_AMOUNT, normalizeBic, roundToCents } from "./field-rules";
 import type { PaymentFormat } from "./format";
+import { InvalidAmountError } from "./invalid-amount-error";
 import { encodeSpaydQr } from "./spayd-encoder";
 import type { Periodicity } from "./standing-order";
 import { hasPaymentDay, toBysquarePeriodicity } from "./standing-order";
@@ -91,9 +93,9 @@ function encodeBysquare(
 function buildEpcPayload(data: QrPayloadInput, cleanIban: string): string {
   return encodeEpcQr({
     iban: cleanIban,
-    amount: data.amount ?? undefined,
+    amount: data.amount,
     beneficiaryName: data.recipientName ?? "",
-    bic: data.bic ?? undefined,
+    bic: data.bic,
     remittanceText: data.paymentNote ?? undefined,
     purposeCode: data.purposeCode || undefined,
   });
@@ -106,25 +108,47 @@ function buildSpaydPayload(
 ): string {
   return encodeSpaydQr({
     iban: cleanIban,
-    amount: data.amount ?? undefined,
+    amount: data.amount,
     currency: currencyCode === CurrencyCode.CZK ? "CZK" : "EUR",
     variableSymbol: data.variableSymbol || undefined,
     specificSymbol: data.specificSymbol || undefined,
     constantSymbol: data.constantSymbol || undefined,
     recipientName: data.recipientName || undefined,
     paymentNote: data.paymentNote || undefined,
-    bic: data.bic ?? undefined,
+    bic: data.bic,
     dueDate: data.paymentDueDate || undefined,
     reference: data.spaydReference || undefined,
     instantPayment: data.instantPayment,
   });
 }
 
+/**
+ * The amount every format encodes, in whole cents. 0 and a missing amount
+ * mean the payer fills it in; an amount that only rounds to 0 must not turn
+ * into that.
+ */
+function payableAmount(amount: number | undefined): number | undefined {
+  if (amount == null || amount === 0) {
+    return;
+  }
+  const rounded = roundToCents(amount);
+  if (!(rounded > 0 && rounded <= MAX_AMOUNT)) {
+    throw new InvalidAmountError(amount);
+  }
+  return rounded;
+}
+
+/** The one place where an amount and a BIC get the form a QR carries. */
 export function buildQrPayload(
-  data: QrPayloadInput,
+  input: QrPayloadInput,
   cleanIban: string,
   currencyCode: CurrencyCode = CurrencyCode.EUR
 ): { payload: string; errorCorrectionLevel: "H" | "M" } {
+  const data = {
+    ...input,
+    amount: payableAmount(input.amount),
+    bic: input.bic ? normalizeBic(input.bic) || undefined : undefined,
+  };
   const format = data.format ?? "bysquare";
 
   if (format === "epc") {

@@ -10,6 +10,22 @@ export type {
   DotStyle,
 } from "@/features/payment/qr-generator";
 
+export const DOT_STYLES: DotStyle[] = [
+  "square",
+  "rounded",
+  "dots",
+  "classy-rounded",
+];
+
+export const CENTER_TEXT_SIZES: CenterTextSize[] = ["small", "medium", "large"];
+
+/** Fonts of the center text and of the frame. */
+export const TEXT_FONTS: (CenterTextFont & FrameTextFont)[] = [
+  "mono",
+  "sans",
+  "serif",
+];
+
 export type OverlayPosition =
   | "top-left"
   | "top"

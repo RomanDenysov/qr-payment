@@ -1,23 +1,12 @@
-import type { JsonSchemaObject } from "@mcp-b/webmcp-types";
+import type {} from "@mcp-b/webmcp-types";
 import type { CurrencyCode } from "bysquare/pay";
+import { unsupportedFields } from "@/features/payment/field-rules";
 import { buildColorOption } from "@/features/payment/qr-color";
 
 const TOOL_NAME = "generate_pay_by_square_qr";
 const HEX_COLOR_PATTERN = "^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$";
 
 type QrFormat = "bysquare" | "spayd" | "epc";
-
-/** Optional fields and the formats that support them (mirrors the REST API). */
-const FIELD_FORMATS: Record<string, QrFormat[]> = {
-  variableSymbol: ["bysquare", "spayd"],
-  specificSymbol: ["bysquare", "spayd"],
-  constantSymbol: ["bysquare", "spayd"],
-  paymentDueDate: ["bysquare", "spayd"],
-  invoiceId: ["bysquare"],
-  spaydReference: ["spayd"],
-  purposeCode: ["epc"],
-  instantPayment: ["spayd"],
-};
 
 const FORMAT_LABELS: Record<QrFormat, string> = {
   bysquare: "PAY by square",
@@ -40,13 +29,10 @@ function validateArgs(
     }
   }
 
-  for (const [field, formats] of Object.entries(FIELD_FORMATS)) {
-    if (args[field] && !formats.includes(format)) {
-      return `${field} is not supported for ${format} format`;
-    }
-  }
-
-  return null;
+  const [unsupported] = unsupportedFields(args, format);
+  return unsupported
+    ? `${unsupported} is not supported for ${format} format`
+    : null;
 }
 
 function mcpError(message: string) {
@@ -154,10 +140,13 @@ async function executeGenerateQr(
 
 /** Registers the QR tool with the browser's WebMCP; returns its cleanup. */
 export function registerWebMcpQr(): () => void {
+  const registration = new AbortController();
+
   async function register() {
     await import("@mcp-b/global");
 
-    if (!navigator.modelContext) {
+    const { modelContext } = document;
+    if (!modelContext) {
       return;
     }
 
@@ -270,29 +259,30 @@ export function registerWebMcpQr(): () => void {
         },
       },
       required: ["iban"],
-    } as const satisfies JsonSchemaObject;
+    } as const;
 
-    navigator.modelContext.registerTool({
-      name: TOOL_NAME,
-      description:
-        "Generate a PAY by square, SPAYD, or EPC QR code for bank payments. Returns a PNG data URL scannable by banking apps.",
-      inputSchema,
-      execute: async (args) => {
-        try {
-          return await executeGenerateQr(args, deps);
-        } catch (error) {
-          return mcpError(
-            error instanceof Error ? error.message : "QR generation failed"
-          );
-        }
+    await modelContext.registerTool(
+      {
+        name: TOOL_NAME,
+        description:
+          "Generate a PAY by square, SPAYD, or EPC QR code for bank payments. Returns a PNG data URL scannable by banking apps.",
+        inputSchema,
+        execute: async (args) => {
+          try {
+            return await executeGenerateQr(args, deps);
+          } catch (error) {
+            return mcpError(
+              error instanceof Error ? error.message : "QR generation failed"
+            );
+          }
+        },
       },
-    });
+      { signal: registration.signal }
+    );
   }
 
   // WebMCP not available in most browsers — ignore silently
   register().catch(() => undefined);
 
-  return () => {
-    navigator.modelContext?.unregisterTool(TOOL_NAME);
-  };
+  return () => registration.abort();
 }

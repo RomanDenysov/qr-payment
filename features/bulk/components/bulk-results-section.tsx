@@ -5,7 +5,7 @@ import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import { useCallback, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { maskIban } from "@/lib/utils";
+import { formatAmount, maskIban } from "@/lib/utils";
 import { exportPdf } from "../export-pdf";
 import { exportZip } from "../export-zip";
 import { useBulkActions, useBulkResults } from "../store";
@@ -107,9 +107,11 @@ export function BulkResultsSection() {
               />
               <div className="print-qr-details">
                 <span className="print-qr-iban">{maskIban(qr.iban)}</span>
-                <span className="print-qr-amount">
-                  {qr.amount.toFixed(2)} EUR
-                </span>
+                {qr.amount ? (
+                  <span className="print-qr-amount">
+                    {formatAmount(qr.amount, qr.currency)}
+                  </span>
+                ) : null}
               </div>
             </div>
           ))}

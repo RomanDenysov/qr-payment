@@ -101,28 +101,51 @@ const ofThisBuild = (html: string) =>
     ([url]) => serwist.getPrecacheKeyForUrl(url) !== undefined
   );
 
-/** Caches the offline pages of a language, fresh or only the missing ones. */
+/**
+ * Fetches and caches one page. True when the server answered for it with a
+ * page of this build or a redirect to another language, false when not.
+ */
+const cachePage = async (cache: Cache, page: string) => {
+  const response = await fetch(page, { cache: "reload" });
+  if (!response.ok) {
+    return false;
+  }
+  if (response.redirected) {
+    // A followed redirect can't answer a navigation. proxy.ts sends a
+    // Czech or English visitor from "/" to /cs or /en, cached as pages
+    // of their own, so "/" is kept as that redirect.
+    // Once a visitor picks a language, every page of the others answers so.
+    await cache.put(page, Response.redirect(response.url, 302));
+    return true;
+  }
+  if (!ofThisBuild(await response.clone().text())) {
+    return false;
+  }
+  await cache.put(page, response);
+  return true;
+};
+
+/**
+ * Caches the offline pages of a language, fresh or only the missing ones. A
+ * page that fails does not stop the others: the next page load asks for the
+ * missing ones again. Returns how many pages were answered.
+ */
 const cachePages = async (locale: string, missingOnly: boolean) => {
   const cache = await caches.open(PAGES_CACHE);
-  await Promise.all(
+  const cached = await Promise.all(
     (__SW_PAGES__[locale] ?? []).map(async (page) => {
       if (missingOnly && (await cache.match(page))) {
-        return;
+        return false;
       }
-      const response = await fetch(page, { cache: "reload" });
-      if (!response.ok) {
-        return;
-      }
-      if (response.redirected) {
-        // A followed redirect can't answer a navigation. proxy.ts sends a
-        // Czech or English visitor from "/" to /cs or /en, cached as pages
-        // of their own, so "/" is kept as that redirect.
-        await cache.put(page, Response.redirect(response.url, 302));
-      } else if (ofThisBuild(await response.clone().text())) {
-        await cache.put(page, response);
+      try {
+        return await cachePage(cache, page);
+      } catch (error) {
+        console.warn(`[sw] ${page} was not cached:`, error);
+        return false;
       }
     })
   );
+  return cached.filter(Boolean).length;
 };
 
 /** The languages of open tabs and of the pages older builds kept offline. */
@@ -148,12 +171,25 @@ const localesInUse = async () => {
   return locales.size > 0 ? [...locales] : ["sk"];
 };
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    localesInUse().then((locales) =>
-      Promise.all(locales.map((locale) => cachePages(locale, false)))
-    )
+/**
+ * Activating deletes the pages of the older build, so a worker that got no
+ * page of a language in use fails its install: the older worker stays with
+ * its pages, and the browser tries again on a later visit.
+ */
+const cachePagesForInstall = async () => {
+  const locales = await localesInUse();
+  const counts = await Promise.all(
+    locales.map((locale) => cachePages(locale, false))
   );
+  const empty = locales.filter((_, index) => counts[index] === 0);
+  if (empty.length > 0) {
+    await caches.delete(PAGES_CACHE);
+    throw new Error(`No offline page was cached for ${empty.join(", ")}`);
+  }
+};
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(cachePagesForInstall());
 });
 
 // A page tells the worker its language on every load, so switching

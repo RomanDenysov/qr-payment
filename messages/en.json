@@ -204,7 +204,14 @@
     "epcMaxAmount": "Max amount for EPC QR is 999,999,999.99 €",
     "digitsOnly": "Only digits are allowed",
     "epcEurOnly": "EPC QR only supports EUR",
-    "bysquareMaxAmount": "Amount is too large"
+    "bysquareMaxAmount": "Amount is too large",
+    "epcLatinOnly": "EPC QR supports only Latin letters. Rewrite the text in Latin script.",
+    "amountUnreadable": "The amount can't be read",
+    "amountAmbiguous": "Unclear amount: thousands or decimals? Write it as 1234.00, for example",
+    "amountDecimals": "The amount can have at most 2 decimal places",
+    "amountCurrencyMismatch": "The currency next to the amount differs from the currency column",
+    "currencyUnsupported": "Supported currencies are EUR and CZK",
+    "csvExtraColumns": "The row's columns don't match the header. Put an amount with a decimal comma in quotes."
   },
   "QRPreview": {
     "title": "QR Code",
@@ -1129,5 +1136,19 @@
     "overLimit": "{count, plural, one {# older payment did not fit} other {# older payments did not fit}} in history (50 at most).",
     "designsOverLimit": "{count, plural, one {# design did not fit} other {# designs did not fit}} among the saved designs (30 at most).",
     "skipped": "{count, plural, one {# damaged entry was left out} other {# damaged entries were left out}}."
+  },
+  "SaveProblem": {
+    "quota": {
+      "title": "Changes are not being saved, the browser is out of space",
+      "text": "Download the PDF or <backup>save a backup</backup> while this page is open. Once there is space again, the changes save themselves."
+    },
+    "unavailable": {
+      "title": "The browser does not allow saving data",
+      "text": "History and invoices last only until you close this page, as in a private window. Download the PDF or <backup>save a backup</backup>."
+    },
+    "error": {
+      "title": "The latest changes could not be saved",
+      "text": "We will try again at the next change. To be safe, download the PDF or <backup>save a backup</backup>."
+    }
   }
 }

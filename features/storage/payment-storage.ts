@@ -9,7 +9,8 @@ export interface PaymentData {
   history: PaymentRecord[];
 }
 
-function withoutQr({
+/** An entry as it is stored: the QR image never is. */
+export function withoutQr({
   qrDataUrl: _qrDataUrl,
   ...record
 }: PaymentRecord): Omit<PaymentRecord, "qrDataUrl"> {
@@ -32,9 +33,10 @@ const known = new WeakMap<QrPlatbyDb, SeenRows>();
 const clearsDone = new WeakMap<QrPlatbyDb, number>();
 
 /**
- * Call inside a transaction over `payments`. Returns true when storage
- * differs from `rows` afterwards (another tab's change won), so the page
- * should read history again. A new Clear history (`clears` went up) first
+ * Call inside a transaction over `payments`. `stale` says storage differs
+ * from `rows` afterwards (another tab's change won), so the page should read
+ * history again; `written` is what the page has seen once the transaction is
+ * committed, and not before: a full disk can still undo all of it. A new Clear history (`clears` went up) first
  * deletes every row, also ones this page never saw, so no IBAN is left
  * behind; an empty history otherwise deletes only what was removed here.
  */
@@ -42,29 +44,26 @@ export async function writePaymentRows(
   db: QrPlatbyDb,
   rows: StoredPayment[],
   clears = 0
-): Promise<boolean> {
-  if (clears > (clearsDone.get(db) ?? 0)) {
+): Promise<{ stale: boolean; written: SeenRows }> {
+  const clearFirst = clears > (clearsDone.get(db) ?? 0);
+  if (clearFirst) {
     await db.payments.clear();
-    known.set(db, new Map());
-    clearsDone.set(db, clears);
   }
-  const { stale, written } = await mergeRows(
-    db.payments,
-    rows,
-    known.get(db) ?? new Map()
-  );
-  known.set(db, written);
-  return stale;
+  const seen = clearFirst ? undefined : known.get(db);
+  return mergeRows(db.payments, rows, seen ?? new Map());
 }
 
-export function savePayments(
+export async function savePayments(
   db: QrPlatbyDb,
   data: PaymentData
 ): Promise<boolean> {
   const rows = toPaymentRows(data);
-  return db.transaction("rw", db.payments, () =>
+  const { stale, written } = await db.transaction("rw", db.payments, () =>
     writePaymentRows(db, rows, data.clears)
   );
+  known.set(db, written);
+  clearsDone.set(db, Math.max(data.clears ?? 0, clearsDone.get(db) ?? 0));
+  return stale;
 }
 
 /**

@@ -7,8 +7,7 @@ import {
   isReplacingFromStorage,
 } from "@/features/customizer/store";
 import type { CustomizerConfig } from "@/features/customizer/types";
-import type { Invoice } from "@/features/invoice/types";
-import type { Draft } from "./draft";
+import type { AttachedInvoice, Draft } from "./draft";
 import { changedFields } from "./draft";
 import { draftStore } from "./draft-store";
 
@@ -26,10 +25,12 @@ const LIMIT = 100;
  */
 const MERGE_MS = 1000;
 
-const undoStore = create<{ future: Snapshot[]; past: Snapshot[] }>(() => ({
-  future: [],
-  past: [],
-}));
+export const undoStore = create<{ future: Snapshot[]; past: Snapshot[] }>(
+  () => ({
+    future: [],
+    past: [],
+  })
+);
 
 let current: Snapshot | null = null;
 let lastKey = "";
@@ -63,8 +64,8 @@ function record(next: Snapshot, key: string): void {
 }
 
 function changedInvoiceKeys(
-  previous: Invoice | undefined,
-  next: Invoice | undefined
+  previous: AttachedInvoice | undefined,
+  next: AttachedInvoice | undefined
 ): string[] {
   if (previous === next) {
     return [];
@@ -72,7 +73,7 @@ function changedInvoiceKeys(
   if (!(previous && next)) {
     return ["invoice"];
   }
-  return (Object.keys(next) as (keyof Invoice)[])
+  return (Object.keys(next) as (keyof AttachedInvoice)[])
     .filter((key) => previous[key] !== next[key])
     .map((key) => `invoice.${key}`);
 }
@@ -95,7 +96,8 @@ function changedDesignKeys(
     .sort();
 }
 
-function start(): void {
+/** Starts recording. Done on load in the browser; tests call it themselves. */
+export function startUndo(): void {
   if (started) {
     return;
   }
@@ -215,7 +217,7 @@ export function withoutUndo(change: () => void): void {
 }
 
 if (typeof window !== "undefined") {
-  start();
+  startUndo();
 }
 
 export function useUndo() {

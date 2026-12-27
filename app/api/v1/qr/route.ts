@@ -4,6 +4,7 @@ import { electronicFormatIBAN } from "ibantools";
 import type { NextRequest } from "next/server";
 import { after, NextResponse } from "next/server";
 import { EpcPayloadTooLargeError } from "@/features/payment/epc-encoder";
+import { roundToCents } from "@/features/payment/field-rules";
 import { InvalidIBANError } from "@/features/payment/qr-generator";
 import { generatePaymentQRServer } from "@/features/payment/qr-generator.server";
 import { SpaydPayloadTooLargeError } from "@/features/payment/spayd-encoder";
@@ -14,6 +15,7 @@ import type {
   QrGenerationResponse,
 } from "@/lib/api/qr-schema";
 import { qrRequestSchema } from "@/lib/api/qr-schema";
+import type { RateLimitResult } from "@/lib/api/rate-limiter";
 import {
   checkRateLimit,
   DAILY_LIMIT,
@@ -43,6 +45,16 @@ function payeeNameWarning(
 
 const DOCS_URL = "https://qr-platby.com/en/docs";
 
+/** All three describe one window: the one the caller will run out of first. */
+function rateLimitHeaders({ limit, remaining, resetAt }: RateLimitResult) {
+  return {
+    "X-RateLimit-Limit": String(limit),
+    "X-RateLimit-Remaining": String(remaining),
+    // Unix time in seconds
+    "X-RateLimit-Reset": String(Math.ceil(resetAt.getTime() / 1000)),
+  };
+}
+
 export function GET() {
   return new Response(JSON.stringify(apiDocs, null, 2), {
     headers: {
@@ -60,12 +72,10 @@ export async function POST(req: NextRequest) {
 
   const rateLimit = await checkRateLimit(ip);
   if (!rateLimit.success) {
-    const retryAfter = rateLimit.resetAt
-      ? Math.max(
-          1,
-          Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)
-        )
-      : 60;
+    const retryAfter = Math.max(
+      1,
+      Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)
+    );
 
     return NextResponse.json(
       {
@@ -81,8 +91,7 @@ export async function POST(req: NextRequest) {
         status: 429,
         headers: {
           ...CORS_HEADERS,
-          "X-RateLimit-Limit": String(rateLimit.limit),
-          "X-RateLimit-Remaining": "0",
+          ...rateLimitHeaders(rateLimit),
           "Retry-After": String(retryAfter),
         },
       }
@@ -92,8 +101,8 @@ export async function POST(req: NextRequest) {
   let body: unknown;
   try {
     body = await req.json();
-  } catch (parseError) {
-    console.debug("[api/v1/qr] JSON parse error:", parseError);
+  } catch {
+    // Not logged: the parser's message quotes the body, which may hold an IBAN.
     return NextResponse.json(
       {
         success: false,
@@ -175,7 +184,10 @@ export async function POST(req: NextRequest) {
         data,
         format,
         iban: electronicFormatIBAN(paymentData.iban) ?? paymentData.iban,
-        ...(paymentData.amount != null && { amount: paymentData.amount }),
+        ...(paymentData.amount != null && {
+          // As the code carries it, not as sent (1.005 is encoded as 1.01).
+          amount: roundToCents(paymentData.amount),
+        }),
         currency,
         ...payeeNameWarning(paymentFormat, paymentData.recipientName),
       } satisfies QrGenerationResponse,
@@ -183,10 +195,7 @@ export async function POST(req: NextRequest) {
         status: 200,
         headers: {
           ...CORS_HEADERS,
-          ...(rateLimit.remaining >= 0 && {
-            "X-RateLimit-Limit": String(rateLimit.limit),
-            "X-RateLimit-Remaining": String(rateLimit.remaining),
-          }),
+          ...rateLimitHeaders(rateLimit),
         },
       }
     );

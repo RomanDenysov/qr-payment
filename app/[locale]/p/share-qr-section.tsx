@@ -9,10 +9,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardFooter } from "@/components/ui/card";
-import {
-  generatePaymentQR,
-  InvalidIBANError,
-} from "@/features/payment/qr-generator";
+import { generatePaymentQR } from "@/features/payment/qr-generator";
 import type { PaymentFormData } from "@/features/payment/schema";
 import type { ShareBranding } from "@/features/payment/share-link";
 
@@ -23,7 +20,15 @@ interface Props {
 }
 
 export function ShareQRSection({ payment, branding, children }: Props) {
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  // Kept with its payment: opening another link in the same tab must not
+  // leave the previous QR next to the new details.
+  const [drawn, setDrawn] = useState<{
+    payment: PaymentFormData;
+    /** Null when this payment cannot be drawn. */
+    url: string | null;
+  } | null>(null);
+  const current = drawn?.payment === payment ? drawn : null;
+  const qrDataUrl = current?.url ?? null;
   const t = useTranslations("QRPreview");
 
   useEffect(() => {
@@ -34,26 +39,22 @@ export function ShareQRSection({ payment, branding, children }: Props) {
     })
       .then((result) => {
         if (!cancelled) {
-          setQrDataUrl(result);
+          setDrawn({ payment, url: result });
         }
       })
       .catch((error) => {
         if (cancelled) {
           return;
         }
-        const message =
-          error instanceof InvalidIBANError
-            ? error.message
-            : t("generateFailed");
         console.error("[ShareQRSection] Failed to generate QR code", error, {
           format: payment.format ?? "bysquare",
         });
-        toast.error(message);
+        setDrawn({ payment, url: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [payment, branding, t]);
+  }, [payment, branding]);
 
   const handleDownload = () => {
     if (!qrDataUrl) {
@@ -104,7 +105,13 @@ export function ShareQRSection({ payment, branding, children }: Props) {
           </div>
         ) : (
           <div className="flex aspect-square w-full items-center justify-center">
-            <div className="border-muted-foreground size-6 animate-spin rounded-full border-2 border-t-transparent" />
+            {current ? (
+              <p className="text-destructive text-sm" role="alert">
+                {t("generateFailed")}
+              </p>
+            ) : (
+              <div className="border-muted-foreground size-6 animate-spin rounded-full border-2 border-t-transparent" />
+            )}
           </div>
         )}
         {children}

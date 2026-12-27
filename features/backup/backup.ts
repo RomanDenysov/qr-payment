@@ -286,6 +286,18 @@ export function parseBackup(source: string): ParsedBackup {
   };
 }
 
+/** The file had entries, and none of them could be read. */
+export function hasNothingValid(backup: ParsedBackup): boolean {
+  return (
+    backup.skipped > 0 &&
+    backup.history.length === 0 &&
+    backup.designs.templates.length === 0 &&
+    backup.designs.config === null &&
+    backup.invoiceProfile.supplier === null &&
+    backup.invoiceProfile.lastIssued === null
+  );
+}
+
 export interface BackupState {
   designs: Backup["designs"];
   history: PaymentRecord[];

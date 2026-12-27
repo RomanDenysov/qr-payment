@@ -10,8 +10,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { maskIban } from "@/lib/utils";
+import { formatAmount, maskIban } from "@/lib/utils";
 import type { ParsedRow } from "../csv-parser";
+
+/** An invalid row shows its cell as written, next to what is wrong with it. */
+function amountText({ rawAmount, row, valid }: ParsedRow): string {
+  if (!valid) {
+    return rawAmount || "-";
+  }
+  return row.amount ? formatAmount(row.amount, row.currency) : "-";
+}
 
 interface PreviewTableProps {
   rows: ParsedRow[];
@@ -68,7 +76,7 @@ export function PreviewTable({ rows }: PreviewTableProps) {
                 <TableCell className="font-mono">
                   {maskIban(parsed.row.iban)}
                 </TableCell>
-                <TableCell>{parsed.row.amount.toFixed(2)} EUR</TableCell>
+                <TableCell>{amountText(parsed)}</TableCell>
                 <TableCell className="text-muted-foreground max-w-32 truncate">
                   {parsed.row.paymentNote ?? "-"}
                 </TableCell>

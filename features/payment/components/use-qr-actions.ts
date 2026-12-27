@@ -6,7 +6,6 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { useCustomizerConfig } from "@/features/customizer/store";
 import { DOWNLOAD_SIZE_PX } from "@/features/customizer/types";
-import type { Invoice } from "@/features/invoice/types";
 import type { DeliveryAction, RenderedQr } from "../qr-delivery";
 import { recordDelivery } from "../qr-delivery";
 import { resizePngDataUrl, resizePngToBlob } from "../resize-qr";
@@ -15,9 +14,8 @@ export interface QrActionsState {
   copy: () => void;
   copyPending: boolean;
   delivered: (
-    action: DeliveryAction,
-    rendered: RenderedQr,
-    invoice?: Invoice
+    action: Exclude<DeliveryAction, "invoice">,
+    rendered: RenderedQr
   ) => void;
   download: () => void;
   downloadPending: boolean;
@@ -48,12 +46,6 @@ export function useQrActions(
     return latest;
   };
 
-  const delivered = (
-    action: DeliveryAction,
-    rendered: RenderedQr,
-    invoice?: Invoice
-  ) => recordDelivery(action, rendered, invoice);
-
   const download = () => {
     const size = customizer.downloadSize;
     const targetPx = DOWNLOAD_SIZE_PX[size];
@@ -67,7 +59,7 @@ export function useQrActions(
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        delivered("download", rendered);
+        recordDelivery("download", rendered);
         track("qr_downloaded", { size, source: "home" });
         toast.success(t("downloaded"));
       } catch (error) {
@@ -87,7 +79,7 @@ export function useQrActions(
         await navigator.clipboard.write([
           new ClipboardItem({ "image/png": blob }),
         ]);
-        delivered("copy", rendered);
+        recordDelivery("copy", rendered);
         track("qr_copied", { size });
         toast.success(t("copied"));
       } catch (error) {
@@ -112,7 +104,7 @@ export function useQrActions(
           type: "image/png",
         });
         await navigator.share({ files: [file], title: t("shareTitle") });
-        delivered("share", rendered);
+        recordDelivery("share", rendered);
         track("qr_shared", { size });
         toast.success(t("shared"));
       } catch (error) {
@@ -128,7 +120,7 @@ export function useQrActions(
   return {
     copy,
     copyPending,
-    delivered,
+    delivered: recordDelivery,
     download,
     downloadPending,
     freshQr,
