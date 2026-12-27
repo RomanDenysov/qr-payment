@@ -244,6 +244,15 @@
       "description": "Toggle between light and dark mode with OS preference detection and persistence."
     },
     {
+      "name": "Save Problem Notice",
+      "source": "components/save-problem-notice.tsx",
+      "route": "*",
+      "category": "ui",
+      "i18nNamespace": "SaveProblem",
+      "clientSide": true,
+      "description": "A notice under the header while this browser does not save the user's data: no space left, storage blocked, or a failed write. It links to the backup on the history page and goes away once a change is saved again (features/storage/save-status.ts)."
+    },
+    {
       "name": "Offline Support",
       "source": "worker/sw.ts",
       "route": "/~offline",

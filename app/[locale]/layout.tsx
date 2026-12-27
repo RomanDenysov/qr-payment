@@ -8,6 +8,7 @@ import { ANNOUNCEMENT_SCRIPT } from "@/components/announcement";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { SaveProblemNotice } from "@/components/save-problem-notice";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { WebMcpProvider } from "@/features/webmcp/webmcp-provider";
@@ -145,6 +146,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Header />
             <div className="mx-auto flex w-full max-w-[1120px] grow flex-col px-4 md:px-8">
               <AnnouncementBanner />
+              <SaveProblemNotice />
               <main className="grow" id="main-content">
                 {children}
               </main>

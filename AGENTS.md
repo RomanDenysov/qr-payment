@@ -103,7 +103,7 @@ features/storage/         # IndexedDB persistence (Dexie)
   db.ts                   # Schema: payments, drafts (the draft), designs, assets (logos by SHA-256), meta; v2 adds profiles (the invoice supplier)
   persistence.ts          # Opens the database and connects each store to its slice; stores import it lazily and pass themselves in. Tells other tabs (BroadcastChannel) when a slice changed
   slice-sync.ts           # connectSlice: loads a slice into its store, writes changes back, reads again what another tab changed. The store is replaced only when the slice's `content` differs (bun test alongside)
-  save-status.ts          # Which slice last failed to save, why (quota, unavailable, error) and when it recovered: useSaveProblem, useSaveFailure
+  save-status.ts          # Which slice last failed to save, why (quota, unavailable, error) and when it recovered: useSaveProblem, useSaveFailure. `components/save-problem-notice.tsx` in the layout tells the user while a problem lasts
   persist.ts              # navigator.storage.persist() after an invoice PDF, a pin, a backup, or in the installed app
   import-local-storage.ts # One-time import of qrPayments.v1, qrCustomizer.v1 and the older studio/branding keys
   row-merge.ts            # Three-way row write shared by history and templates: writes only rows changed here, keeps another tab's copy of a row this page did not touch (also through a second save before the reload), never brings back a row another tab deleted, and does not delete a row another tab changed since

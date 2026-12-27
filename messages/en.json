@@ -1136,5 +1136,19 @@
     "overLimit": "{count, plural, one {# older payment did not fit} other {# older payments did not fit}} in history (50 at most).",
     "designsOverLimit": "{count, plural, one {# design did not fit} other {# designs did not fit}} among the saved designs (30 at most).",
     "skipped": "{count, plural, one {# damaged entry was left out} other {# damaged entries were left out}}."
+  },
+  "SaveProblem": {
+    "quota": {
+      "title": "Changes are not being saved, the browser is out of space",
+      "text": "Download the PDF or <backup>save a backup</backup> while this page is open. Once there is space again, the changes save themselves."
+    },
+    "unavailable": {
+      "title": "The browser does not allow saving data",
+      "text": "History and invoices last only until you close this page, as in a private window. Download the PDF or <backup>save a backup</backup>."
+    },
+    "error": {
+      "title": "The latest changes could not be saved",
+      "text": "We will try again at the next change. To be safe, download the PDF or <backup>save a backup</backup>."
+    }
   }
 }

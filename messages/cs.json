@@ -1136,5 +1136,19 @@
     "overLimit": "{count, plural, one {# starší platba se nevešla} few {# starší platby se nevešly} other {# starších plateb se nevešlo}} do historie (nejvýše 50).",
     "designsOverLimit": "{count, plural, one {# design se nevešel} few {# designy se nevešly} other {# designů se nevešlo}} mezi uložené designy (nejvýše 30).",
     "skipped": "{count, plural, one {# poškozený záznam se nenačetl} few {# poškozené záznamy se nenačetly} other {# poškozených záznamů se nenačetlo}}."
+  },
+  "SaveProblem": {
+    "quota": {
+      "title": "Změny se neukládají, v prohlížeči došlo místo",
+      "text": "Stáhněte si PDF nebo <backup>uložte zálohu</backup>, dokud je stránka otevřená. Po uvolnění místa se změny uloží samy."
+    },
+    "unavailable": {
+      "title": "Prohlížeč nedovolí ukládat údaje",
+      "text": "Historie a faktury zůstanou jen do zavření stránky, například v anonymním okně. Stáhněte si PDF nebo <backup>uložte zálohu</backup>."
+    },
+    "error": {
+      "title": "Poslední změny se nepodařilo uložit",
+      "text": "Zkusíme to znovu při další změně. Pro jistotu si stáhněte PDF nebo <backup>uložte zálohu</backup>."
+    }
   }
 }
