@@ -1,23 +1,12 @@
 import type {} from "@mcp-b/webmcp-types";
 import type { CurrencyCode } from "bysquare/pay";
+import { unsupportedFields } from "@/features/payment/field-rules";
 import { buildColorOption } from "@/features/payment/qr-color";
 
 const TOOL_NAME = "generate_pay_by_square_qr";
 const HEX_COLOR_PATTERN = "^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$";
 
 type QrFormat = "bysquare" | "spayd" | "epc";
-
-/** Optional fields and the formats that support them (mirrors the REST API). */
-const FIELD_FORMATS: Record<string, QrFormat[]> = {
-  variableSymbol: ["bysquare", "spayd"],
-  specificSymbol: ["bysquare", "spayd"],
-  constantSymbol: ["bysquare", "spayd"],
-  paymentDueDate: ["bysquare", "spayd"],
-  invoiceId: ["bysquare"],
-  spaydReference: ["spayd"],
-  purposeCode: ["epc"],
-  instantPayment: ["spayd"],
-};
 
 const FORMAT_LABELS: Record<QrFormat, string> = {
   bysquare: "PAY by square",
@@ -40,13 +29,10 @@ function validateArgs(
     }
   }
 
-  for (const [field, formats] of Object.entries(FIELD_FORMATS)) {
-    if (args[field] && !formats.includes(format)) {
-      return `${field} is not supported for ${format} format`;
-    }
-  }
-
-  return null;
+  const [unsupported] = unsupportedFields(args, format);
+  return unsupported
+    ? `${unsupported} is not supported for ${format} format`
+    : null;
 }
 
 function mcpError(message: string) {

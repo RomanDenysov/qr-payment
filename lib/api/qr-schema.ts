@@ -1,98 +1,125 @@
 // OpenAPI spec: public/openapi.json — keep schemas in sync
-import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import z from "zod";
+import {
+  BIC_RE,
+  epcTextProblem,
+  HEX_COLOR_RE,
+  isDigits,
+  isIsoDate,
+  MAX_AMOUNT,
+  MAX_LENGTH,
+  MIN_AMOUNT,
+  unsupportedFields,
+} from "@/features/payment/field-rules";
+import { parseIban } from "@/features/payment/parse-iban";
 
-const DIGITS_RE = /^\d*$/u;
-const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/u;
-const BIC_RE = /^[A-Za-z]{4}[A-Za-z]{2}[A-Za-z0-9]{2}(?:[A-Za-z0-9]{3})?$/u;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
+/** EPC carries plain ASCII, so the texts are checked as they will be encoded. */
+function addEpcTextIssues(
+  data: { paymentNote?: string; recipientName?: string },
+  ctx: z.RefinementCtx
+) {
+  const addIssue = (field: string, message: string) =>
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [field] });
 
-/**
- * Optional payment fields and the formats that support them. Fields sent for a
- * format not listed here are rejected (see superRefine). `bic` is valid for all
- * formats, so it is not listed.
- */
-const FIELD_FORMATS: Record<string, readonly QrRequest["paymentFormat"][]> = {
-  variableSymbol: ["bysquare", "spayd"],
-  specificSymbol: ["bysquare", "spayd"],
-  constantSymbol: ["bysquare", "spayd"],
-  paymentDueDate: ["bysquare", "spayd"],
-  invoiceId: ["bysquare"],
-  spaydReference: ["spayd"],
-  purposeCode: ["epc"],
-  instantPayment: ["spayd"],
-};
+  if (data.recipientName?.trim()) {
+    const problem = epcTextProblem(data.recipientName, "recipientName");
+    if (problem === "unreadable") {
+      addIssue(
+        "recipientName",
+        "EPC format requires a recipient name in Latin letters"
+      );
+    } else if (problem === "tooLong") {
+      addIssue(
+        "recipientName",
+        "Recipient name must be at most 70 characters once converted to ASCII for EPC (ä becomes ae)"
+      );
+    }
+  } else {
+    addIssue("recipientName", "EPC format requires recipient name");
+  }
+
+  if (
+    data.paymentNote &&
+    epcTextProblem(data.paymentNote, "paymentNote") === "tooLong"
+  ) {
+    addIssue(
+      "paymentNote",
+      "Payment note must be at most 140 characters once converted to ASCII for EPC (ä becomes ae)"
+    );
+  }
+}
 
 export const qrRequestSchema = z
   .object({
     iban: z
       .string({ error: "IBAN is required" })
       .min(1, "IBAN is required")
-      .refine(
-        (val) => {
-          const electronic = electronicFormatIBAN(val);
-          return electronic && isValidIBAN(electronic);
-        },
-        { message: "Invalid IBAN" }
-      ),
+      .refine((val) => parseIban(val) !== null, "Invalid IBAN"),
+    // More than two decimals are accepted (float noise) and rounded in the QR.
     amount: z
       .number()
-      .min(0.01, "Amount must be at least 0.01")
-      .max(999_999_999.99, "Amount exceeds maximum")
+      .min(MIN_AMOUNT, "Amount must be at least 0.01")
+      .max(MAX_AMOUNT, "Amount exceeds maximum")
       .optional(),
     currency: z.enum(["EUR", "CZK"]).default("EUR"),
     variableSymbol: z
       .string()
-      .max(10, "Variable symbol must be at most 10 characters")
-      .refine(
-        (val) => DIGITS_RE.test(val),
-        "Variable symbol must be digits only"
+      .max(
+        MAX_LENGTH.variableSymbol,
+        "Variable symbol must be at most 10 characters"
       )
+      .refine(isDigits, "Variable symbol must be digits only")
       .optional(),
     specificSymbol: z
       .string()
-      .max(10, "Specific symbol must be at most 10 characters")
-      .refine(
-        (val) => DIGITS_RE.test(val),
-        "Specific symbol must be digits only"
+      .max(
+        MAX_LENGTH.specificSymbol,
+        "Specific symbol must be at most 10 characters"
       )
+      .refine(isDigits, "Specific symbol must be digits only")
       .optional(),
     constantSymbol: z
       .string()
-      .max(4, "Constant symbol must be at most 4 characters")
-      .refine(
-        (val) => DIGITS_RE.test(val),
-        "Constant symbol must be digits only"
+      .max(
+        MAX_LENGTH.constantSymbol,
+        "Constant symbol must be at most 4 characters"
       )
+      .refine(isDigits, "Constant symbol must be digits only")
       .optional(),
     recipientName: z
       .string()
-      .max(70, "Recipient name must be at most 70 characters")
+      .max(
+        MAX_LENGTH.recipientName,
+        "Recipient name must be at most 70 characters"
+      )
       .optional(),
     paymentNote: z
       .string()
-      .max(140, "Payment note must be at most 140 characters")
+      .max(
+        MAX_LENGTH.paymentNote,
+        "Payment note must be at most 140 characters"
+      )
       .optional(),
     bic: z.string().regex(BIC_RE, "BIC must be 8 or 11 characters").optional(),
     paymentDueDate: z
       .string()
-      .regex(ISO_DATE_RE, "Payment due date must be in YYYY-MM-DD format")
+      .refine(isIsoDate, "Payment due date must be in YYYY-MM-DD format")
       .optional(),
     invoiceId: z
       .string()
-      .max(10, "Invoice ID must be at most 10 characters")
+      .max(MAX_LENGTH.invoiceId, "Invoice ID must be at most 10 characters")
       .optional(),
     spaydReference: z
       .string()
-      .max(16, "SPAYD reference must be at most 16 characters")
-      .refine(
-        (val) => DIGITS_RE.test(val),
-        "SPAYD reference must be digits only"
+      .max(
+        MAX_LENGTH.spaydReference,
+        "SPAYD reference must be at most 16 characters"
       )
+      .refine(isDigits, "SPAYD reference must be digits only")
       .optional(),
     purposeCode: z
       .string()
-      .max(4, "Purpose code must be at most 4 characters")
+      .max(MAX_LENGTH.purposeCode, "Purpose code must be at most 4 characters")
       .optional(),
     instantPayment: z.boolean().optional(),
     format: z.enum(["png", "svg"]).default("png"),
@@ -128,26 +155,15 @@ export const qrRequestSchema = z
           path: ["currency"],
         });
       }
-      if (!data.recipientName?.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "EPC format requires recipient name",
-          path: ["recipientName"],
-        });
-      }
+      addEpcTextIssues(data, ctx);
     }
 
-    for (const [field, formats] of Object.entries(FIELD_FORMATS)) {
-      if (
-        data[field as keyof typeof data] &&
-        !formats.includes(data.paymentFormat)
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `${field} is not supported for ${data.paymentFormat} format`,
-          path: [field],
-        });
-      }
+    for (const field of unsupportedFields(data, data.paymentFormat)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${field} is not supported for ${data.paymentFormat} format`,
+        path: [field],
+      });
     }
   });
 

@@ -204,7 +204,14 @@
     "epcMaxAmount": "Max amount for EPC QR is 999,999,999.99 €",
     "digitsOnly": "Only digits are allowed",
     "epcEurOnly": "EPC QR only supports EUR",
-    "bysquareMaxAmount": "Amount is too large"
+    "bysquareMaxAmount": "Amount is too large",
+    "epcLatinOnly": "EPC QR supports only Latin letters. Rewrite the text in Latin script.",
+    "amountUnreadable": "The amount can't be read",
+    "amountAmbiguous": "Unclear amount: thousands or decimals? Write it as 1234.00, for example",
+    "amountDecimals": "The amount can have at most 2 decimal places",
+    "amountCurrencyMismatch": "The currency next to the amount differs from the currency column",
+    "currencyUnsupported": "Supported currencies are EUR and CZK",
+    "csvExtraColumns": "The row has more columns than the header. Put an amount with a decimal comma in quotes."
   },
   "QRPreview": {
     "title": "QR Code",

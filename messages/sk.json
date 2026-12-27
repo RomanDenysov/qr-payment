@@ -204,7 +204,14 @@
     "epcMaxAmount": "Max suma pre EPC QR je 999 999 999,99 €",
     "digitsOnly": "Povolené sú len číslice",
     "epcEurOnly": "EPC QR podporuje len EUR",
-    "bysquareMaxAmount": "Suma je príliš veľká"
+    "bysquareMaxAmount": "Suma je príliš veľká",
+    "epcLatinOnly": "EPC QR podporuje len latinku. Prepíšte text latinkou.",
+    "amountUnreadable": "Sumu sa nepodarilo prečítať",
+    "amountAmbiguous": "Nejasná suma: tisíce alebo desatinné miesta? Napíšte ju napr. ako 1234,00",
+    "amountDecimals": "Suma môže mať najviac 2 desatinné miesta",
+    "amountCurrencyMismatch": "Mena pri sume sa líši od stĺpca currency",
+    "currencyUnsupported": "Podporované meny sú EUR a CZK",
+    "csvExtraColumns": "Riadok má viac stĺpcov ako hlavička. Sumu s desatinnou čiarkou dajte do úvodzoviek."
   },
   "QRPreview": {
     "title": "QR kód",

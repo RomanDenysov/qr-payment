@@ -1,18 +1,28 @@
-import { electronicFormatIBAN, isValidIBAN } from "ibantools";
 import z from "zod";
 import type { Invoice } from "@/features/invoice/types";
+import {
+  epcTextProblem,
+  isBic,
+  isDigits,
+  isIsoDate,
+  MAX_AMOUNT,
+  MAX_LENGTH,
+  normalizeBic,
+  roundToCents,
+  SPAYD_MAX_LENGTH,
+} from "./field-rules";
+import { parseIban } from "./parse-iban";
 import type { Periodicity } from "./standing-order";
 import { hasPaymentDay, maxPaymentDay, PERIODICITIES } from "./standing-order";
 
-const BIC_RE = /^[A-Za-z]{4}[A-Za-z]{2}[A-Za-z0-9]{2}(?:[A-Za-z0-9]{3})?$/u;
-const DIGITS_RE = /^\d*$/u;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
-
-// SPAYD allows a shorter name and message than the other formats; the encoder
-// would cut anything longer.
 const SPAYD_LENGTH_LIMITS = [
-  ["recipientName", 35, "max35chars"],
-  ["paymentNote", 60, "max60chars"],
+  ["recipientName", SPAYD_MAX_LENGTH.recipientName, "max35chars"],
+  ["paymentNote", SPAYD_MAX_LENGTH.paymentNote, "max60chars"],
+] as const;
+
+const EPC_TEXT_LIMITS = [
+  ["recipientName", "max70chars"],
+  ["paymentNote", "max140chars"],
 ] as const;
 
 /** Day range and end date of a PAY by square standing order. */
@@ -73,6 +83,28 @@ function addSpaydLengthIssues(
   }
 }
 
+/** EPC turns the texts into plain ASCII: what is left must still say something and fit. */
+function addEpcTextIssues(
+  data: { format: string; recipientName?: string; paymentNote?: string },
+  ctx: z.RefinementCtx,
+  t: (key: string) => string
+) {
+  if (data.format !== "epc") {
+    return;
+  }
+  for (const [field, tooLongKey] of EPC_TEXT_LIMITS) {
+    const value = data[field];
+    const problem = value?.trim() ? epcTextProblem(value, field) : null;
+    if (problem) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: t(problem === "tooLong" ? tooLongKey : "epcLatinOnly"),
+        path: [field],
+      });
+    }
+  }
+}
+
 export function createPaymentFormSchema(t: (key: string) => string) {
   return z
     .object({
@@ -81,54 +113,67 @@ export function createPaymentFormSchema(t: (key: string) => string) {
       iban: z
         .string()
         .min(1, t("ibanRequired"))
-        .refine(
-          (val) => {
-            const electronic = electronicFormatIBAN(val);
-            return electronic && isValidIBAN(electronic);
-          },
-          { message: t("ibanInvalid") }
-        ),
-      amount: z.number().min(0),
+        .refine((val) => parseIban(val) !== null, t("ibanInvalid")),
+      // 0 is an empty field: the payer fills the amount in.
+      amount: z
+        .number()
+        .min(0)
+        .refine((val) => val === 0 || roundToCents(val) > 0, t("amountMin")),
       variableSymbol: z
         .string()
-        .max(10, t("max10chars"))
-        .refine((val) => DIGITS_RE.test(val), t("digitsOnly"))
+        .max(MAX_LENGTH.variableSymbol, t("max10chars"))
+        .refine(isDigits, t("digitsOnly"))
         .optional(),
       specificSymbol: z
         .string()
-        .max(10, t("max10chars"))
-        .refine((val) => DIGITS_RE.test(val), t("digitsOnly"))
+        .max(MAX_LENGTH.specificSymbol, t("max10chars"))
+        .refine(isDigits, t("digitsOnly"))
         .optional(),
       constantSymbol: z
         .string()
-        .max(4, t("max4chars"))
-        .refine((val) => DIGITS_RE.test(val), t("digitsOnly"))
+        .max(MAX_LENGTH.constantSymbol, t("max4chars"))
+        .refine(isDigits, t("digitsOnly"))
         .optional(),
-      recipientName: z.string().max(70, t("max70chars")).optional(),
-      paymentNote: z.string().max(140, t("max140chars")).optional(),
-      bic: z.string().max(11, t("max11chars")).optional(),
+      recipientName: z
+        .string()
+        .max(MAX_LENGTH.recipientName, t("max70chars"))
+        .optional(),
+      paymentNote: z
+        .string()
+        .max(MAX_LENGTH.paymentNote, t("max140chars"))
+        .optional(),
+      bic: z
+        .string()
+        .refine(
+          (val) => normalizeBic(val).length <= MAX_LENGTH.bic,
+          t("max11chars")
+        )
+        .optional(),
       paymentDueDate: z
         .string()
-        .refine((val) => !val || ISO_DATE_RE.test(val), t("dueDateInvalid"))
+        .refine((val) => !val || isIsoDate(val), t("dueDateInvalid"))
         .optional(),
-      invoiceId: z.string().max(10, t("max10chars")).optional(),
+      invoiceId: z
+        .string()
+        .max(MAX_LENGTH.invoiceId, t("max10chars"))
+        .optional(),
       spaydReference: z
         .string()
-        .max(16, t("max16chars"))
-        .refine((val) => DIGITS_RE.test(val), t("digitsOnly"))
+        .max(MAX_LENGTH.spaydReference, t("max16chars"))
+        .refine(isDigits, t("digitsOnly"))
         .optional(),
-      purposeCode: z.string().max(4, t("max4chars")).optional(),
+      purposeCode: z
+        .string()
+        .max(MAX_LENGTH.purposeCode, t("max4chars"))
+        .optional(),
       instantPayment: z.boolean().optional(),
       // PAY by square standing order. An empty periodicity means a one-off
       // payment.
       periodicity: z.union([z.enum(PERIODICITIES), z.literal("")]).optional(),
-      standingOrderDay: z
-        .string()
-        .refine((val) => DIGITS_RE.test(val), t("digitsOnly"))
-        .optional(),
+      standingOrderDay: z.string().refine(isDigits, t("digitsOnly")).optional(),
       standingOrderLastDate: z
         .string()
-        .refine((val) => !val || ISO_DATE_RE.test(val), t("dueDateInvalid"))
+        .refine((val) => !val || isIsoDate(val), t("dueDateInvalid"))
         .optional(),
     })
     .superRefine((data, ctx) => {
@@ -150,10 +195,11 @@ export function createPaymentFormSchema(t: (key: string) => string) {
         });
       }
 
+      addEpcTextIssues(data, ctx, t);
       addSpaydLengthIssues(data, ctx, t);
       addStandingOrderIssues(data, ctx, t);
 
-      if (data.bic && !BIC_RE.test(data.bic)) {
+      if (data.bic?.trim() && !isBic(data.bic)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: t("bicInvalid"),
@@ -161,7 +207,7 @@ export function createPaymentFormSchema(t: (key: string) => string) {
         });
       }
 
-      if (data.amount > 999_999_999.99) {
+      if (data.amount > MAX_AMOUNT) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:

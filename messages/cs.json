@@ -204,7 +204,14 @@
     "epcMaxAmount": "Max částka pro EPC QR je 999 999 999,99 €",
     "digitsOnly": "Povoleny jsou pouze číslice",
     "epcEurOnly": "EPC QR podporuje pouze EUR",
-    "bysquareMaxAmount": "Částka je příliš velká"
+    "bysquareMaxAmount": "Částka je příliš velká",
+    "epcLatinOnly": "EPC QR podporuje jen latinku. Přepište text latinkou.",
+    "amountUnreadable": "Částku se nepodařilo přečíst",
+    "amountAmbiguous": "Nejasná částka: tisíce, nebo desetinná místa? Napište ji např. jako 1234,00",
+    "amountDecimals": "Částka může mít nejvýše 2 desetinná místa",
+    "amountCurrencyMismatch": "Měna u částky se liší od sloupce currency",
+    "currencyUnsupported": "Podporované měny jsou EUR a CZK",
+    "csvExtraColumns": "Řádek má více sloupců než hlavička. Částku s desetinnou čárkou dejte do uvozovek."
   },
   "QRPreview": {
     "title": "QR kód",

@@ -1,11 +1,12 @@
-import { createShortPaymentDescriptor } from "@spayd/core";
 import { electronicFormatIBAN } from "ibantools";
-
+import { collapseWhitespace, stripDiacritics } from "@/lib/sanitize";
+import { isIsoDate, MAX_LENGTH, SPAYD_MAX_LENGTH } from "./field-rules";
 import { SpaydPayloadTooLargeError } from "./spayd-payload-error";
 
 export { SpaydPayloadTooLargeError } from "./spayd-payload-error";
 
 interface SpaydInput {
+  /** In whole cents, see `buildQrPayload`. */
   amount?: number;
   bic?: string;
   constantSymbol?: string;
@@ -21,54 +22,86 @@ interface SpaydInput {
   variableSymbol?: string;
 }
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
+const MAX_BYTES = 360;
+/** `*` separates fields, `+` the BIC, and `%` starts an escape; the rest of printable ASCII is written as is. */
+const ESCAPED_RE = /[*+%]|[^\x20-\x7E]+/gu;
+const SPECIAL_ESCAPES: Record<string, string> = {
+  "*": "%2A",
+  "+": "%2B",
+  "%": "%25",
+};
+
+function escapeValue(value: string): string {
+  return value.replace(
+    ESCAPED_RE,
+    (chars) => SPECIAL_ESCAPES[chars] ?? encodeURIComponent(chars)
+  );
+}
 
 /**
- * Parses an ISO `YYYY-MM-DD` string into a local-midnight Date. Using
- * `new Date(iso)` would parse as UTC and shift the day in negative timezones
- * when @spayd/core reads the local Y/M/D for the `dt` field.
+ * The limits of SPAYD count the value as written, where "á" takes six
+ * characters. Diacritics stay while they fit and are dropped otherwise. A
+ * text over the limit by itself is cut, as the API documents; one that is
+ * too long only because of its escapes (Cyrillic) is refused.
  */
-function parseLocalDate(iso: string): Date | undefined {
-  if (!ISO_DATE_RE.test(iso)) {
-    return;
+function fitText(
+  text: string,
+  field: "recipientName" | "paymentNote"
+): string | undefined {
+  const max = SPAYD_MAX_LENGTH[field];
+  const clean = collapseWhitespace(text.toWellFormed());
+  const chars = [...clean];
+  const cut = chars.slice(0, max).join("");
+  const escaped = escapeValue(cut);
+  if (escaped.length <= max) {
+    return escaped || undefined;
   }
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  const plain = [...stripDiacritics(cut)];
+  let plainEscaped = escapeValue(plain.join(""));
+  while (chars.length > max && plainEscaped.length > max) {
+    plain.pop();
+    plainEscaped = escapeValue(plain.join(""));
+  }
+  if (plainEscaped.length > max) {
+    throw new SpaydPayloadTooLargeError(plainEscaped.length, field);
+  }
+  return plainEscaped;
 }
 
-/** Czech payment symbols go into SPAYD's extended `X-` attributes. */
-function buildSymbols(input: SpaydInput) {
-  if (!(input.variableSymbol || input.specificSymbol || input.constantSymbol)) {
-    return;
-  }
-  return {
-    ...(input.variableSymbol && { vs: input.variableSymbol }),
-    ...(input.specificSymbol && { ss: input.specificSymbol }),
-    ...(input.constantSymbol && { ks: input.constantSymbol }),
-  };
-}
-
+/**
+ * Short Payment Descriptor: `SPD*1.0*ACC:CZ...*AM:450.00*CC:CZK*...`.
+ * Written here because @spayd/core refuses amounts under 1 and symbols that
+ * start with a zero, such as the constant symbol 0308.
+ */
 export function encodeSpaydQr(input: SpaydInput): string {
   const iban = electronicFormatIBAN(input.iban) ?? input.iban;
-  const acc = input.bic ? `${iban}+${input.bic}` : iban;
-  const dueDate = input.dueDate ? parseLocalDate(input.dueDate) : undefined;
-  const symbols = buildSymbols(input);
-
-  const payload = createShortPaymentDescriptor({
-    acc,
-    // The form sends 0 for "no amount", and SPAYD rejects AM:0.00.
-    ...(input.amount && { am: input.amount.toFixed(2) }),
-    cc: input.currency ?? "CZK",
-    ...(input.recipientName && { rn: input.recipientName.slice(0, 35) }),
-    ...(input.paymentNote && { msg: input.paymentNote.slice(0, 60) }),
-    ...(dueDate && { dt: dueDate }),
-    ...(input.reference && { rf: input.reference.slice(0, 16) }),
-    ...(input.instantPayment && { pt: "IP" }),
-    ...(symbols && { x: symbols }),
-  });
+  const fields: [string, string | undefined][] = [
+    ["ACC", input.bic ? `${iban}+${input.bic}` : iban],
+    // The form sends 0 for "no amount", and SPAYD has no AM:0.00.
+    ["AM", input.amount ? input.amount.toFixed(2) : undefined],
+    ["CC", input.currency ?? "CZK"],
+    ["RF", input.reference?.slice(0, MAX_LENGTH.spaydReference)],
+    ["RN", fitText(input.recipientName ?? "", "recipientName")],
+    [
+      "DT",
+      input.dueDate && isIsoDate(input.dueDate)
+        ? input.dueDate.replaceAll("-", "")
+        : undefined,
+    ],
+    ["PT", input.instantPayment ? "IP" : undefined],
+    ["MSG", fitText(input.paymentNote ?? "", "paymentNote")],
+    // Czech payment symbols go into the extended `X-` attributes.
+    ["X-VS", input.variableSymbol],
+    ["X-SS", input.specificSymbol],
+    ["X-KS", input.constantSymbol],
+  ];
+  const payload = [
+    "SPD*1.0",
+    ...fields.flatMap(([key, value]) => (value ? [`${key}:${value}`] : [])),
+  ].join("*");
 
   const byteLength = new TextEncoder().encode(payload).length;
-  if (byteLength > 360) {
+  if (byteLength > MAX_BYTES) {
     throw new SpaydPayloadTooLargeError(byteLength);
   }
 

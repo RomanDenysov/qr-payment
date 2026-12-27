@@ -50,6 +50,7 @@ features/payment/         # Payment feature module
   components/             # Payment-specific components
   format.ts               # Payment format types & labels (bysquare, epc, spayd)
   schema.ts               # Zod validation schema
+  field-rules.ts          # What each payment field may hold (limits, predicates, cents rounding, FIELD_FORMATS): one source for the form, the API, CSV, share links and WebMCP. No zod, no ibantools (parse-iban.ts has the IBAN check)
   store.ts                # Zustand store (history, deduplication, saveToHistory); format/currency prefs in localStorage (qrPayments.prefs.v1)
   draft.ts                # Draft type, empty payment, helpers (toPaymentData, currencyForFormat)
   draft-store.ts          # The payment being edited: one draft read by the form, the QR preview and /studio, saved to IndexedDB
@@ -58,7 +59,7 @@ features/payment/         # Payment feature module
   qr-delivery.ts          # qr_generated + stats ping when a QR leaves the page, qr_valid, saving the draft to history
   undo.ts                 # Undo/redo stack over the draft and the design, Ctrl+Z shortcuts
   qr-generator.ts         # QR code generation with canvas overlay
-  qr-payload.ts           # QR payload builder (dispatches to format encoders)
+  qr-payload.ts           # QR payload builder (rounds the amount to cents, upper-cases the BIC, dispatches to format encoders)
   epc-encoder.ts          # EPC QR payload encoder (EU SEPA)
   spayd-encoder.ts        # SPAYD payload encoder (Czech standard)
   share-link.ts           # Compact base64url share link encode/decode
@@ -69,7 +70,8 @@ features/payment/         # Payment feature module
   qr-shared.ts            # Shared QR primitives - `loadImage`, `getEyeStyles`, `getLogoSrc`, font/size maps
 features/bulk/            # Bulk QR generation from CSV
   bulk-generator.ts       # Batch QR generation with progress
-  csv-parser.ts           # CSV parsing and validation (PapaParse)
+  csv-parser.ts           # CSV parsing and validation (PapaParse): delimiter and encoding, format from the columns, currency per row
+  parse-amount.ts         # Spreadsheet amounts ("1 234,50 €"); an ambiguous one ("1.234") is a row error, never a guess
   export-pdf.ts           # A4 PDF export (jsPDF, 2x3 grid)
   export-zip.ts           # ZIP export (zero-dep STORE method)
   store.ts                # Zustand store for bulk state
@@ -216,6 +218,7 @@ Hooks (lefthook, installed by `bun install`):
 Users opt into extra fields per format through the Fields menu in the payment form. Adding one requires keeping these in sync:
 
 - `features/payment/optional-fields.ts` - field config and the list of formats that support it
+- `features/payment/field-rules.ts` - length limit and, for a field some formats lack, `FIELD_FORMATS`
 - `features/payment/schema.ts` - form validation
 - `features/payment/qr-payload.ts` and the format's encoder - the field must reach the QR payload
 - `features/payment/share-link.ts` - a compact key, encoded and decoded
