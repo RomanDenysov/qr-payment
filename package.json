@@ -12,6 +12,7 @@
     "prepare": "lefthook install",
     "start": "next start",
     "test": "bun test",
+    "test:e2e": "playwright test",
     "verify": "bun run lint && bun run check-types && bun run test"
   },
   "dependencies": {
