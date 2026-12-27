@@ -1,4 +1,4 @@
-import type z from "zod";
+import type * as z from "zod/mini";
 import { currencyForFormat } from "@/features/payment/draft";
 import type { PaymentFormat } from "@/features/payment/format";
 import type { Currency, PaymentFormData } from "@/features/payment/schema";
@@ -131,7 +131,7 @@ function parseRow(
   raw: RawRow,
   rowNumber: number,
   format: PaymentFormat,
-  schema: z.ZodType<PaymentFormData>,
+  schema: z.ZodMiniType<PaymentFormData>,
   t: (key: string) => string
 ): ParsedRow {
   const errors: string[] = [];
@@ -190,7 +190,7 @@ function parseRow(
 /** `t` gives the messages of the `Validation` namespace, as for `schema`. */
 export async function parseCsv(
   file: Blob,
-  schema: z.ZodType<PaymentFormData>,
+  schema: z.ZodMiniType<PaymentFormData>,
   t: (key: string) => string
 ): Promise<ParsedRow[]> {
   const { default: Papa } = await import("papaparse");

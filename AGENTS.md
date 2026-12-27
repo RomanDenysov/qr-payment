@@ -201,6 +201,7 @@ Hooks (lefthook, installed by `bun install`):
 
 ## Gotchas
 
+- **Client code validates with `zod/mini`**: the full `zod` ships every error locale (about 65 KB gzipped). `features/payment/schema.ts` is on the homepage, so it uses `zod/mini`; the API and server code use the full one, and the backup schema loads only when a file is saved or read.
 - **Dynamic `import()` — don't wrap in try-catch**: Let errors propagate naturally to the caller. Never use `let x; try { x = await import(...) } catch { ... }` — it's ugly, loses the stack trace, and the caller already handles errors. Use bare `const { x } = await import("lib")`.
 - **`bunx shadcn` hangs**: CLI often hangs on "Resolving dependencies". Fetch source from `https://ui.shadcn.com/r/styles/base-lyra/<component>.json` instead
 - **Biome suppression in JSX props**: Use `// biome-ignore` inline comment on the prop line, not `{/* */}` JSX comment
