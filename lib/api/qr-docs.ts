@@ -143,6 +143,13 @@ export const apiDocs = {
       },
     },
   },
+  rateLimitHeaders: {
+    "X-RateLimit-Limit":
+      "Requests allowed in the window closest to its limit (per minute or per day)",
+    "X-RateLimit-Remaining": "Requests left in the same window",
+    "X-RateLimit-Reset": "Unix time in seconds when that window ends",
+    "Retry-After": "Seconds until that window ends (429 only)",
+  },
   rateLimits: {
     perMinute: MINUTE_LIMIT,
     perDay: DAILY_LIMIT,

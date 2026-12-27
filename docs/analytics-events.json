@@ -338,7 +338,9 @@
     },
     "feature_request_failed": {
       "description": "Feature request submission failed",
-      "properties": { "reason": "api-error | timeout | network-error" },
+      "properties": {
+        "reason": "api-error | timeout | network-error | rate-limited"
+      },
       "source": "features/feedback/send-feedback.ts"
     }
   },
