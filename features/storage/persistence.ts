@@ -16,6 +16,8 @@ import {
 import { requestPersistentStorage } from "./persist";
 import type { ProfileData } from "./profile-storage";
 import { loadProfile, saveProfile } from "./profile-storage";
+import type { SliceName } from "./save-status";
+import { reportUnavailable } from "./save-status";
 import type { SliceStorage, StoreBinding, TabSignals } from "./slice-sync";
 import { connectSlice } from "./slice-sync";
 
@@ -25,6 +27,7 @@ let opened: Promise<QrPlatbyDb | null> | null = null;
 function openStorage(): Promise<QrPlatbyDb | null> {
   opened ??= (async () => {
     if (!canUseIndexedDb()) {
+      reportUnavailable();
       return null;
     }
     const db = getDb();
@@ -36,6 +39,7 @@ function openStorage(): Promise<QrPlatbyDb | null> {
     return db;
   })().catch((error: unknown) => {
     console.error("[Storage] IndexedDB unavailable, nothing is saved:", error);
+    reportUnavailable();
     return null;
   });
   return opened;
@@ -74,7 +78,7 @@ const browserTabs: TabSignals = {
 };
 
 async function connect<Loaded, Saved>(
-  label: string,
+  label: SliceName,
   binding: StoreBinding<Loaded, Saved>,
   storage: SliceStorage<Loaded, Saved>
 ): Promise<void> {

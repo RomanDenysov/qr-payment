@@ -1,5 +1,7 @@
 import type { QrPlatbyDb } from "./db";
 import { canonicalJson } from "./row-merge";
+import type { SliceName } from "./save-status";
+import { reportFailed, reportSaved, saveProblem } from "./save-status";
 
 /**
  * How a store hands itself to this module. The stores import this file
@@ -35,11 +37,13 @@ export interface Writer<T> {
 /**
  * Saves the latest value, one write at a time. Changes that arrive while a
  * write runs collapse into one more write with the newest value. Queued
- * writes go before queued tasks.
+ * writes go before queued tasks. `onSaved` hears how each write ended: with
+ * its error, or null.
  */
 export function createWriter<T>(
   label: string,
-  save: (data: T) => Promise<void>
+  save: (data: T) => Promise<void>,
+  onSaved?: (error: unknown) => void
 ): Writer<T> {
   let pending: { data: T } | null = null;
   const tasks: (() => Promise<void>)[] = [];
@@ -54,8 +58,14 @@ export function createWriter<T>(
     }
     try {
       await (next ? save(next.data) : task?.());
+      if (next) {
+        onSaved?.(null);
+      }
     } catch (error) {
       console.error(`[Storage] Failed to sync ${label}:`, error);
+      if (next) {
+        onSaved?.(error);
+      }
     }
     return run();
   };
@@ -105,7 +115,7 @@ export interface TabSignals {
  */
 export async function connectSlice<Loaded, Saved>(
   db: QrPlatbyDb,
-  label: string,
+  label: SliceName,
   binding: StoreBinding<Loaded, Saved>,
   { adopt, content, load, save }: SliceStorage<Loaded, Saved>,
   tabs: TabSignals
@@ -117,6 +127,9 @@ export async function connectSlice<Loaded, Saved>(
     adopt?.(db, loaded);
   } catch (error) {
     console.error(`[Storage] Failed to load ${label}:`, error);
+    // Nothing of this slice is saved in this visit: a save could overwrite
+    // what could not be read.
+    reportFailed(label, "unavailable");
     return;
   }
   const { replace } = binding;
@@ -131,15 +144,25 @@ export async function connectSlice<Loaded, Saved>(
       });
     }
   };
-  const write = createWriter(label, async (data: Saved) => {
-    const stale = await save(db, data);
-    if (replace) {
-      tabs.announce(label);
+  const write = createWriter(
+    label,
+    async (data: Saved) => {
+      const stale = await save(db, data);
+      if (replace) {
+        tabs.announce(label);
+      }
+      if (stale === true) {
+        reloadSoon();
+      }
+    },
+    (error) => {
+      if (error === null) {
+        reportSaved(label);
+      } else {
+        reportFailed(label, saveProblem(error));
+      }
     }
-    if (stale === true) {
-      reloadSoon();
-    }
-  });
+  );
   binding.subscribe((data) => {
     if (!replacing) {
       write(data);
