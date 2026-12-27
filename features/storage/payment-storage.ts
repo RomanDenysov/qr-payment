@@ -9,7 +9,8 @@ export interface PaymentData {
   history: PaymentRecord[];
 }
 
-function withoutQr({
+/** An entry as it is stored: the QR image never is. */
+export function withoutQr({
   qrDataUrl: _qrDataUrl,
   ...record
 }: PaymentRecord): Omit<PaymentRecord, "qrDataUrl"> {

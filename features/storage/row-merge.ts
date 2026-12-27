@@ -5,19 +5,24 @@ interface Row {
   position: number;
 }
 
-/**
- * A row's content as text with keys sorted, without its position, so the
- * same row read back or saved by another tab compares equal.
- */
-export function rowKey(row: object): string {
-  const { position: _position, ...content } = row as Partial<Row>;
-  return JSON.stringify(content, (_key, value: unknown) =>
+/** A value as JSON with keys sorted: one read back from IndexedDB may have its keys in another order. */
+export function canonicalJson(data: unknown): string {
+  return JSON.stringify(data, (_key, value: unknown) =>
     value && typeof value === "object" && !Array.isArray(value)
       ? Object.fromEntries(
           Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
         )
       : value
   );
+}
+
+/**
+ * A row's content as text, without its position, so the same row read back
+ * or saved by another tab compares equal.
+ */
+export function rowKey(row: object): string {
+  const { position: _position, ...content } = row as Partial<Row>;
+  return canonicalJson(content);
 }
 
 /** Each row's content as this page last read or wrote it, by id. */
