@@ -7,7 +7,6 @@
       "dependencies": {
         "@base-ui/react": "^1.10.0",
         "@mcp-b/global": "^7.1.2",
-        "@spayd/core": "^0.0.3",
         "@t3-oss/env-nextjs": "^0.13.11",
         "@tabler/icons-react": "^3.62.0",
         "@upstash/ratelimit": "^2.2.4",
@@ -368,8 +367,6 @@
     "@shadcn/registry": ["@shadcn/registry@0.3.1", "", { "dependencies": { "@babel/core": "^7.28.0", "@babel/parser": "^7.28.0", "@babel/plugin-transform-typescript": "^7.28.0", "@babel/preset-typescript": "^7.27.1", "@dotenvx/dotenvx": "^1.48.4", "cn": "^0.2.4", "code-block-writer": "^13.0.3", "deepmerge": "^4.3.1", "execa": "^9.6.0", "fast-glob": "^3.3.3", "fs-extra": "^11.3.1", "fuzzysort": "^3.1.0", "kleur": "^4.1.5", "ora": "^8.2.0", "postcss": "^8.5.23", "prompts": "^2.4.2", "recast": "^0.23.11", "socks": "^2.8.8", "stringify-object": "^5.0.0", "tsconfig-paths": "^4.2.0", "type-fest": "^4.41.0", "undici": "^7.30.1", "zod": "^4.2.0" } }, "sha512-qxnhhXyx96qmxOmfyTThT26Cpk9HbHZPwpwKDPKG5NFVXXyTKmr07xNT42UYl2oRQa6eLNIo0978zyjAAY36rw=="],
 
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@4.0.0", "", {}, "sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ=="],
-
-    "@spayd/core": ["@spayd/core@0.0.3", "", { "dependencies": { "ibantools": "^4.5.1" } }, "sha512-TbKb3OMtGHJE21mqB+lWedB4N7jRfQa+TaXAD6YsnrEDH5v8vgyNfCfzzp0TPpBuVE0WeoTrtG5RsNJLQ99rsg=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 

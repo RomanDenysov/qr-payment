@@ -309,6 +309,7 @@ export default async function DocsPage({ params }: Props) {
                 <CodeBlock
                   code={`X-RateLimit-Limit: ${MINUTE_LIMIT}
 X-RateLimit-Remaining: 17
+X-RateLimit-Reset: 1767225600
 Retry-After: 45  (only on 429)`}
                 />
                 <p className="text-muted-foreground text-sm">

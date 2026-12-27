@@ -135,6 +135,8 @@ export async function connectSlice<Loaded, Saved>(
   const { replace } = binding;
   let replacing = false;
   let reloadQueued = false;
+  /** The last save failed, so the store holds something storage does not. */
+  let unsaved = false;
   const reloadSoon = (): void => {
     if (replace && !reloadQueued) {
       reloadQueued = true;
@@ -156,6 +158,7 @@ export async function connectSlice<Loaded, Saved>(
       }
     },
     (error) => {
+      unsaved = error !== null;
       if (error === null) {
         reportSaved(label);
       } else {
@@ -173,6 +176,12 @@ export async function connectSlice<Loaded, Saved>(
   }
   const reload = async (): Promise<void> => {
     if (!replace) {
+      return;
+    }
+    if (unsaved) {
+      // Reading now would drop what could not be saved: try to save it again
+      // instead. It merges with what other tabs wrote.
+      write(binding.snapshot());
       return;
     }
     const loaded = await load(db);

@@ -160,6 +160,28 @@ describe("showing a tab again", () => {
     ]);
   });
 
+  test("what could not be saved is saved again, not dropped", async () => {
+    const [here, other] = twoTabs();
+    let save: typeof paymentSlice.save = () =>
+      Promise.reject(new DOMException("Full", "QuotaExceededError"));
+    const tab = await connectStore(
+      here,
+      {
+        ...paymentSlice,
+        save: (db, data) => save(db, data),
+      },
+      NO_PAYMENTS
+    );
+    await tab.change({ clears: 0, history: [entry("invoice")] });
+    await tab.show();
+    expect(tab.held().history.map(({ id }) => id)).toEqual(["invoice"]);
+    ({ save } = paymentSlice);
+    await tab.show();
+    expect(tab.replaced()).toBe(0);
+    const stored = await paymentSlice.load(other);
+    expect(stored?.history.map(({ id }) => id)).toEqual(["invoice"]);
+  });
+
   test("designs and the supplier are compared whatever the order of their keys", async () => {
     const [here, other] = twoTabs();
     const designs: DesignData = {

@@ -4,6 +4,7 @@ import { electronicFormatIBAN } from "ibantools";
 import type { NextRequest } from "next/server";
 import { after, NextResponse } from "next/server";
 import { EpcPayloadTooLargeError } from "@/features/payment/epc-encoder";
+import { roundToCents } from "@/features/payment/field-rules";
 import { InvalidIBANError } from "@/features/payment/qr-generator";
 import { generatePaymentQRServer } from "@/features/payment/qr-generator.server";
 import { SpaydPayloadTooLargeError } from "@/features/payment/spayd-encoder";
@@ -100,8 +101,8 @@ export async function POST(req: NextRequest) {
   let body: unknown;
   try {
     body = await req.json();
-  } catch (parseError) {
-    console.debug("[api/v1/qr] JSON parse error:", parseError);
+  } catch {
+    // Not logged: the parser's message quotes the body, which may hold an IBAN.
     return NextResponse.json(
       {
         success: false,
@@ -183,7 +184,10 @@ export async function POST(req: NextRequest) {
         data,
         format,
         iban: electronicFormatIBAN(paymentData.iban) ?? paymentData.iban,
-        ...(paymentData.amount != null && { amount: paymentData.amount }),
+        ...(paymentData.amount != null && {
+          // As the code carries it, not as sent (1.005 is encoded as 1.01).
+          amount: roundToCents(paymentData.amount),
+        }),
         currency,
         ...payeeNameWarning(paymentFormat, paymentData.recipientName),
       } satisfies QrGenerationResponse,

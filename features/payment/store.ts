@@ -262,8 +262,7 @@ function readLegacyPreferences(): Partial<
   }
 }
 
-/** Whether this browser has used the generator before; first-visit defaults depend on it. */
-export function hasStoredPreferences(): boolean {
+function readHasPreferences(): boolean {
   try {
     return Boolean(
       window.localStorage.getItem(PREFS_STORAGE_KEY) ??
@@ -272,6 +271,15 @@ export function hasStoredPreferences(): boolean {
   } catch {
     return false;
   }
+}
+
+// Read before the store is created: `persist` writes the defaults on the first
+// change of any kind, after which every visitor looks like a returning one.
+let hasPreferences = readHasPreferences();
+
+/** Whether the user has picked a format or currency, now or on an earlier visit; first-visit defaults depend on it. */
+export function hasStoredPreferences(): boolean {
+  return hasPreferences;
 }
 
 export const paymentStore = create<PaymentHistoryStore>()(
@@ -323,9 +331,11 @@ export const paymentStore = create<PaymentHistoryStore>()(
           return id;
         },
         setPreferredFormat: (format: PaymentFormat) => {
+          hasPreferences = true;
           set({ preferredFormat: format });
         },
         setPreferredCurrency: (currency: Currency) => {
+          hasPreferences = true;
           set({ preferredCurrency: currency });
         },
         removeFromStorage: (id) =>
