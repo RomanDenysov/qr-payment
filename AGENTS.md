@@ -17,7 +17,13 @@ bun start                  # Start production server
 # Code Quality (Biome/Ultracite)
 bun x ultracite fix        # Auto-fix formatting and linting issues
 bun x ultracite check      # Check for issues without fixing
+
+# Tests
+bun run test               # Unit tests (*.test.ts beside the module)
+bun run build && bun run test:e2e  # Playwright (e2e/*.e2e.ts) against the production build, port 3103
 ```
+
+`bun run test:e2e generator` runs the matching files. A machine without the browser needs `bunx playwright install chromium` once. The build and the E2E server need `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; any value does (the Playwright config sets them for its server).
 
 ## Tech Stack
 
