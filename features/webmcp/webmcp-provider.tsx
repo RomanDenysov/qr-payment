@@ -3,12 +3,12 @@
 import { useEffect } from "react";
 
 /**
- * Offers the QR tool to WebMCP agents. Most browsers have no
- * `navigator.modelContext`, so the tool and its encoders load only where it exists.
+ * Offers the QR tool to WebMCP agents. The API lives on `document`; earlier
+ * drafts had it on `navigator`. Most browsers have neither, so the tool and its encoders load only where it exists.
  */
 export function WebMcpProvider() {
   useEffect(() => {
-    if (!navigator.modelContext) {
+    if (!("modelContext" in document || "modelContext" in navigator)) {
       return;
     }
     let cleanup: (() => void) | undefined;

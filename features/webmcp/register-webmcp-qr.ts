@@ -1,4 +1,4 @@
-import type { JsonSchemaObject } from "@mcp-b/webmcp-types";
+import type {} from "@mcp-b/webmcp-types";
 import type { CurrencyCode } from "bysquare/pay";
 import { buildColorOption } from "@/features/payment/qr-color";
 
@@ -154,10 +154,13 @@ async function executeGenerateQr(
 
 /** Registers the QR tool with the browser's WebMCP; returns its cleanup. */
 export function registerWebMcpQr(): () => void {
+  const registration = new AbortController();
+
   async function register() {
     await import("@mcp-b/global");
 
-    if (!navigator.modelContext) {
+    const { modelContext } = document;
+    if (!modelContext) {
       return;
     }
 
@@ -270,29 +273,30 @@ export function registerWebMcpQr(): () => void {
         },
       },
       required: ["iban"],
-    } as const satisfies JsonSchemaObject;
+    } as const;
 
-    navigator.modelContext.registerTool({
-      name: TOOL_NAME,
-      description:
-        "Generate a PAY by square, SPAYD, or EPC QR code for bank payments. Returns a PNG data URL scannable by banking apps.",
-      inputSchema,
-      execute: async (args) => {
-        try {
-          return await executeGenerateQr(args, deps);
-        } catch (error) {
-          return mcpError(
-            error instanceof Error ? error.message : "QR generation failed"
-          );
-        }
+    await modelContext.registerTool(
+      {
+        name: TOOL_NAME,
+        description:
+          "Generate a PAY by square, SPAYD, or EPC QR code for bank payments. Returns a PNG data URL scannable by banking apps.",
+        inputSchema,
+        execute: async (args) => {
+          try {
+            return await executeGenerateQr(args, deps);
+          } catch (error) {
+            return mcpError(
+              error instanceof Error ? error.message : "QR generation failed"
+            );
+          }
+        },
       },
-    });
+      { signal: registration.signal }
+    );
   }
 
   // WebMCP not available in most browsers — ignore silently
   register().catch(() => undefined);
 
-  return () => {
-    navigator.modelContext?.unregisterTool(TOOL_NAME);
-  };
+  return () => registration.abort();
 }
