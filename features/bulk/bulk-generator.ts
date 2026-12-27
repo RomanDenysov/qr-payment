@@ -1,10 +1,12 @@
 import type { QRBranding } from "@/features/payment/qr-generator";
 import { generatePaymentQR } from "@/features/payment/qr-generator";
-import type { PaymentFormData } from "@/features/payment/schema";
+import type { Currency, PaymentFormData } from "@/features/payment/schema";
 import type { CsvRow } from "./csv-parser";
 
 export interface GeneratedQR {
+  /** 0 when the QR carries no amount. */
   amount: number;
+  currency: Currency;
   dataUrl: string;
   filename: string;
   iban: string;
@@ -32,7 +34,7 @@ const CHUNK_SIZE = 2;
 function toPaymentData(row: CsvRow): PaymentFormData {
   return {
     format: row.format,
-    currency: "EUR",
+    currency: row.currency,
     iban: row.iban,
     amount: row.amount,
     variableSymbol: row.variableSymbol,
@@ -75,6 +77,7 @@ export async function generateBulkQR(
           rowNumber: row.rowNumber,
           iban: row.iban,
           amount: row.amount,
+          currency: row.currency,
           dataUrl,
           filename: buildFilename(row),
         });
