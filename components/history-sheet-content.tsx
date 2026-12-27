@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { pinNote } from "@/features/history/entry-label";
+import { ordered } from "@/features/history/history-list";
+import { openFromHistory } from "@/features/invoice/invoice-draft";
 import { useDraftActions } from "@/features/payment/draft-store";
 import type { PaymentRecord } from "@/features/payment/schema";
 import {
@@ -30,16 +32,6 @@ import {
 } from "@/features/payment/store";
 import { Link } from "@/i18n/navigation";
 import { maskIban } from "@/lib/utils";
-
-/** Pinned entries first, then the newest. */
-function ordered(history: PaymentRecord[]): PaymentRecord[] {
-  return [...history].sort((a, b) => {
-    if (Boolean(a.name) !== Boolean(b.name)) {
-      return a.name ? -1 : 1;
-    }
-    return b.createdAt.localeCompare(a.createdAt);
-  });
-}
 
 /** The number of saved payments, shown on the header button once history loaded. */
 export function HistoryCount() {
@@ -59,7 +51,7 @@ export function HistorySheetBody({ onClose }: { onClose: () => void }) {
   const history = usePaymentHistory();
   const ready = useHistoryReady();
   const { removeFromStorage, nameEntry, unnameEntry } = usePaymentActions();
-  const { forgetHistory, load } = useDraftActions();
+  const { forgetHistory } = useDraftActions();
   const t = useTranslations("History");
   const locale = useLocale();
   const label = (entry: PaymentRecord) =>
@@ -122,7 +114,7 @@ export function HistorySheetBody({ onClose }: { onClose: () => void }) {
                   aria-label={`${t("fillForm")}: ${label(entry)}`}
                   className="hover:bg-muted flex min-w-0 grow flex-col gap-0.5 px-4 py-3 text-left"
                   onClick={() => {
-                    load(entry, { fromHistory: true });
+                    openFromHistory(entry);
                     track("history_item_selected", { source: "sheet" });
                     onClose();
                   }}

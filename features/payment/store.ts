@@ -1,8 +1,8 @@
 import { electronicFormatIBAN } from "ibantools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Invoice } from "@/features/invoice/types";
 import { requestPersistentStorage } from "@/features/storage/persist";
+import type { AttachedInvoice } from "./draft";
 import type { PaymentFormat } from "./format";
 import { FORMAT_LABELS } from "./format";
 import type {
@@ -216,7 +216,7 @@ export function findIssuedInvoice(
 function saveInvoice(
   history: PaymentRecord[],
   payment: HistoryPayment,
-  invoice: Invoice,
+  invoice: AttachedInvoice,
   createdAt: string,
   set: (state: Pick<PaymentHistoryState, "history">) => void
 ): string {

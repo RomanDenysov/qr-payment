@@ -37,6 +37,7 @@ import { downloadInvoicePdf } from "../download-invoice";
 import type { InvoiceProblem, VatBlock } from "../invoice";
 import { invoiceProblems, vatBlock } from "../invoice";
 import { invoiceDocument } from "../invoice-document";
+import { issueInvoice } from "../invoice-draft";
 import { sampleInvoice } from "../sample";
 import type { Invoice, SupplierCountry } from "../types";
 import { InvoicePreview } from "./invoice-preview";
@@ -271,7 +272,7 @@ function useInvoiceDownload(actions: QrActionsState) {
           source: "generator",
         });
         toast.success(t("downloaded"));
-        actions.delivered("invoice", rendered, invoice);
+        issueInvoice(rendered, invoice);
       } catch (error) {
         console.error("[InvoicePanel] Failed to build the invoice PDF:", error);
         toast.error(t("downloadFailed"));

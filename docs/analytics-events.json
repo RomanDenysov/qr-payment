@@ -24,7 +24,7 @@
     "format_selected": {
       "description": "User switched the QR format (BySquare / EPC / SPAYD)",
       "properties": { "format": "bysquare | epc | spayd" },
-      "source": "features/payment/components/payment-form-card.tsx"
+      "source": "features/invoice/components/payment-section.tsx, features/payment/components/iban-field.tsx"
     },
     "qr_validation_failed": {
       "description": "A filled field of the payment form shows a validation error (after the user left it, or in a loaded payment). Once per set of fields per page. Empty required fields are not reported. Values are never sent",
@@ -32,7 +32,7 @@
         "format": "bysquare | epc | spayd",
         "fields": "comma-separated sorted names of the invalid fields, e.g. iban,recipientName"
       },
-      "source": "features/payment/components/payment-form-card.tsx"
+      "source": "features/payment/use-error-report.ts"
     },
     "format_tile_clicked": {
       "description": "User clicked a format tile in the homepage explainer to select that format in the form",
@@ -51,7 +51,7 @@
         "field": "paymentDueDate | invoiceId | bic | spaydReference | purposeCode | instantPayment | periodicity (PAY by square standing order)",
         "enabled": "true if the field was turned on"
       },
-      "source": "features/payment/components/payment-form-card.tsx"
+      "source": "features/payment/use-optional-extras.ts"
     }
   },
 
@@ -80,17 +80,17 @@
     "invoice_started": {
       "description": "A new invoice was started: the New invoice button, or New from this one in history",
       "properties": { "source": "new | copy" },
-      "source": "features/invoice/components/invoice-form.tsx, features/history/components/history-table.tsx"
+      "source": "features/history/components/use-entry-actions.ts, features/invoice/components/invoice-form.tsx"
     },
     "invoice_item_added": {
       "description": "User added an invoice line",
       "properties": { "count": "number of lines after adding" },
-      "source": "features/invoice/components/invoice-form.tsx"
+      "source": "features/invoice/components/items-section.tsx"
     },
     "invoice_profile_cleared": {
       "description": "User cleared the supplier details remembered in this browser",
       "properties": null,
-      "source": "features/invoice/components/invoice-form.tsx"
+      "source": "features/invoice/components/supplier-section.tsx"
     },
     "invoice_sample_downloaded": {
       "description": "A filled-in sample invoice PDF was downloaded from the invoice panel, before the user's own invoice was complete. Takes no number and saves nothing",
@@ -109,7 +109,7 @@
         "customer": "business | person",
         "items": "number of lines"
       },
-      "source": "features/invoice/components/invoice-panel.tsx, features/history/components/history-table.tsx"
+      "source": "features/history/components/use-entry-actions.ts, features/invoice/components/invoice-panel.tsx"
     }
   },
 
@@ -236,22 +236,22 @@
     "history_entry_pinned": {
       "description": "User pinned a history entry so it stays on top and is never trimmed",
       "properties": null,
-      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/use-entry-actions.ts"
     },
     "history_entry_unpinned": {
       "description": "User unpinned a history entry",
       "properties": null,
-      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/use-entry-actions.ts"
     },
     "history_item_selected": {
       "description": "User loaded a previous payment from history into the form",
       "properties": { "source": "sheet | page" },
-      "source": "components/history-sheet-content.tsx, features/history/components/history-table.tsx"
+      "source": "components/history-sheet-content.tsx, features/history/components/use-entry-actions.ts"
     },
     "history_exported": {
       "description": "User exported the selected history entries to CSV on the history page",
       "properties": { "count": "number of entries" },
-      "source": "features/history/components/history-table.tsx"
+      "source": "features/history/components/selection-bar.tsx"
     },
     "backup_saved": {
       "description": "User saved a backup file on the history page",

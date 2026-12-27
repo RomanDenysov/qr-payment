@@ -1,5 +1,9 @@
 import type { PaymentFormat } from "@/features/payment/format";
-import type { Currency, PaymentFormData } from "@/features/payment/schema";
+import type {
+  Currency,
+  PaymentFormData,
+  PaymentRecord,
+} from "@/features/payment/schema";
 import { INVOICE_LABELS } from "./labels";
 import type {
   Customer,
@@ -213,6 +217,34 @@ export function latestIssued(
     }
   }
   return latest;
+}
+
+/**
+ * The number for a new invoice: after the one issued last (by issue date,
+ * then number), skipping every number already in history. The last issued
+ * number is also kept apart from history, so clearing history does not
+ * start the series over.
+ */
+export function suggestInvoiceNumber(
+  history: PaymentRecord[],
+  today: string,
+  lastIssued: IssuedNumber | null = null
+): string {
+  const issued = history.flatMap((entry) =>
+    entry.invoice
+      ? [
+          {
+            issueDate: entry.invoice.issueDate,
+            number: entry.invoice.number.trim(),
+          },
+        ]
+      : []
+  );
+  if (lastIssued) {
+    issued.push({ ...lastIssued, number: lastIssued.number.trim() });
+  }
+  const used = new Set(issued.map((entry) => entry.number));
+  return nextInvoiceNumber(latestIssued(issued)?.number, today, used);
 }
 
 /** Cents, so sums of prices like 0.1 + 0.2 stay exact. */
