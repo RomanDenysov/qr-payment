@@ -2,6 +2,9 @@ name: CI
 
 on: pull_request
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,3 +19,31 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run check-types
+      - run: bun run test
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Only have to be set: no test sends feedback.
+      TELEGRAM_BOT_TOKEN: e2e
+      TELEGRAM_CHAT_ID: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          # The browser belongs to a Playwright version, which the lockfile pins.
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      # Skips the download on a cache hit; the system packages are not cached.
+      - run: bunx playwright install --with-deps --only-shell chromium
+      - run: bun run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
