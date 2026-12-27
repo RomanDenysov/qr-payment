@@ -25,10 +25,12 @@ const LIMIT = 100;
  */
 const MERGE_MS = 1000;
 
-const undoStore = create<{ future: Snapshot[]; past: Snapshot[] }>(() => ({
-  future: [],
-  past: [],
-}));
+export const undoStore = create<{ future: Snapshot[]; past: Snapshot[] }>(
+  () => ({
+    future: [],
+    past: [],
+  })
+);
 
 let current: Snapshot | null = null;
 let lastKey = "";
@@ -94,7 +96,8 @@ function changedDesignKeys(
     .sort();
 }
 
-function start(): void {
+/** Starts recording. Done on load in the browser; tests call it themselves. */
+export function startUndo(): void {
   if (started) {
     return;
   }
@@ -214,7 +217,7 @@ export function withoutUndo(change: () => void): void {
 }
 
 if (typeof window !== "undefined") {
-  start();
+  startUndo();
 }
 
 export function useUndo() {
