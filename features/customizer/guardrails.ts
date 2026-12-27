@@ -2,12 +2,12 @@ import { measureTextOverlayBounds } from "@/features/payment/qr-shared";
 import { getContrastRatio } from "./contrast";
 import {
   ECC_CONTRAST_THRESHOLD,
+  getFillContrast,
   getMaxLogoSizePct,
   resolveErrorCorrectionLevel,
 } from "./ecc";
 import { QR_SIZE } from "./qr-size";
 import type { CustomizerConfig, Fill } from "./types";
-import { fillPrimaryColor } from "./types";
 
 export type GuardrailKey =
   | "logo_oversized"
@@ -81,9 +81,7 @@ export function checkGuardrails(cfg: CustomizerConfig): Guardrail[] {
     });
   }
 
-  const fg = fillPrimaryColor(cfg.fgFill);
-  const bg = fillPrimaryColor(cfg.bgFill);
-  const contrast = getContrastRatio(fg, bg);
+  const contrast = getFillContrast(cfg.fgFill, cfg.bgFill);
 
   if (contrast < VERY_LOW_CONTRAST_THRESHOLD) {
     out.push({

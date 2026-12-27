@@ -1,14 +1,50 @@
 import { create } from "zustand";
 import type { CustomizerConfig, CustomizerTemplate } from "./types";
-import { DEFAULT_CUSTOMIZER_CONFIG, DOWNLOAD_SIZES } from "./types";
+import {
+  CENTER_TEXT_SIZES,
+  DEFAULT_CUSTOMIZER_CONFIG,
+  DOT_STYLES,
+  DOWNLOAD_SIZES,
+  OVERLAY_POSITIONS,
+  TEXT_FONTS,
+} from "./types";
 
 const MAX_TEMPLATES = 30;
 
+/** The stored value while it is still one of the allowed ones, else the default. */
+function allowed<T>(value: T, values: readonly T[], fallback: T): T {
+  return values.includes(value) ? value : fallback;
+}
+
 export function migrateConfig(config: CustomizerConfig): void {
-  config.centerTextEnabled ??= DEFAULT_CUSTOMIZER_CONFIG.centerTextEnabled;
-  if (!DOWNLOAD_SIZES.includes(config.downloadSize)) {
-    config.downloadSize = DEFAULT_CUSTOMIZER_CONFIG.downloadSize;
-  }
+  const base = DEFAULT_CUSTOMIZER_CONFIG;
+  config.centerTextEnabled ??= base.centerTextEnabled;
+  config.centerTextFont = allowed(
+    config.centerTextFont,
+    TEXT_FONTS,
+    base.centerTextFont
+  );
+  config.centerTextPosition = allowed(
+    config.centerTextPosition,
+    OVERLAY_POSITIONS,
+    base.centerTextPosition
+  );
+  config.centerTextSize = allowed(
+    config.centerTextSize,
+    CENTER_TEXT_SIZES,
+    base.centerTextSize
+  );
+  config.dotStyle = allowed(config.dotStyle, DOT_STYLES, base.dotStyle);
+  config.downloadSize = allowed(
+    config.downloadSize,
+    DOWNLOAD_SIZES,
+    base.downloadSize
+  );
+  config.logoPosition = allowed(
+    config.logoPosition,
+    OVERLAY_POSITIONS,
+    base.logoPosition
+  );
   if (!config.frame) {
     config.frame = structuredClone(DEFAULT_CUSTOMIZER_CONFIG.frame);
     return;
@@ -19,7 +55,7 @@ export function migrateConfig(config: CustomizerConfig): void {
   f.captionSize ??= d.captionSize;
   f.titleBold ??= d.titleBold;
   f.captionBold ??= d.captionBold;
-  f.font ??= d.font;
+  f.font = allowed(f.font, TEXT_FONTS, d.font);
 }
 
 interface CustomizerState {
