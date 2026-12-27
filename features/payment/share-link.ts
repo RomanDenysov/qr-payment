@@ -1,5 +1,17 @@
-import type { PaymentFormData } from "./schema";
-import { isPeriodicity } from "./standing-order";
+import {
+  isBic,
+  isDigits,
+  isHexColor,
+  isIsoDate,
+  MAX_AMOUNT,
+  MAX_LENGTH,
+  roundToCents,
+} from "./field-rules";
+import type { PaymentFormat } from "./format";
+import { parseIban } from "./parse-iban";
+import type { Currency, PaymentFormData } from "./schema";
+import type { Periodicity } from "./standing-order";
+import { hasPaymentDay, isPeriodicity, maxPaymentDay } from "./standing-order";
 
 export interface ShareBranding {
   bgColor: string;
@@ -39,6 +51,9 @@ interface CompactPayload {
 const DEFAULT_FG = "#000000";
 const DEFAULT_BG = "#ffffff";
 const DEFAULT_CENTER_TEXT = "Naskenujte\nbankovou\naplikáciou";
+
+/** The customizer takes 50; anything far longer is not a caption. */
+const MAX_CENTER_TEXT = 200;
 
 const PLUS_RE = /\+/gu;
 const SLASH_RE = /\//gu;
@@ -117,59 +132,152 @@ export function encodeShareData(
   return toBase64Url(binary);
 }
 
+/** What a link may hold: any JSON, whoever wrote it. */
+type Untrusted = Partial<Record<keyof CompactPayload, unknown>>;
+
+/** Optional fields: a value the field cannot hold is left out. */
+function readText(
+  value: unknown,
+  max: number,
+  isAllowed: (text: string) => boolean = () => true
+): string | undefined {
+  return typeof value === "string" &&
+    value !== "" &&
+    value.length <= max &&
+    isAllowed(value)
+    ? value
+    : undefined;
+}
+
+function readDate(value: unknown): string | undefined {
+  return readText(value, 10, isIsoDate);
+}
+
+/** Null when the amount is there but cannot be trusted. */
+function readAmount(value: unknown): number | null {
+  if (value === undefined || value === null || value === 0) {
+    return 0;
+  }
+  if (typeof value !== "number" || !(value > 0 && value <= MAX_AMOUNT)) {
+    return null;
+  }
+  // As encoded, so the page shows the amount that is in the QR.
+  return roundToCents(value) || null;
+}
+
+function readCurrency(value: unknown, format: PaymentFormat): Currency | null {
+  if (value === undefined || value === null || value === "EUR") {
+    return "EUR";
+  }
+  return value === "CZK" && format !== "epc" ? "CZK" : null;
+}
+
+type StandingOrder = Pick<
+  PaymentFormData,
+  "periodicity" | "standingOrderDay" | "standingOrderLastDate"
+>;
+
+function isPaymentDay(value: string, periodicity: Periodicity): boolean {
+  const day = Number(value);
+  return isDigits(value) && day >= 1 && day <= maxPaymentDay(periodicity);
+}
+
+/**
+ * All or nothing: a standing order that lost its end date would never stop,
+ * so one with any unusable part falls back to a one-off payment.
+ */
+function readStandingOrder(
+  compact: Untrusted,
+  dueDate: string | undefined
+): StandingOrder {
+  const { po: periodicity, pd: day, pl: lastDate } = compact;
+  if (!isPeriodicity(periodicity)) {
+    return {};
+  }
+  const standingOrder: StandingOrder = {
+    periodicity,
+    standingOrderDay: hasPaymentDay(periodicity)
+      ? readText(day, 2, (text) => isPaymentDay(text, periodicity))
+      : undefined,
+    standingOrderLastDate: readDate(lastDate),
+  };
+  const lostDay =
+    day && hasPaymentDay(periodicity) && !standingOrder.standingOrderDay;
+  const lostEnd = lastDate && !standingOrder.standingOrderLastDate;
+  const endsBeforeStart =
+    dueDate !== undefined &&
+    standingOrder.standingOrderLastDate !== undefined &&
+    standingOrder.standingOrderLastDate < dueDate;
+  return lostDay || lostEnd || endsBeforeStart ? {} : standingOrder;
+}
+
+/** Both colors or neither: the default for one could hide the other. */
+function readBranding(compact: Untrusted): ShareBranding {
+  const { fg = DEFAULT_FG, bg = DEFAULT_BG, ct } = compact;
+  const colors =
+    isHexColor(fg) && isHexColor(bg)
+      ? { fgColor: fg, bgColor: bg }
+      : { fgColor: DEFAULT_FG, bgColor: DEFAULT_BG };
+  const centerText =
+    typeof ct === "string" && ct.length <= MAX_CENTER_TEXT
+      ? ct
+      : DEFAULT_CENTER_TEXT;
+  return { ...colors, centerText };
+}
+
+function isFormat(value: unknown): value is PaymentFormat {
+  return value === "bysquare" || value === "epc" || value === "spayd";
+}
+
+/**
+ * Who gets how much must be right, or there is no payment: a bad format,
+ * IBAN, amount or currency gives null. A bad optional detail is left out.
+ */
+function readSharePayload(compact: Untrusted): SharePayload | null {
+  const { f: format, i: iban } = compact;
+  if (!isFormat(format) || typeof iban !== "string" || !parseIban(iban)) {
+    return null;
+  }
+  const amount = readAmount(compact.a);
+  const currency = readCurrency(compact.c, format);
+  if (amount === null || currency === null) {
+    return null;
+  }
+  const paymentDueDate = readDate(compact.dd);
+  const digits = (value: unknown, max: number) =>
+    readText(value, max, isDigits);
+
+  return {
+    payment: {
+      format,
+      iban,
+      amount,
+      currency,
+      variableSymbol: digits(compact.vs, MAX_LENGTH.variableSymbol),
+      specificSymbol: digits(compact.ss, MAX_LENGTH.specificSymbol),
+      constantSymbol: digits(compact.ks, MAX_LENGTH.constantSymbol),
+      recipientName: readText(compact.n, MAX_LENGTH.recipientName),
+      paymentNote: readText(compact.pn, MAX_LENGTH.paymentNote),
+      bic: readText(compact.b, MAX_LENGTH.bic, isBic),
+      paymentDueDate,
+      invoiceId: readText(compact.inv, MAX_LENGTH.invoiceId),
+      spaydReference: digits(compact.rf, MAX_LENGTH.spaydReference),
+      purposeCode: readText(compact.pc, MAX_LENGTH.purposeCode),
+      instantPayment: compact.ip === 1,
+      ...readStandingOrder(compact, paymentDueDate),
+    },
+    branding: readBranding(compact),
+  };
+}
+
 export function decodeShareData(encoded: string): SharePayload | null {
   try {
     const binary = fromBase64Url(encoded);
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    const json = new TextDecoder().decode(bytes);
-    const compact: CompactPayload = JSON.parse(json);
-
-    if (
-      typeof compact.f !== "string" ||
-      (compact.f !== "bysquare" &&
-        compact.f !== "epc" &&
-        compact.f !== "spayd") ||
-      typeof compact.i !== "string" ||
-      compact.i.length === 0 ||
-      compact.i.length > 34 ||
-      (compact.a != null &&
-        (typeof compact.a !== "number" ||
-          compact.a < 0 ||
-          compact.a > 999_999_999.99)) ||
-      (compact.c != null && compact.c !== "EUR" && compact.c !== "CZK")
-    ) {
-      return null;
-    }
-
-    return {
-      payment: {
-        format: compact.f,
-        iban: compact.i,
-        amount: compact.a ?? 0,
-        currency: compact.c ?? "EUR",
-        variableSymbol: compact.vs,
-        specificSymbol: compact.ss,
-        constantSymbol: compact.ks,
-        recipientName: compact.n,
-        paymentNote: compact.pn,
-        bic: compact.b,
-        paymentDueDate: compact.dd,
-        invoiceId: compact.inv,
-        spaydReference: compact.rf,
-        purposeCode: compact.pc,
-        instantPayment: compact.ip === 1,
-        // An unknown periodicity from a newer or tampered link falls back to
-        // a one-off payment rather than failing the whole link.
-        periodicity: isPeriodicity(compact.po) ? compact.po : undefined,
-        standingOrderDay: compact.pd,
-        standingOrderLastDate: compact.pl,
-      },
-      branding: {
-        fgColor: compact.fg ?? DEFAULT_FG,
-        bgColor: compact.bg ?? DEFAULT_BG,
-        centerText: compact.ct ?? DEFAULT_CENTER_TEXT,
-      },
-    };
+    const compact: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return typeof compact === "object" && compact !== null
+      ? readSharePayload(compact)
+      : null;
   } catch (error) {
     console.error("[decodeShareData] Failed to decode share link", error, {
       encodedLength: encoded.length,
