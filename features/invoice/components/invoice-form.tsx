@@ -48,6 +48,11 @@ import {
   lineTotal,
   newItem,
 } from "../invoice";
+import {
+  chooseInvoiceFormat,
+  startNewInvoice,
+  updateInvoice,
+} from "../invoice-draft";
 import { formatDate, formatMoney } from "../labels";
 import type {
   Customer,
@@ -83,7 +88,6 @@ function errorList(message: string | undefined) {
 }
 
 function useInvoiceUpdates() {
-  const { updateInvoice } = useDraftActions();
   return {
     update: (change: Partial<Invoice>) =>
       updateInvoice((invoice) => ({ ...invoice, ...change })),
@@ -927,7 +931,6 @@ function ItemsSection({
 function PaymentSection({ invoice }: { invoice: Invoice }) {
   const t = useTranslations("Invoice.payment");
   const draft = useDraft();
-  const { chooseFormat } = useDraftActions();
   const { update } = useInvoiceUpdates();
   const locale = useLocale();
   const [editingVs, setEditingVs] = useState(Boolean(invoice.vsOverride));
@@ -957,7 +960,7 @@ function PaymentSection({ invoice }: { invoice: Invoice }) {
         chosen={Boolean(draft.formatChosen)}
         format={data.format}
         onChoose={(format) => {
-          chooseFormat(format);
+          chooseInvoiceFormat(format);
           track("format_selected", { format });
         }}
         reason={formatForPayer(invoice) === data.format ? t("byPayer") : null}
@@ -1008,7 +1011,6 @@ function PaymentSection({ invoice }: { invoice: Invoice }) {
 export function InvoiceForm() {
   const invoice = useDraftInvoice();
   const draft = useDraft();
-  const { clear } = useDraftActions();
   const { errors } = useDraftStatus();
   const { canRedo, canUndo, redo, undo } = useUndo();
   const t = useTranslations("Invoice");
@@ -1040,7 +1042,7 @@ export function InvoiceForm() {
         <Button
           className="text-muted-foreground -ml-2.5"
           onClick={() => {
-            clear();
+            startNewInvoice();
             track("invoice_started", { source: "new" });
           }}
           type="button"

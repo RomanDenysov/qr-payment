@@ -4,17 +4,16 @@ import { draftStore } from "@/features/payment/draft-store";
 import type { PaymentFormData, PaymentRecord } from "@/features/payment/schema";
 import { getPaymentFingerprint, paymentStore } from "@/features/payment/store";
 import { emptySupplier, invoicePayment, todayIso } from "./invoice";
+import {
+  chooseInvoiceFormat,
+  copyInvoice,
+  openFromHistory,
+  setMode,
+  startNewInvoice,
+  updateInvoice,
+} from "./invoice-draft";
 import { profileStore } from "./profile-store";
 import type { Invoice } from "./types";
-
-const {
-  chooseFormat: chooseInvoiceFormat,
-  clear: startNewInvoice,
-  copyInvoice,
-  load: openInvoice,
-  setMode,
-  updateInvoice,
-} = draftStore.getState().actions;
 
 const SK = "SK3112000000198742637541";
 const CZ = "CZ6508000000192000145399";
@@ -214,14 +213,14 @@ describe("invoices from history", () => {
 
   test("opening one derives its payment again and owns no entry", () => {
     const record = issued();
-    openInvoice({ ...record, amount: 999 });
+    openFromHistory({ ...record, amount: 999 });
     expect(invoice()).toBe(record.invoice as Invoice);
     expect(draft().data.amount).toBe(120);
     expect(draft().mode).toBe("invoice");
     expect(draft().formatChosen).toBe(false);
     expect(draft().historyId).toBeUndefined();
     expect(draftStore.getState().touched.iban).toBe(true);
-    openInvoice({ ...record, format: "epc" });
+    openFromHistory({ ...record, format: "epc" });
     expect(draft().formatChosen).toBe(true);
     expect(draft().data.format).toBe("epc");
   });
@@ -230,7 +229,7 @@ describe("invoices from history", () => {
     const record = issued();
     const mine = { ...emptySupplier("SK"), name: "Webstudio" };
     profileStore.setState({ supplier: mine });
-    openInvoice(record);
+    openFromHistory(record);
     expect(supplier()).toBe(mine);
   });
 

@@ -18,11 +18,11 @@ import { QRPreviewCard } from "@/features/payment/components/qr-preview-card";
 import type { DraftMode } from "@/features/payment/draft";
 import {
   draftStore,
-  useDraftActions,
   useDraftMode,
   useDraftReady,
 } from "@/features/payment/draft-store";
 import { cn } from "@/lib/utils";
+import { setMode } from "../invoice-draft";
 
 interface InvoiceParts {
   Form: ComponentType;
@@ -202,7 +202,6 @@ function modeChangeEvent(mode: DraftMode) {
 
 function ModeSwitch() {
   const mode = useDraftMode();
-  const { setMode } = useDraftActions();
   const t = useTranslations("Invoice.modes");
   usePreloadWhenIdle();
   const row = useRef<HTMLDivElement>(null);

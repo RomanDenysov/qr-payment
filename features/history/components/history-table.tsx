@@ -52,6 +52,7 @@ import {
   invoiceProblems,
   vatBlock,
 } from "@/features/invoice/invoice";
+import { copyInvoice, openFromHistory } from "@/features/invoice/invoice-draft";
 import type { Invoice } from "@/features/invoice/types";
 import { toPaymentData } from "@/features/payment/draft";
 import { useDraftActions } from "@/features/payment/draft-store";
@@ -264,7 +265,7 @@ export function HistoryTable() {
   const ready = useHistoryReady();
   const { clearHistory, nameEntry, removeFromStorage, unnameEntry } =
     usePaymentActions();
-  const { copyInvoice, forgetHistory, load } = useDraftActions();
+  const { forgetHistory } = useDraftActions();
   const customizer = useCustomizerConfig();
   const router = useRouter();
   const shortDate = useShortDate();
@@ -309,7 +310,7 @@ export function HistoryTable() {
   };
 
   const open = (entry: PaymentRecord) => {
-    load(entry, { fromHistory: true });
+    openFromHistory(entry);
     track("history_item_selected", { source: "page" });
     router.push("/");
   };

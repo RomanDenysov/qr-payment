@@ -1,23 +1,9 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import type { Draft } from "./draft";
 import { EMPTY_PAYMENT, emptyDraft } from "./draft";
-import type * as DraftStoreModule from "./draft-store";
+import { draftStore, hydrateDraft } from "./draft-store";
 import type { PaymentFormData } from "./schema";
 import { getPaymentFingerprint, paymentStore } from "./store";
-
-// The preference is written only when there is a window. Bun runs every test
-// file on the same modules, so this one takes a copy of its own.
-Object.assign(globalThis, {
-  window: { localStorage: { getItem: () => null, setItem: () => undefined } },
-});
-const copy = "./draft-store?with-window";
-const { draftStore, hydrateDraft } = (await import(
-  copy
-)) as typeof DraftStoreModule;
-
-afterAll(() => {
-  Reflect.deleteProperty(globalThis, "window");
-});
 
 const SK = "SK3112000000198742637541";
 const CZ = "CZ6508000000192000145399";

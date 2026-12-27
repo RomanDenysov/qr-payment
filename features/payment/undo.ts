@@ -7,8 +7,7 @@ import {
   isReplacingFromStorage,
 } from "@/features/customizer/store";
 import type { CustomizerConfig } from "@/features/customizer/types";
-import type { Invoice } from "@/features/invoice/types";
-import type { Draft } from "./draft";
+import type { AttachedInvoice, Draft } from "./draft";
 import { changedFields } from "./draft";
 import { draftStore } from "./draft-store";
 
@@ -63,8 +62,8 @@ function record(next: Snapshot, key: string): void {
 }
 
 function changedInvoiceKeys(
-  previous: Invoice | undefined,
-  next: Invoice | undefined
+  previous: AttachedInvoice | undefined,
+  next: AttachedInvoice | undefined
 ): string[] {
   if (previous === next) {
     return [];
@@ -72,7 +71,7 @@ function changedInvoiceKeys(
   if (!(previous && next)) {
     return ["invoice"];
   }
-  return (Object.keys(next) as (keyof Invoice)[])
+  return (Object.keys(next) as (keyof AttachedInvoice)[])
     .filter((key) => previous[key] !== next[key])
     .map((key) => `invoice.${key}`);
 }
