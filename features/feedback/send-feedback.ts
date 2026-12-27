@@ -1,108 +1,37 @@
 "use server";
 
 import { track } from "@vercel/analytics/server";
+import { headers } from "next/headers";
 import { after } from "next/server";
-import z from "zod";
 import { env } from "@/env";
+import { createRateLimiter, getClientIp } from "@/lib/api/rate-limiter";
+import type { SendFeedbackResult } from "./deliver-feedback";
+import { deliverFeedback } from "./deliver-feedback";
 
-const feedbackSchema = z.object({
-  message: z.string().min(1).max(500),
-  language: z.string().min(1).max(10),
-  deviceType: z.string().min(1).max(50),
-  email: z.email().max(254).optional(),
-});
+const checkFeedbackLimit = createRateLimiter([
+  { limit: 5, prefix: "feedback", windowMs: 10 * 60_000 },
+]);
 
-type SendFeedbackResult =
-  | { success: true }
-  | {
-      success: false;
-      error: "invalid-input" | "api-error" | "network-error" | "timeout";
-    };
-
-function formatMessage({
-  message,
-  language,
-  deviceType,
-  email,
-}: z.infer<typeof feedbackSchema>): string {
-  const timestamp = new Date().toLocaleString("sk-SK", {
-    timeZone: "Europe/Bratislava",
-  });
-
-  return [
-    "💡 Feature Request",
-    "",
-    message,
-    "",
-    "———",
-    `🕐 ${timestamp}`,
-    `🌐 ${language}`,
-    `📱 ${deviceType}`,
-    ...(email ? [`✉️ ${email}`] : []),
-  ].join("\n");
-}
-
+/** Public server action: anyone can call it with any argument. */
 export async function sendFeedback(
   input: unknown
 ): Promise<SendFeedbackResult> {
-  const parsed = feedbackSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: "invalid-input" };
-  }
+  const result = await deliverFeedback(input, {
+    botToken: env.TELEGRAM_BOT_TOKEN,
+    chatId: env.TELEGRAM_CHAT_ID,
+    checkLimit: checkFeedbackLimit,
+    ip: getClientIp({ headers: await headers() }),
+  });
 
-  try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: env.TELEGRAM_CHAT_ID,
-          text: formatMessage(parsed.data),
-        }),
-        signal: AbortSignal.timeout(5000),
-      }
-    );
-
-    if (!response.ok) {
-      const body = await response.json().catch(() => null);
-      console.error("[Feedback] Telegram API error:", {
-        status: response.status,
-        description: body?.description,
-      });
-      after(() => {
-        track("feature_request_failed", { reason: "api-error" }).catch((err) =>
-          console.error("[Feedback] Failed to track event:", err)
-        );
-      });
-      return { success: false, error: "api-error" };
-    }
-
+  if (result.success || result.error !== "invalid-input") {
     after(() => {
-      track("feature_request_submitted").catch((err) =>
+      const tracked = result.success
+        ? track("feature_request_submitted")
+        : track("feature_request_failed", { reason: result.error });
+      return tracked.catch((err) =>
         console.error("[Feedback] Failed to track event:", err)
       );
     });
-    return { success: true };
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      console.error("[Feedback] Request timeout");
-      after(() => {
-        track("feature_request_failed", { reason: "timeout" }).catch((err) =>
-          console.error("[Feedback] Failed to track event:", err)
-        );
-      });
-      return { success: false, error: "timeout" };
-    }
-    console.error(
-      "[Feedback] Network error:",
-      error instanceof Error ? error.message : error
-    );
-    after(() => {
-      track("feature_request_failed", { reason: "network-error" }).catch(
-        (err) => console.error("[Feedback] Failed to track event:", err)
-      );
-    });
-    return { success: false, error: "network-error" };
   }
+  return result;
 }
