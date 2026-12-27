@@ -211,7 +211,7 @@
     "amountDecimals": "The amount can have at most 2 decimal places",
     "amountCurrencyMismatch": "The currency next to the amount differs from the currency column",
     "currencyUnsupported": "Supported currencies are EUR and CZK",
-    "csvExtraColumns": "The row has more columns than the header. Put an amount with a decimal comma in quotes."
+    "csvExtraColumns": "The row's columns don't match the header. Put an amount with a decimal comma in quotes."
   },
   "QRPreview": {
     "title": "QR Code",

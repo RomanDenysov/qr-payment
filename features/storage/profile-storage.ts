@@ -1,6 +1,7 @@
 import { latestIssued } from "@/features/invoice/invoice";
 import type { IssuedNumber, Supplier } from "@/features/invoice/types";
 import type { QrPlatbyDb } from "./db";
+import { canonicalJson } from "./row-merge";
 
 export interface ProfileData {
   lastIssued: IssuedNumber | null;
@@ -24,17 +25,41 @@ function parseIssued(value: string | undefined): IssuedNumber | null {
   }
 }
 
+async function readSupplier(db: QrPlatbyDb): Promise<Supplier | null> {
+  const row = await db.profiles.get("supplier");
+  if (!row) {
+    return null;
+  }
+  const { id: _id, ...supplier } = row;
+  return supplier;
+}
+
+/** The supplier as this page last read or wrote it (canonicalJson); absent until then. */
+const known = new WeakMap<QrPlatbyDb, string>();
+
+/** The store took this profile from storage, so a later save compares with it. */
+export function adoptProfile(db: QrPlatbyDb, data: ProfileData | null): void {
+  known.set(db, canonicalJson(data?.supplier ?? null));
+}
+
 /**
- * Saves the supplier as given. The last issued number only moves forward:
+ * Saves the supplier if it changed here; otherwise another tab's newer one
+ * stays, and the result is true so the page reads it. The last issued number only moves forward:
  * when another tab stored a later one, that stays, and the result is true so
  * the page reads the profile again.
  */
-export function saveProfile(
+export async function saveProfile(
   db: QrPlatbyDb,
   { lastIssued, supplier }: ProfileData
 ): Promise<boolean> {
-  return db.transaction("rw", db.profiles, db.meta, async () => {
-    if (supplier) {
+  const mine = canonicalJson(supplier);
+  const seen = known.get(db);
+  const stale = await db.transaction("rw", db.profiles, db.meta, async () => {
+    const theirs = canonicalJson(await readSupplier(db));
+    const keepTheirs = mine === seen && theirs !== mine;
+    if (keepTheirs) {
+      // Not touched here since this page read it.
+    } else if (supplier) {
       await db.profiles.put({ ...supplier, id: "supplier" });
     } else {
       await db.profiles.delete("supplier");
@@ -54,22 +79,19 @@ export function saveProfile(
     }
     // latestIssued keeps the first of equals, so this is true only when the
     // stored number is later.
-    return latest !== undefined && latest !== lastIssued;
+    return keepTheirs || (latest !== undefined && latest !== lastIssued);
   });
+  known.set(db, mine);
+  return stale;
 }
 
 export async function loadProfile(db: QrPlatbyDb): Promise<ProfileData | null> {
-  const [row, issued] = await Promise.all([
-    db.profiles.get("supplier"),
+  const [supplier, issued] = await Promise.all([
+    readSupplier(db),
     db.meta.get(LAST_ISSUED_KEY),
   ]);
-  if (!(row || issued)) {
+  if (!(supplier || issued)) {
     return null;
-  }
-  let supplier: Supplier | null = null;
-  if (row) {
-    const { id: _id, ...rest } = row;
-    supplier = rest;
   }
   return { lastIssued: parseIssued(issued?.value), supplier };
 }

@@ -103,6 +103,18 @@ describe("amounts", () => {
       `iban,amount,variableSymbol,recipientName\n${SK},1,50,123,Jan`
     );
     expect(errors).toContain("csvExtraColumns");
+    // The row also lacks its last cell, so it is no longer than the header.
+    const short = await parseOne(
+      `iban,amount,variableSymbol,recipientName,paymentNote\n${SK},25,50,Jan`
+    );
+    expect(short.errors).toContain("csvExtraColumns");
+  });
+
+  test("a row that only leaves out its last cells is fine", async () => {
+    const { errors } = await parseOne(
+      `iban,amount,recipientName,paymentNote\n${SK},25,Jan`
+    );
+    expect(errors).toEqual([]);
     const quoted = await parseOne(
       `iban,amount,variableSymbol,recipientName\n${SK},"1,50",123,Jan`
     );

@@ -17,6 +17,9 @@ import { parseIban } from "./parse-iban";
 import type { Periodicity } from "./standing-order";
 import { hasPaymentDay, maxPaymentDay, PERIODICITIES } from "./standing-order";
 
+// Zod otherwise tries `new Function` once, which the pages' CSP reports.
+z.config({ jitless: true });
+
 const SPAYD_LENGTH_LIMITS = [
   ["recipientName", SPAYD_MAX_LENGTH.recipientName, "max35chars"],
   ["paymentNote", SPAYD_MAX_LENGTH.paymentNote, "max60chars"],

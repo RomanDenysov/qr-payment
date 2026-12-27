@@ -15,7 +15,7 @@ import {
 } from "./payment-storage";
 import { requestPersistentStorage } from "./persist";
 import type { ProfileData } from "./profile-storage";
-import { loadProfile, saveProfile } from "./profile-storage";
+import { adoptProfile, loadProfile, saveProfile } from "./profile-storage";
 import type { SliceName } from "./save-status";
 import { reportUnavailable } from "./save-status";
 import type { SliceStorage, StoreBinding, TabSignals } from "./slice-sync";
@@ -111,6 +111,7 @@ export const designSlice: SliceStorage<DesignData, DesignData> = {
 };
 
 export const profileSlice: SliceStorage<ProfileData, ProfileData> = {
+  adopt: adoptProfile,
   content: (data) => data ?? { lastIssued: null, supplier: null },
   load: loadProfile,
   save: saveProfile,

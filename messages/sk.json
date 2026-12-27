@@ -211,7 +211,7 @@
     "amountDecimals": "Suma môže mať najviac 2 desatinné miesta",
     "amountCurrencyMismatch": "Mena pri sume sa líši od stĺpca currency",
     "currencyUnsupported": "Podporované meny sú EUR a CZK",
-    "csvExtraColumns": "Riadok má viac stĺpcov ako hlavička. Sumu s desatinnou čiarkou dajte do úvodzoviek."
+    "csvExtraColumns": "Počet stĺpcov v riadku nesedí s hlavičkou. Sumu s desatinnou čiarkou dajte do úvodzoviek."
   },
   "QRPreview": {
     "title": "QR kód",

@@ -71,6 +71,12 @@ describe("text limits count the escaped value", () => {
       SpaydPayloadTooLargeError
     );
   });
+
+  test("a long name in Cyrillic is refused, not cut to a few letters", () => {
+    expect(() => encode({ recipientName: "Иван".repeat(11) })).toThrow(
+      SpaydPayloadTooLargeError
+    );
+  });
 });
 
 test("line breaks and broken characters do not reach the payload", () => {

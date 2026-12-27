@@ -211,7 +211,7 @@
     "amountDecimals": "Částka může mít nejvýše 2 desetinná místa",
     "amountCurrencyMismatch": "Měna u částky se liší od sloupce currency",
     "currencyUnsupported": "Podporované měny jsou EUR a CZK",
-    "csvExtraColumns": "Řádek má více sloupců než hlavička. Částku s desetinnou čárkou dejte do uvozovek."
+    "csvExtraColumns": "Počet sloupců v řádku nesedí s hlavičkou. Částku s desetinnou čárkou dejte do uvozovek."
   },
   "QRPreview": {
     "title": "QR kód",

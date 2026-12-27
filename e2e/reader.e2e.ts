@@ -62,3 +62,22 @@ test("a pasted SPAYD text with a wrong IBAN warns before paying", async ({
   await expect(page.getByText("480.50 CZK")).toBeVisible();
   await expect(page.getByText("IBAN nesedí kontrolným súčtom.")).toBeVisible();
 });
+
+test("a payment in euros opened on a Czech first visit stays in euros", async ({
+  page,
+}) => {
+  await page.goto("/cs/ctecka-qr-plateb");
+  await page
+    .getByLabel("Nebo vložte text z QR kódu")
+    .fill(
+      "BCD\n002\n1\nSCT\n\nJan Novak\nSK3112000000198742637541\nEUR25.50\n\n\nTest"
+    );
+  await page.getByRole("button", { exact: true, name: "Přečíst" }).click();
+  await page.getByRole("button", { name: "Otevřít v generátoru" }).click();
+  await expect(page.getByText("Formát: EPC")).toBeVisible();
+  await expect
+    .poll(() => storedRows(page, "drafts"))
+    .toMatchObject([
+      { payment: { amount: 25.5, currency: "EUR", format: "epc" } },
+    ]);
+});

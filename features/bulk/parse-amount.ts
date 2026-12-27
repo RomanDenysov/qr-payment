@@ -64,6 +64,10 @@ export function parseAmount(raw: string): ParsedAmount {
   }
   const name = (PREFIX_CURRENCY_RE.exec(text) ?? SUFFIX_CURRENCY_RE.exec(text))
     ?.groups?.name;
+  const trailing = SUFFIX_CURRENCY_RE.exec(text)?.groups?.name;
+  if (name && trailing && parseCurrency(name) !== parseCurrency(trailing)) {
+    return fail("unreadable");
+  }
   const currency = name ? (parseCurrency(name) ?? undefined) : undefined;
   text = text
     .replace(PREFIX_CURRENCY_RE, "")

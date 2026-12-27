@@ -101,7 +101,10 @@ const ofThisBuild = (html: string) =>
     ([url]) => serwist.getPrecacheKeyForUrl(url) !== undefined
   );
 
-/** Fetches and caches one page. True when the page itself is kept. */
+/**
+ * Fetches and caches one page. True when the server answered for it with a
+ * page of this build or a redirect to another language, false when not.
+ */
 const cachePage = async (cache: Cache, page: string) => {
   const response = await fetch(page, { cache: "reload" });
   if (!response.ok) {
@@ -111,8 +114,9 @@ const cachePage = async (cache: Cache, page: string) => {
     // A followed redirect can't answer a navigation. proxy.ts sends a
     // Czech or English visitor from "/" to /cs or /en, cached as pages
     // of their own, so "/" is kept as that redirect.
+    // Once a visitor picks a language, every page of the others answers so.
     await cache.put(page, Response.redirect(response.url, 302));
-    return false;
+    return true;
   }
   if (!ofThisBuild(await response.clone().text())) {
     return false;
@@ -124,7 +128,7 @@ const cachePage = async (cache: Cache, page: string) => {
 /**
  * Caches the offline pages of a language, fresh or only the missing ones. A
  * page that fails does not stop the others: the next page load asks for the
- * missing ones again. Returns how many pages were cached.
+ * missing ones again. Returns how many pages were answered.
  */
 const cachePages = async (locale: string, missingOnly: boolean) => {
   const cache = await caches.open(PAGES_CACHE);

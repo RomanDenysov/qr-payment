@@ -95,6 +95,7 @@ describe("never a guess", () => {
       "=A1",
       "€",
       "--5",
+      "€50 Kč",
     ]) {
       expect(amount(text)).toBe("unreadable");
     }

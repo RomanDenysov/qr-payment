@@ -125,6 +125,8 @@ describe("importFromLocalStorage", () => {
         "qrPayments.v1": { state: { history: [payment("1")] } },
       })
     );
+    // As at every start: the store takes what the import wrote.
+    adoptPayments(db, await loadPayments(db));
     await savePayments(db, { history: [] });
     await importFromLocalStorage(
       db,

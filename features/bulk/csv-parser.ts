@@ -127,8 +127,22 @@ function readError(error: unknown): CsvValidationError {
   });
 }
 
+const WHOLE_RE = /^\d+$/u;
+const CENTS_RE = /^\d{1,2}$/u;
+
+/** A row short of its last cells whose "25,50" fell apart into 25 and 50. */
+function splitAmount(raw: RawRow, columns: string[]): boolean {
+  const next = columns[columns.indexOf("amount") + 1];
+  return (
+    columns.some((column) => raw[column] === undefined) &&
+    WHOLE_RE.test(cell(raw, "amount") ?? "") &&
+    CENTS_RE.test((next && cell(raw, next)) ?? "")
+  );
+}
+
 function parseRow(
   raw: RawRow,
+  columns: string[],
   rowNumber: number,
   format: PaymentFormat,
   schema: z.ZodMiniType<PaymentFormData>,
@@ -137,7 +151,7 @@ function parseRow(
   const errors: string[] = [];
   // An unquoted "1,50" in a comma file moves every cell after it, and the
   // amount would read as 1.
-  if (raw.__parsed_extra) {
+  if (raw.__parsed_extra || splitAmount(raw, columns)) {
     errors.push(t("csvExtraColumns"));
   }
 
@@ -225,6 +239,9 @@ export async function parseCsv(
     });
   }
 
-  const format = detectFormat(meta.fields ?? [], data);
-  return data.map((raw, index) => parseRow(raw, index + 1, format, schema, t));
+  const columns = meta.fields ?? [];
+  const format = detectFormat(columns, data);
+  return data.map((raw, index) =>
+    parseRow(raw, columns, index + 1, format, schema, t)
+  );
 }

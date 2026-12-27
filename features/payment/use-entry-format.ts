@@ -1,6 +1,7 @@
 import { useLocale } from "next-intl";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { useDraftActions, useDraftReady } from "./draft-store";
+import { filledFields } from "./draft";
+import { draftStore, useDraftActions, useDraftReady } from "./draft-store";
 import { requestedFormat } from "./form-fields";
 import type { PaymentFormat } from "./format";
 import { SELECT_FORMAT_EVENT } from "./format";
@@ -36,7 +37,15 @@ export function useEntryFormat(): void {
     appliedEntryDefaults.current = true;
     const requested = requestedFormat(window.location.search);
     withoutUndo(() => {
-      if (locale === "cs" && !hasStoredPreferences()) {
+      // Only an empty form: a payment opened from the QR reader keeps its
+      // format, since SPAYD would also turn its euros into crowns.
+      const { data, mode } = draftStore.getState().draft;
+      const untouched =
+        mode !== "invoice" &&
+        filledFields(data).every(
+          (field) => field === "format" || field === "currency"
+        );
+      if (locale === "cs" && untouched && !hasStoredPreferences()) {
         setFormat("spayd");
       }
       // A link's format is for this visit; the user's own choice stays saved.

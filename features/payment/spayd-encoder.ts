@@ -25,6 +25,7 @@ interface SpaydInput {
 const MAX_BYTES = 360;
 /** `*` separates fields, `+` the BIC, and `%` starts an escape; the rest of printable ASCII is written as is. */
 const ESCAPED_RE = /[*+%]|[^\x20-\x7E]+/gu;
+const NON_ASCII_RE = /[^\x20-\x7E]/u;
 const SPECIAL_ESCAPES: Record<string, string> = {
   "*": "%2A",
   "+": "%2B",
@@ -41,8 +42,9 @@ function escapeValue(value: string): string {
 /**
  * The limits of SPAYD count the value as written, where "á" takes six
  * characters. Diacritics stay while they fit and are dropped otherwise. A
- * text over the limit by itself is cut, as the API documents; one that is
- * too long only because of its escapes (Cyrillic) is refused.
+ * text over the limit by itself is cut, as the API documents. One that is too
+ * long because of its escapes (Cyrillic) is refused at any length: cutting it
+ * would leave a few letters of a name.
  */
 function fitText(
   text: string,
@@ -58,7 +60,8 @@ function fitText(
   }
   const plain = [...stripDiacritics(cut)];
   let plainEscaped = escapeValue(plain.join(""));
-  while (chars.length > max && plainEscaped.length > max) {
+  const cuttable = chars.length > max && !NON_ASCII_RE.test(plain.join(""));
+  while (cuttable && plainEscaped.length > max) {
     plain.pop();
     plainEscaped = escapeValue(plain.join(""));
   }

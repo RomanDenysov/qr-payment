@@ -83,14 +83,14 @@ export function adoptDesigns(db: QrPlatbyDb, data: DesignData | null): void {
 /**
  * Call inside a transaction over `designs` and `assets`. Writes only the
  * designs changed here (another tab's newer template or current design
- * stays), then drops logos no stored design uses. Returns true when storage
- * differs from this page afterwards, so the page should read designs again.
+ * stays), then drops logos no stored design uses. The result is mergeRows':
+ * `written` counts as seen only once the transaction is committed.
  */
 export async function writeDesignRows(
   db: QrPlatbyDb,
   rows: DesignRows
-): Promise<boolean> {
-  const { stale, written } = await mergeRows(
+): Promise<{ stale: boolean; written: SeenRows }> {
+  const merged = await mergeRows(
     db.designs,
     rows.designs,
     known.get(db) ?? new Map()
@@ -101,8 +101,7 @@ export async function writeDesignRows(
   );
   const assetIds = await db.assets.toCollection().primaryKeys();
   await db.assets.bulkDelete(assetIds.filter((id) => !used.has(id)));
-  known.set(db, written);
-  return stale;
+  return merged;
 }
 
 export async function saveDesigns(
@@ -110,9 +109,14 @@ export async function saveDesigns(
   data: DesignData
 ): Promise<boolean> {
   const rows = await toDesignRows(data);
-  return db.transaction("rw", db.designs, db.assets, () =>
-    writeDesignRows(db, rows)
+  const { stale, written } = await db.transaction(
+    "rw",
+    db.designs,
+    db.assets,
+    () => writeDesignRows(db, rows)
   );
+  known.set(db, written);
+  return stale;
 }
 
 export async function loadDesigns(db: QrPlatbyDb): Promise<DesignData | null> {

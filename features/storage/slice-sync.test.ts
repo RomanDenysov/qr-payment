@@ -182,6 +182,86 @@ describe("showing a tab again", () => {
     expect(stored?.history.map(({ id }) => id)).toEqual(["invoice"]);
   });
 
+  test("a save undone at the very end is made again too", async () => {
+    const [here, other] = twoTabs();
+    const disk = new Set<string>();
+    const save: typeof paymentSlice.save = async (db, data) => {
+      const { transaction } = db;
+      if (disk.has("full")) {
+        // The disk is full when the transaction commits, after every write in it.
+        db.transaction = ((...args: unknown[]) => {
+          const body = args.pop() as () => Promise<unknown>;
+          return Reflect.apply(transaction, db, [
+            ...args,
+            async () => {
+              await body();
+              throw new DOMException("Full", "QuotaExceededError");
+            },
+          ]);
+        }) as typeof transaction;
+      }
+      try {
+        return await paymentSlice.save(db, data);
+      } finally {
+        db.transaction = transaction;
+      }
+    };
+    const tab = await connectStore(
+      here,
+      { ...paymentSlice, save },
+      NO_PAYMENTS
+    );
+    const storedIds = async () =>
+      (await paymentSlice.load(other))?.history.map(({ id }) => id) ?? [];
+
+    await tab.change({ clears: 0, history: [entry("1")] });
+    disk.add("full");
+    await tab.change({ clears: 0, history: [entry("2"), entry("1")] });
+    expect(await storedIds()).toEqual(["1"]);
+    disk.clear();
+    await tab.show();
+    expect(await storedIds()).toEqual(["2", "1"]);
+
+    // Clear history as well: no IBAN comes back.
+    disk.add("full");
+    await tab.change({ clears: 1, history: [] });
+    disk.clear();
+    await tab.show();
+    expect(tab.held().history).toEqual([]);
+    expect(await storedIds()).toEqual([]);
+  });
+
+  test("a retried save leaves the supplier another tab changed meanwhile", async () => {
+    const [here, other] = twoTabs();
+    const nobody: ProfileData = { lastIssued: null, supplier: null };
+    const old = { ...emptySupplier("SK"), name: "Ján Novák" };
+    await saveProfile(other, { lastIssued: null, supplier: old });
+    const disk = new Set(["full"]);
+    const tab = await connectStore(
+      here,
+      {
+        ...profileSlice,
+        save: (db, data) => {
+          if (disk.has("full")) {
+            throw new DOMException("Full", "QuotaExceededError");
+          }
+          return profileSlice.save(db, data);
+        },
+      },
+      nobody
+    );
+    const lastIssued = { issueDate: "2026-12-27", number: "2026-0001" };
+    await tab.change({ lastIssued, supplier: old });
+    await saveProfile(other, {
+      lastIssued: null,
+      supplier: { ...old, name: "Eva Nováková" },
+    });
+    disk.clear();
+    await tab.show();
+    expect(tab.held().supplier?.name).toBe("Eva Nováková");
+    expect(tab.held().lastIssued).toEqual(lastIssued);
+  });
+
   test("designs and the supplier are compared whatever the order of their keys", async () => {
     const [here, other] = twoTabs();
     const designs: DesignData = {
